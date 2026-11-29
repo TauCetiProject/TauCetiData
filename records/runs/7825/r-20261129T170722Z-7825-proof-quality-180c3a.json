@@ -1,0 +1,175 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.10752779999999999,
+   "model": "claude-opus-5-5",
+   "returncode": 0,
+   "secs": 29.1,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 6760
+    },
+    "cache_creation_input_tokens": 6760,
+    "cache_read_input_tokens": 68059,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 4,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 5645
+      },
+      "cache_creation_input_tokens": 5645,
+      "cache_read_input_tokens": 34587,
+      "input_tokens": 2,
+      "output_tokens": 2166,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 3005,
+    "output_tokens_details": {
+     "thinking_tokens": 570
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "5b283d171bc5b83123c64bc6e692935a6bf0cd32",
+ "cli_dirty": false,
+ "cli_sha": "1238e3a3a83668308d8160d2513b1bde73417a7c",
+ "cost_usd": 0.107528,
+ "dedupe_key": "forgejo:https://git.taucetiproject.org/taucetiproject/tauceti|7825|ab25ed86f9e9aaee3929ab1423a3c2e67160f83a|proof-quality|claude-opus-5-5|4dc810aa37eb7443|production|1",
+ "diff_blob": "a4d651880b0f0129fad5c0931e7cf0529226a7ec5f0d68578fb56c7dd370428c",
+ "diff_sha256": "a4d651880b0f0129fad5c0931e7cf0529226a7ec5f0d68578fb56c7dd370428c",
+ "duration_s": 29.1,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "lines 412, 420, 429, 441, 457, 473 each open with an uncommented `change` to the `transfer`/`base` form.",
+   "file": "TauCeti/Topology/VectorBundle/FiniteRank/OpenCoverGlue.lean",
+   "fix": "Add rfl-proved lemmas `glue_coordChange_eq : D.glue.core.coordChange a b x = D.transfer (D.selected a) (D.selected b) x` and `glue_baseSet_eq : D.glue.core.baseSet a = D.base (D.selected a)`, then `rw` with them.",
+   "issue": "`change D.transfer (D.selected i.val) (D.selected j.val) x.val v = _` relies on the defeq `D.glue.core.coordChange = D.transfer \u2218 selected` and has no comment. The same unfolding appears at lines 441, 457 and 473. Lines 412 and 420 do the same for `baseSet` and close with `rfl` at 414 and 422.",
+   "line": 429
+  },
+  {
+   "evidence": "lines 527, 537, 550, 592, 601, 614: `change D.transfer (...)` with no comment.",
+   "file": "TauCeti/Topology/VectorBundle/FiniteRank/OpenCoverGlue.lean",
+   "fix": "State one `@[simp]` lemma per operator giving `(restrictLeftHom.operator i j) x = D.transfer (D.selected i.val) (.inl j) x.val.val` (and the analogues), and rewrite with those instead of using `change`.",
+   "issue": "The fibre-map lemmas `simp only [CoordinateHom.fiberMap_def, ...]` and then `change` to a `D.transfer ...` goal. This happens six times (527, 537, 550, 592, 601, 614), so each one depends on defeq of the operators built in `restrictLeftHom`, `restrictRightHom`, `restrictLeftInv` and `restrictRightInv`.",
+   "line": 527
+  },
+  {
+   "evidence": "lines 501-503, 518-520, 566-568, 585-587 are identical `(D.transfer_comp \u27e8\u27e8_, _\u27e9, _\u27e9 v).trans (D.transfer_comp \u27e8\u27e8_, _\u27e9, _\u27e9 v).symm` chains.",
+   "file": "TauCeti/Topology/VectorBundle/FiniteRank/OpenCoverGlue.lean",
+   "fix": "Factor out a private lemma `transfer_compatible` (`transfer a c \u2218 transfer b a` equals `transfer b c` on triple overlaps, applied twice) and use it once in each `compatible` field after the operator simp lemmas above.",
+   "issue": "The four `compatible` proofs (497, 513, 562, 578) each use a long uncommented `change` and then the same two-step `transfer_comp` argument. That is the same reasoning written out four times.",
+   "line": 497
+  },
+  {
+   "evidence": "`private def overlapEquiv` has no apply lemmas, and lines 244, 257, 304 are bare `rfl`.",
+   "file": "TauCeti/Topology/VectorBundle/FiniteRank/OpenCoverGlue.lean",
+   "fix": "Add `overlapEquiv_apply` and `overlapEquiv_symm_apply` simp lemmas so `simp only` closes the goal. Replace the `change`s at 276 and 296 with rewrites (e.g. `ContinuousLinearMap.comp_apply`), or document why they are needed.",
+   "issue": "`transfer_left_right` and `transfer_right_left` (lines 244, 257) close with a bare `rfl` after `simp only`. That leaves an undocumented defeq gap, probably unfolding `overlapEquiv` and `ContinuousLinearEquiv.trans` coercions. `continuousOn_crossOperator` also ends with `rfl` (304) after two uncommented `change`s (276, 296).",
+   "line": 244
+  },
+  {
+   "evidence": "lines 227-232, two `simpa only` calls that differ only in `dite_eq_left hx` vs `dite_eq_right hx`.",
+   "file": "TauCeti/Topology/VectorBundle/FiniteRank/OpenCoverGlue.lean",
+   "fix": "Prove a lemma `read_inr_symm_trans` stating that the `.inr` read composed with the inverse of another `.inr` read is independent of the `dite` branch, or use `split` once with a shared simp set.",
+   "issue": "`transfer_right_right` runs two near-identical `simpa only [read, dite_eq_left/right hx, ...]` branches that close through unfolding of `read`. The `by_cases` duplicates the whole simp set.",
+   "line": 227
+  },
+  {
+   "evidence": "lines 52, 59, 61, 69, 95, 108, 118.",
+   "file": "TauCeti/Examples/Topology/VectorBundle/FiniteRank/OpenCoverGlue.lean",
+   "fix": "Use `rw [gaugeHom]`/`simp [gaugeIso, gaugeHom]`, `Opens.mem_sup`/`SetLike.mem_coe` for `covers`, `simp [glue]` for the rank, and `Pi.smul_apply, smul_eq_mul, mul_one` instead of the `change` steps.",
+   "issue": "The example uses uncommented `change` at 52, 59, 69, 95, 108 and 118 to see through `gaugeHom`, `gaugeIso`/`asIso`, `Opens` membership, `data.glue.rank` and `Pi.smul`. `gaugeIso_apply` also ends with `rfl` (61).",
+   "line": 52
+  }
+ ],
+ "head_sha": "ab25ed86f9e9aaee3929ab1423a3c2e67160f83a",
+ "merge_base_sha": "a637e4b0320137e8eb3f84bb27d4ba4a878e9b83",
+ "mode": "manual",
+ "model": "claude-opus-5-5",
+ "pr": 7825,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "ebd4a2e68a867f3414b3431aaf6fcf94e1fbfad1b61749c4a978d71c6d6c197c",
+ "provider": "claude",
+ "repo": "forgejo:https://git.taucetiproject.org/taucetiproject/tauceti",
+ "round": 1,
+ "rubric": "proof-quality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "1238e3a3a83668308d8160d2513b1bde73417a7c",
+ "rubrics_version": "4dc810aa37eb7443",
+ "run_id": "r-20261129T170722Z-7825-proof-quality-180c3a",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-11-29T17:07:22Z",
+ "submitted_by": "forgejo:https://git.taucetiproject.org/users/3",
+ "summary": "Most proofs reach their goals by undocumented `change` through the definitions of `glue`, `glueCore` and the `restrict*` operators, and the compatibility and fibre-map arguments are repeated almost verbatim instead of being factored into lemmas.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti/Topology/VectorBundle/FiniteRank/OpenCoverGlue.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Examples/Topology/VectorBundle/FiniteRank/OpenCoverGlue.lean",
+   "tool": "Grep"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 2,
+  "total_calls": 2,
+  "trace_truncated": false
+ },
+ "transcript_blob": "bf09589baa5e3a516e8d57331eb0774c228848bf0a38315e6ce14563bba42ce4",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 6760
+  },
+  "cache_creation_input_tokens": 6760,
+  "cache_read_input_tokens": 68059,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 4,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 5645
+    },
+    "cache_creation_input_tokens": 5645,
+    "cache_read_input_tokens": 34587,
+    "input_tokens": 2,
+    "output_tokens": 2166,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 3005,
+  "output_tokens_details": {
+   "thinking_tokens": 570
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
