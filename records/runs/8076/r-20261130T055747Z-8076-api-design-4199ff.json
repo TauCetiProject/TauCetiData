@@ -1,0 +1,168 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.1708264,
+   "model": "claude-opus-5-5",
+   "returncode": 0,
+   "secs": 51.3,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 13775
+    },
+    "cache_creation_input_tokens": 13775,
+    "cache_read_input_tokens": 117857,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 10,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 4615
+      },
+      "cache_creation_input_tokens": 4615,
+      "cache_read_input_tokens": 35547,
+      "input_tokens": 4,
+      "output_tokens": 2453,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 3917,
+    "output_tokens_details": {
+     "thinking_tokens": 1797
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "57da32e3513e1f8eb468a9f7c25c13c3e8079d77",
+ "cli_dirty": false,
+ "cli_sha": "3ec1c3d20bdf162b4372e219097e44a0ac824497",
+ "cost_usd": 0.170826,
+ "dedupe_key": "TauCetiProject/TauCeti|8076|42604376a3d8218288475acaa9e1118dceadbdf8|api-design|claude-opus-5-5|3d6ed77a75a3e5b7|production|1",
+ "diff_blob": "f99f5dcc0c9c4ad0a7579ee89c9035fefed9d32fdaae49e076d31f0dc40dfd43",
+ "diff_sha256": "f99f5dcc0c9c4ad0a7579ee89c9035fefed9d32fdaae49e076d31f0dc40dfd43",
+ "duration_s": 51.3,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "ClosedEmbedding.lean:98-99 has `have hinj : Function.Injective f' := Types.pushoutCocone_inr_injective_of_isColimit sq'.isColimit hf.injective`, the same proof as the private lemmas here.",
+   "file": "TauCeti/Geometry/Manifold/Boundary/Collar/Pushout.lean",
+   "fix": "Move them as public theorems (e.g. `TauCeti.TopCat.injective_of_isPushout`) to `TauCeti/Topology/Category/TopCat/ClosedEmbedding.lean` or `Pushout.lean`, taking only the injectivity hypothesis instead of an `IsCollar`, and reuse them in `isClosedEmbedding_of_isPushout`.",
+   "issue": "`pushout_inl_injective`/`pushout_inr_injective` are private, but they are general TopCat facts: in a pushout, an injective attaching map makes the opposite inclusion injective. They mention only Mathlib types and do not depend on collars. The same argument is already written inline in another file.",
+   "line": 136
+  },
+  {
+   "evidence": "The only lemmas mentioning `signedInl` are the private ones and `glue_signedInl`. `signed_halves_eq_of_glue_eq` itself needs `simp [signedInl, signedInr]`, i.e. it unfolds the definitions.",
+   "file": "TauCeti/Geometry/Manifold/Boundary/Collar/Pushout.lean",
+   "fix": "Add `@[simp] signedInl_fst`, `coe_signedInl_snd` (= `p.2`), `coe_signedInr_snd` (= `-p.2`), `range_signedInl = {p | 0 \u2264 (p.2 : \u211d)}` and the `\u2264 0` analogue. Make the closed-embedding and covering lemmas public. Alternatively add `glue_apply_of_nonneg`/`glue_apply_of_nonpos` lemmas stated on plain `(x, t)`.",
+   "issue": "`signedInl`/`signedInr` are public defs with hidden bodies but have no characterizing API: no `fst`/`coe snd` lemmas, no range description, and `signedInl_isClosedEmbedding`, `signedInr_isClosedEmbedding` and `signed_range_union` are private. To use `glue_signedInl`/`glueHomeomorph_signedInl`, a consumer must rewrite a point `(x, t)` with `0 \u2264 t` into `signedInl` form, which requires unfolding.",
+   "line": 39
+  },
+  {
+   "evidence": "`range_seamInr` is proved by `show ... = Subtype.val \u2218 e from rfl`, and `range_inl_inter_range_inr` relies on `sq.w_apply` reducing `seamInl`: both depend on defeq where named lemmas should be used.",
+   "file": "TauCeti/Geometry/Manifold/Boundary/Collar/Pushout.lean",
+   "fix": "Drop `@[expose]`. Add `@[simp] seamInl_apply : seamInl M x = (x : M)` and `seamInr_apply : seamInr e x = (e x : N)` with `:= (rfl)`, and make `range_seamInl`/`range_seamInr` public.",
+   "issue": "`seamInl` and `seamInr` are marked `@[expose]` instead of getting apply lemmas, and the characteristic `range_seamInl`/`range_seamInr` are private.",
+   "line": 220
+  },
+  {
+   "evidence": "`opensGlue c d e` is defined via `IsCollar.opensGlue ... (isCollar_seamInl c) (isCollar_seamInr d e)`, and both arguments are `private theorem`s.",
+   "file": "TauCeti/Geometry/Manifold/Boundary/Collar/Pushout.lean",
+   "fix": "Add a public `SmoothCollar.coe_opensGlue : (opensGlue c d e : Set _) = pushout.inl _ _ '' range c \u222a pushout.inr _ _ '' range d`, or make the two `isCollar_seam*` lemmas public.",
+   "issue": "`SmoothCollar.opensGlue` has no characterization; the only membership lemma is `mem_opensGlue_seam`. `isCollar_seamInl`/`isCollar_seamInr` are private, so `IsCollar.coe_opensGlue` cannot be applied to it downstream without unfolding.",
+   "line": 360
+  }
+ ],
+ "head_sha": "42604376a3d8218288475acaa9e1118dceadbdf8",
+ "merge_base_sha": "57da32e3513e1f8eb468a9f7c25c13c3e8079d77",
+ "mode": "commit",
+ "model": "claude-opus-5-5",
+ "pr": 8076,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "35f77a5859dd67953a135ef488c9a98c801dad489f96fd13e09ca49acc618fb9",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "api-design",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "3ec1c3d20bdf162b4372e219097e44a0ac824497",
+ "rubrics_version": "3d6ed77a75a3e5b7",
+ "run_id": "r-20261130T055747Z-8076-api-design-4199ff",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-11-30T05:57:47Z",
+ "submitted_by": "forgejo:https://git.taucetiproject.org/users/3",
+ "summary": "The surface hides general pushout infrastructure as private, exposes seam map bodies because they lack apply/range lemmas, and leaves `signedInl`/`signedInr` and `SmoothCollar.opensGlue` without characterizing lemmas.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti/Topology",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Topology/Category/TopCat/ClosedEmbedding.lean",
+   "tool": "Read"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 3,
+  "successful_calls": 3,
+  "total_calls": 3,
+  "trace_truncated": false
+ },
+ "transcript_blob": "25bc4e559745c08e5cdd30bbc0a049e3273cb4ae6f0457ee5bb2d7af477fdcad",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 13775
+  },
+  "cache_creation_input_tokens": 13775,
+  "cache_read_input_tokens": 117857,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 10,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 4615
+    },
+    "cache_creation_input_tokens": 4615,
+    "cache_read_input_tokens": 35547,
+    "input_tokens": 4,
+    "output_tokens": 2453,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 3917,
+  "output_tokens_details": {
+   "thinking_tokens": 1797
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}

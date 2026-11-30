@@ -1,0 +1,180 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.20668979999999998,
+   "model": "claude-opus-5-5",
+   "returncode": 0,
+   "secs": 64.3,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 15484
+    },
+    "cache_creation_input_tokens": 15484,
+    "cache_read_input_tokens": 129149,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 10,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 6978
+      },
+      "cache_creation_input_tokens": 6978,
+      "cache_read_input_tokens": 37875,
+      "input_tokens": 4,
+      "output_tokens": 3683,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 5170,
+    "output_tokens_details": {
+     "thinking_tokens": 2163
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "41b09c539a94db3c21f093b25c485533328b3bad",
+ "cli_dirty": false,
+ "cli_sha": "3ec1c3d20bdf162b4372e219097e44a0ac824497",
+ "cost_usd": 0.20669,
+ "dedupe_key": "TauCetiProject/TauCeti|8027|3c691f2b61fe7c141b33396482aaabaddc6efe4b|api-design|claude-opus-5-5|3d6ed77a75a3e5b7|production|1",
+ "diff_blob": "fbd970c6405d5984473462f105d6eb042dd17aaaa82fd8ff5b39a07a55f0663c",
+ "diff_sha256": "fbd970c6405d5984473462f105d6eb042dd17aaaa82fd8ff5b39a07a55f0663c",
+ "duration_s": 64.3,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "Grep: the only uses are inside Winding.lean, and line 292 unfolds the def. `complexManifoldOrientation` with `.reindex (finCongr ...)` is the orientation already used in RiemannSurface/MappingDegree.lean:95.",
+   "file": "TauCeti/Geometry/Manifold/Complex/BorderedHolomorphic/Winding.lean",
+   "fix": "Add a `@[simp] orientationAt_complexPlaneOrientation` lemma (orientation at `z` = `Complex.orientation` on the model) and use it at line 292. Also add a lemma equating it with the reindexed `complexManifoldOrientation \u2102 \u2102`, or define it as that reindexed orientation.",
+   "issue": "`complexPlaneOrientation` is a public def with no lemma describing it. Its body is not `@[expose]`, and the file's own proof has to unfold it (line 292: `simp only [..., complexPlaneOrientation, orientationAt_model, h]`). Nothing relates it to the existing `(complexManifoldOrientation \u2102 \u2102).reindex (finCongr _)` orientation of the same manifold.",
+   "line": 50
+  },
+  {
+   "evidence": "Lines 352-359 define it via `.pullback`, and no other declaration in the PR mentions it except the theorem at line 360.",
+   "file": "TauCeti/Geometry/Manifold/Complex/BorderedHolomorphic/Winding.lean",
+   "fix": "Add a lemma such as `isOrientationPreservingAt_inl_borderedRiemannSurfaceOrientation` (or an `orientationAt_borderedRiemannSurfaceOrientation` restatement) that says `SchottkyDouble.inl` preserves orientation into the reindexed `complexManifoldOrientation`.",
+   "issue": "`borderedRiemannSurfaceOrientation` is a public def, built by pulling back along the Schottky-double first-sheet embedding, with no lemma describing it. Later PH7.1 work cannot use the defining property (the inclusion preserves orientation, or the orientation at a point) without unfolding a body it cannot see.",
+   "line": 352
+  },
+  {
+   "evidence": "The proof builds `hfin` from `IsRegularValue.finite_preimage` and immediately repackages it with `refine \u27e8hfin, ?_\u27e9`.",
+   "file": "TauCeti/Geometry/Manifold/Complex/BorderedHolomorphic/Winding.lean",
+   "fix": "Take `hfin : (g \u207b\u00b9' {0}).Finite` as an explicit argument (any proof yields the same `toFinset`), and expose the finiteness of the zero set as its own public lemma.",
+   "issue": "`degree_boundaryCirclePhase_eq_sum_orientationSign` states its result as `\u2203 hfin : (g \u207b\u00b9' {0}).Finite, ... = \u2211 x \u2208 hfin.toFinset, ...`. A caller has to destructure the existential before it can rewrite with the equation.",
+   "line": 360
+  },
+  {
+   "evidence": "Plane/Exactness.lean:131 states the open-subset version, and the private proof only transports it along `\u2102 \u2243 \u22a4`.",
+   "file": "TauCeti/Geometry/Manifold/Complex/BorderedHolomorphic/Winding.lean",
+   "fix": "Move it to `TauCeti/Geometry/Manifold/DifferentialForm/Plane/Exactness.lean` as a public theorem, for example `exists_isSmoothForm_mextDeriv_eq_complex`.",
+   "issue": "`exists_smooth_primitive_plane` (every smooth 2-form on \u2102 has a smooth primitive) is general plane-exactness infrastructure hidden as `private`. It is the `U = \u22a4` case of the public `exists_isSmoothForm_mextDeriv_eq_of_opens_complex`.",
+   "line": 106
+  },
+  {
+   "evidence": "Its hypotheses involve only `ContMDiff`, `IsRegularValue` and an open `V`, and its proof uses only `restrict` lemmas (`hy.restrict U`, `orientationSign_restrict_of_comp_eq`).",
+   "file": "TauCeti/Geometry/Manifold/Degree/Boundary.lean",
+   "fix": "Split it into public `IsRegularValue.restrictPreimage` and `degreeAtRegularValue_restrictPreimage` lemmas and place them in the Degree/RegularValue files.",
+   "issue": "`regularValue_and_degree_restrictPreimage` is `private`, but it states two general facts about restricting a map to an open preimage `V` and nothing in it depends on the boundary: the regular value survives the restriction, and `degreeAtRegularValue` is unchanged. It also bundles them as a conjunction.",
+   "line": 42
+  }
+ ],
+ "head_sha": "3c691f2b61fe7c141b33396482aaabaddc6efe4b",
+ "merge_base_sha": "510426f4bb9bc65a174b97310d795389b2ff62c4",
+ "mode": "commit",
+ "model": "claude-opus-5-5",
+ "pr": 8027,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "affcd6ecbeeaa42b34ade1935655296ae3f09372da8aa22961be986f5a2cd950",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "api-design",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "3ec1c3d20bdf162b4372e219097e44a0ac824497",
+ "rubrics_version": "3d6ed77a75a3e5b7",
+ "run_id": "r-20261130T044946Z-8027-api-design-db008a",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-11-30T04:49:46Z",
+ "submitted_by": "forgejo:https://git.taucetiproject.org/users/3",
+ "summary": "The new public orientations `complexPlaneOrientation` and `borderedRiemannSurfaceOrientation` have no lemma that describes them, and the main bordered theorem hides its finiteness proof inside an existential. Two general results, plane 2-form exactness and degree restriction to open preimages, are `private` instead of exported from their canonical files.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/DifferentialForm/Plane/Exactness.lean",
+   "tool": "Read"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 4,
+  "successful_calls": 4,
+  "total_calls": 4,
+  "trace_truncated": false
+ },
+ "transcript_blob": "44f61836d13e05a94f67569bad4dfb6a882f6b97702d5b446843377a79860838",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 15484
+  },
+  "cache_creation_input_tokens": 15484,
+  "cache_read_input_tokens": 129149,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 10,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 6978
+    },
+    "cache_creation_input_tokens": 6978,
+    "cache_read_input_tokens": 37875,
+    "input_tokens": 4,
+    "output_tokens": 3683,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 5170,
+  "output_tokens_details": {
+   "thinking_tokens": 2163
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
