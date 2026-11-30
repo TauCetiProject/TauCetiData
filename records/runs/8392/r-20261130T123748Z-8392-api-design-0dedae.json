@@ -1,0 +1,202 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.2747606,
+   "model": "claude-opus-5-5",
+   "returncode": 0,
+   "secs": 53.0,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 22310
+    },
+    "cache_creation_input_tokens": 22310,
+    "cache_read_input_tokens": 259373,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 14,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 1497
+      },
+      "cache_creation_input_tokens": 1497,
+      "cache_read_input_tokens": 47561,
+      "input_tokens": 2,
+      "output_tokens": 2825,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 5564,
+    "output_tokens_details": {
+     "thinking_tokens": 1693
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "76161b5bdcd3de41c082299e49a89d93c588fb3f",
+ "cli_dirty": false,
+ "cli_sha": "3ec1c3d20bdf162b4372e219097e44a0ac824497",
+ "cost_usd": 0.274761,
+ "dedupe_key": "TauCetiProject/TauCeti|8392|e3acb27e7f167d22d0c7c3ebda802d5fe3de8780|api-design|claude-opus-5-5|3d6ed77a75a3e5b7|production|1",
+ "diff_blob": "2ef1e35125692c7ea1ef85cbd004e11432ef0e35f0262056c56bc023d76fa8ce",
+ "diff_sha256": "2ef1e35125692c7ea1ef85cbd004e11432ef0e35f0262056c56bc023d76fa8ce",
+ "duration_s": 53.0,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "The definition is `\u039b.comap (...adjoint.toLinearMap)`, and the diff contains no `mem_` lemma for it.",
+   "file": "TauCeti/Analysis/Complex/CauchyRiemann/RoughCoefficients/HalfPlane/MovingBoundary.lean",
+   "fix": "Add `@[simp] theorem mem_crBoundaryTestSubmodule : v \u2208 crBoundaryTestSubmodule A \u039b s \u2194 (A (s : \u2102) : V \u2192L[\u211d] V).adjoint v \u2208 \u039b := Iff.rfl` and use it in place of the `change` steps.",
+   "issue": "`crBoundaryTestSubmodule` has no membership lemma. Its uses rely on defeq: `change adjointFrame A ... \u2208 \u039b` (line ~173), `h\u03c8 s : ... \u2208 \u039b := h\u03c6 s`, and `have ha : ... \u2208 \u039b := hv` in `inner_crBoundaryTestSubmodule_eq_zero`.",
+   "line": 51
+  },
+  {
+   "evidence": "See lines ~131, ~343 and the `convert ... rfl` branch near line 320.",
+   "file": "TauCeti/Analysis/Complex/CauchyRiemann/RoughCoefficients/HalfPlane/MovingBoundary.lean",
+   "fix": "Add `@[simp] theorem crFrameCoeff_apply : crFrameCoeff A J z v = (A z).symm (J z (A z v))` (and an `_apply` lemma for `crFrameZeroth`), then use them in place of the unfolds.",
+   "issue": "`crFrameCoeff` (and likewise `crFrameZeroth`) has no `_apply` normal form. Every use unfolds it with `simp only [crFrameCoeff, ContinuousLinearEquiv.conjContinuousAlgEquiv_apply, ...]`, and in `HasWeakFDerivOn.crFrameCoeff` it is closed by `rfl`.",
+   "line": 55
+  },
+  {
+   "evidence": "Basic.lean:140/157/163 define these projections for `IsWeakCRSolutionHalf` only. `IsWeakCRSolutionHalfWithBoundary.crFrame` has to `obtain` through `_iff.1` instead.",
+   "file": "TauCeti/Analysis/Complex/CauchyRiemann/RoughCoefficients/HalfPlane/Basic.lean",
+   "fix": "Add the four projection lemmas for `IsWeakCRSolutionHalfWithBoundary`, plus `isWeakCRSolutionHalf_iff_withBoundary : IsWeakCRSolutionHalf q \u03a9 \u039b ... \u2194 IsWeakCRSolutionHalfWithBoundary q \u03a9 (fun _ => \u039b) ... := Iff.rfl`. Then derive the existing `IsWeakCRSolutionHalf` projections from them.",
+   "issue": "`IsWeakCRSolutionHalfWithBoundary` gets only `_iff`. Unlike `IsWeakCRSolutionHalf` it has no `memLpLoc`, `locallyIntegrableOn`, `integrableOn_inner_crFormalAdjoint` or `setIntegral_inner_crFormalAdjoint` eliminators, and no lemma states that `IsWeakCRSolutionHalf` is the constant family. That link exists only definitionally through the body.",
+   "line": 87
+  },
+  {
+   "evidence": "ContinuousLinearMapInverse.lean:239 `theorem ContDiff.clm_inverse` and :290 `theorem DifferentiableAt.fderiv_clm_inverse ... = -((f x).inverse.comp ((fderiv \ud835\udd5c f x v).comp (f x).inverse))`.",
+   "file": "TauCeti/Analysis/Complex/CauchyRiemann/RoughCoefficients/HalfPlane/MovingBoundary.lean",
+   "fix": "Drop both helpers. Use `ContDiff.clm_inverse` together with `ContinuousLinearMap.inverse_equiv`, and `DifferentiableAt.fderiv_clm_inverse` (TauCeti/Analysis/Calculus/ContinuousLinearMapInverse.lean:239, :290).",
+   "issue": "The private `contDiff_frameInv` and `fderiv_frame_mul_inv` re-prove general results about smooth inversion of continuous linear maps that TauCeti already exports.",
+   "line": 76
+  },
+  {
+   "evidence": "mathlib/Mathlib/Analysis/Distribution/TestFunction.lean:762 `noncomputable def bilinLeftCLM (B : F\u2081 \u2192L[\ud835\udd5c] F\u2082 \u2192L[\ud835\udd5c] F\u2083) {g : E \u2192 F\u2082} (hg : ContDiff \u211d n g)`, with `@[simp] bilinLeftCLM_apply` at :774.",
+   "file": "TauCeti/Analysis/Complex/CauchyRiemann/RoughCoefficients/HalfPlane/MovingBoundary.lean",
+   "fix": "Use `TestFunction.bilinLeftCLM` with `(ContinuousLinearMap.apply \u211d V).flip`, or equivalent, applied to the smooth adjoint frame, and delete `adjointFrameTest`.",
+   "issue": "The private `adjointFrameTest` builds `z \u21a6 B(z) (\u03c6 z)` as a test function by hand. Mathlib already provides this public constructor, with a simp `_apply` lemma.",
+   "line": 138
+  },
+  {
+   "evidence": "Diff lines 85-86 versus the retained long docstring at Basic.lean:108-122.",
+   "file": "TauCeti/Analysis/Complex/CauchyRiemann/RoughCoefficients/HalfPlane/Basic.lean",
+   "fix": "Move the explanatory docstring (the equation `\u2202_s \u03be + J \u2202_t \u03be + S \u03be = \u03b7`, the role of `DJ`, and the boundary test space `K s`) onto `IsWeakCRSolutionHalfWithBoundary`. Keep a short pointer on `IsWeakCRSolutionHalf`.",
+   "issue": "The general predicate's docstring does not state the equation, what `DJ` is, or the role of `K`. The full explanation stays on the constant-family specialisation `IsWeakCRSolutionHalf`, which is now defined from it.",
+   "line": 85
+  }
+ ],
+ "head_sha": "e3acb27e7f167d22d0c7c3ebda802d5fe3de8780",
+ "merge_base_sha": "76161b5bdcd3de41c082299e49a89d93c588fb3f",
+ "mode": "commit",
+ "model": "claude-opus-5-5",
+ "pr": 8392,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "f9ffcd232c3c70366cb35aa78901fd56139f1760471892a9ad9f7a5a0bd98ab0",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "api-design",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "3ec1c3d20bdf162b4372e219097e44a0ac824497",
+ "rubrics_version": "3d6ed77a75a3e5b7",
+ "run_id": "r-20261130T123748Z-8392-api-design-0dedae",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-11-30T12:37:48Z",
+ "submitted_by": "forgejo:https://git.taucetiproject.org/users/3",
+ "summary": "The new definitions `crBoundaryTestSubmodule`, `crFrameCoeff` and `IsWeakCRSolutionHalfWithBoundary` ship without their characterising lemmas, so the PR's own proofs fall back on `change` and unfolding. Several private helpers re-prove public TauCeti lemmas or rebuild a Mathlib constructor instead of reusing them.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Calculus/ContinuousLinearMapInverse.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/Distribution",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/Distribution/TestFunction.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Complex/CauchyRiemann/RoughCoefficients/HalfPlane/Basic.lean",
+   "tool": "Grep"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 7,
+  "successful_calls": 7,
+  "total_calls": 7,
+  "trace_truncated": false
+ },
+ "transcript_blob": "0bdd7c412b9ee1b6a214c4d5368f2703f3bf8e20acede286a0b6199b53d8c371",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 22310
+  },
+  "cache_creation_input_tokens": 22310,
+  "cache_read_input_tokens": 259373,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 14,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 1497
+    },
+    "cache_creation_input_tokens": 1497,
+    "cache_read_input_tokens": 47561,
+    "input_tokens": 2,
+    "output_tokens": 2825,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 5564,
+  "output_tokens_details": {
+   "thinking_tokens": 1693
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
