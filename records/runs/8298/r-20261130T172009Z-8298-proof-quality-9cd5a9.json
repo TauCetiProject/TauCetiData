@@ -1,0 +1,165 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.0823244,
+   "model": "claude-opus-5-5",
+   "returncode": 0,
+   "secs": 30.7,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 1089
+    },
+    "cache_creation_input_tokens": 1089,
+    "cache_read_input_tokens": 47077,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 6,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 1089
+      },
+      "cache_creation_input_tokens": 1089,
+      "cache_read_input_tokens": 23370,
+      "input_tokens": 4,
+      "output_tokens": 3368,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 3372,
+    "output_tokens_details": {
+     "thinking_tokens": 854
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "api",
+ "base_ref_oid": "0071c048cd6621236031af28b81d32d9eb7b8746",
+ "cli_dirty": false,
+ "cli_sha": "3ec1c3d20bdf162b4372e219097e44a0ac824497",
+ "cost_usd": 0.082324,
+ "dedupe_key": "forgejo:https://git.taucetiproject.org/taucetiproject/tauceti|8298|3581422189e6bdd45f9d5ab4653f341a701b132f|proof-quality|claude-opus-5-5|3d6ed77a75a3e5b7|production|1",
+ "diff_blob": "4b61189b5170c706579c01894c0a39867819012bc84b80f5ab21cec5d4f60ee0",
+ "diff_sha256": "4b61189b5170c706579c01894c0a39867819012bc84b80f5ab21cec5d4f60ee0",
+ "duration_s": 30.7,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`change gaugeL t (gaugeL (-t) u) = u`; `change pairValue (gaugeL (-t) u) =\u1d50[...] _`; `change Solves t u \u2194 Solves 0 (gaugeL t u)`; `pairValue_gaugeL t u` used as the proof of a `gaugeEquiv` statement.",
+   "file": "TauCeti/Analysis/Complex/Wirtinger/DiscRealTraceGauge.lean",
+   "fix": "Add `@[simp] gaugeEquiv_apply : gaugeEquiv t u = gaugeL t u` and `gaugeEquiv_symm_apply : (gaugeEquiv t).symm u = gaugeL (-t) u`, each proved by `rfl` once. Then use `rw`/`simp only` with them instead of `change`.",
+   "issue": "Coercions of `gaugeEquiv t` and `(gaugeEquiv t).symm` are turned into `gaugeL t` and `gaugeL (-t)` by undocumented defeq. This happens in `change` in `gaugeEquiv.right_inv`, `pairValue_gaugeEquiv_symm`, `solves_iff_gaugeEquiv` and `exists_nonzero_solves_one`, and also in the term proof `pairValue_gaugeEquiv := pairValue_gaugeL t u`.",
+   "line": 0
+  },
+  {
+   "evidence": "`change ((W1p.value (gaugeComponentL t u.1) z : \u211d) : \u2102) + ... = _`; `change (W1p.value (W1p.const 1 : W1p volume D p) z : \u2102) + (W1p.value (0 : W1p volume D p) z : \u2102) * I = _`; the same pattern in `pairValue_zero`.",
+   "file": "TauCeti/Analysis/Complex/Wirtinger/DiscRealTraceGauge.lean",
+   "fix": "State lemmas for the components once, e.g. `(gaugeL t u).1 = gaugeComponentL t u.1`, `(gaugeL t u).2.val = gaugeComponentL t u.2.val`, `constantOne.2.val = 0`. Rewrite with `pairValue` (or a `pairValue_def` lemma) plus these lemmas instead of using `change`.",
+   "issue": "`pairValue_gaugeL`, `pairValue_constantOne` and `pairValue_zero` each `change` the goal into the expanded `ofReal (W1p.value _.1 z) + ofReal (W1p.value _.2.val z) * I` form. This silently unfolds `pairValue`, `Prod.map`/`prodMap`, `codRestrict` and the subtype coercion of `0`.",
+   "line": 0
+  },
+  {
+   "evidence": "Neither the `change` line in `unitDisc_eq_preimage` nor the `rw [show ... from rfl]` line in `fderiv_weight` has a comment explaining why defeq is needed.",
+   "file": "TauCeti/Analysis/Complex/Wirtinger/DiscRealTraceGauge.lean",
+   "fix": "Rewrite with `LinearIsometryEquiv.coe_toAffineIsometryEquiv` (or an equivalent symm/apply lemma) and `mem_preimage`. For `weight`, use a named `weight_eq_comp` lemma or unfold with `simp only [weight]`.",
+   "issue": "`unitDisc_eq_preimage` uses `change x \u2208 ball 0 1 \u2194 Complex.equivRealProdL2.symm x \u2208 ball 0 1`, relying on `realPlane.symm` unfolding definitionally through `toAffineIsometryEquiv`. `fderiv_weight` similarly uses `rw [show weight t = Real.exp \u2218 _ from rfl]`.",
+   "line": 0
+  },
+  {
+   "evidence": "The `weight (-t) z \u2022 weight t z \u2022 x = x` cancellation appears in three places.",
+   "file": "TauCeti/Analysis/Complex/Wirtinger/DiscRealTraceGauge.lean",
+   "fix": "Close it with `rw [weight_mul_neg, one_smul]` (after `smul_smul`), or factor out a `weight_neg_smul_weight_smul` lemma. The same cancellation is also reproved in `hback` in `solves_iff_gaugeEquiv` and in `gaugeComponentL_neg_apply`.",
+   "issue": "In `exists_holomorphic_factor`, `exact Eq.symm (show (weight (-t) z * weight t z) \u2022 pairValue u z = pairValue u z by ...)` uses `show` to restate a goal that a direct rewrite reaches.",
+   "line": 0
+  },
+  {
+   "evidence": "`simp only [add_apply, smul_apply, ..., ofReal_one]` followed by `ring_nf`.",
+   "file": "TauCeti/Analysis/Complex/Wirtinger/DiscRealTraceGauge.lean",
+   "fix": "Factor out a lemma giving the conj-Wirtinger derivative of `weight t`, i.e. `(1/2)(fderiv w z 1 + I * fderiv w z I) = t * weight t z`. Then finish with `simp`/`ring` (or `linear_combination`) on that lemma.",
+   "issue": "`hasWeakConjWirtingerDerivOn_weight_smul` closes its goal with a 13-lemma `simp only` (including `Complex.one_re`, `Complex.I_re`, `ofReal_ofNat`) followed by a bare `ring_nf`. This breaks on lemma renames and hides which identity is being used (the conj-Wirtinger derivative of the weight is t\u00b7weight).",
+   "line": 0
+  },
+  {
+   "evidence": "There are two identical `let : NeZero ...` lines and three identical `choose_spec` triples (in `gaugeComponentL`, `gaugeComponent_mem` and `value_gaugeComponentL`).",
+   "file": "TauCeti/Analysis/Complex/Wirtinger/DiscRealTraceGauge.lean",
+   "fix": "Make it a private instance alongside `discFiniteMeasure`. Give the three bound facts private names (or bundle them in one helper) so they are reused rather than re-projected.",
+   "issue": "`let : NeZero (volume.restrict (D : Set \u2102)) := \u27e8disc_measure_ne_zero\u27e9` is repeated in `not_solves_one_constantOne` and `exists_nonzero_solves_one`. Similarly, `(weight_bounds t).choose_spec.1 / .2.1 / .2.2` is spelled out three times.",
+   "line": 0
+  }
+ ],
+ "head_sha": "3581422189e6bdd45f9d5ab4653f341a701b132f",
+ "merge_base_sha": "c6579aee7cd8210ff606d14263ceb484143cd8a7",
+ "mode": "manual",
+ "model": "claude-opus-5-5",
+ "pr": 8298,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "f93ecfeac9ec2bff8c221283e512ebea601af84ff638cdf414ee45e4150ddd20",
+ "provider": "claude",
+ "repo": "forgejo:https://git.taucetiproject.org/taucetiproject/tauceti",
+ "round": 1,
+ "rubric": "proof-quality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "3ec1c3d20bdf162b4372e219097e44a0ac824497",
+ "rubrics_version": "3d6ed77a75a3e5b7",
+ "run_id": "r-20261130T172009Z-8298-proof-quality-9cd5a9",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-11-30T17:20:09Z",
+ "submitted_by": "forgejo:https://git.taucetiproject.org/users/3",
+ "summary": "Proofs repeatedly use undocumented `change`/`show` that rely on how `gaugeEquiv`, `gaugeL` (prodMap/codRestrict), `realPlane` and `pairValue` unfold, instead of stating the unfolding lemmas once. A long `simp only` chain closed by `ring_nf` is brittle.",
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 0,
+  "successful_calls": 0,
+  "total_calls": 0,
+  "trace_truncated": false
+ },
+ "transcript_blob": "77a52f74379684dfa4e566dccf566bff3cd69210623c4d64f8cce94c0958d2e1",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 1089
+  },
+  "cache_creation_input_tokens": 1089,
+  "cache_read_input_tokens": 47077,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 6,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 1089
+    },
+    "cache_creation_input_tokens": 1089,
+    "cache_read_input_tokens": 23370,
+    "input_tokens": 4,
+    "output_tokens": 3368,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 3372,
+  "output_tokens_details": {
+   "thinking_tokens": 854
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}

@@ -1,0 +1,223 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.48449939999999997,
+   "model": "claude-opus-5-5",
+   "returncode": 0,
+   "secs": 79.2,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 39689
+    },
+    "cache_creation_input_tokens": 39689,
+    "cache_read_input_tokens": 657652,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 26,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 803
+      },
+      "cache_creation_input_tokens": 803,
+      "cache_read_input_tokens": 81466,
+      "input_tokens": 2,
+      "output_tokens": 3055,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 7721,
+    "output_tokens_details": {
+     "thinking_tokens": 3116
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "api",
+ "base_ref_oid": "1170c0e07cb49d4b9a0fde4221df31ddd74ba5dc",
+ "cli_dirty": false,
+ "cli_sha": "3ec1c3d20bdf162b4372e219097e44a0ac824497",
+ "cost_usd": 0.484499,
+ "dedupe_key": "forgejo:https://git.taucetiproject.org/taucetiproject/tauceti|7938|c5ea6c43662c6f17d6488bba0f7433331274eb3b|reuse|claude-opus-5-5|3d6ed77a75a3e5b7|production|1",
+ "diff_blob": "6eeca0e214f49ea3e8aa2da798b55fae3480d0ccb8fa61946d91b0b2b65b1b56",
+ "diff_sha256": "6eeca0e214f49ea3e8aa2da798b55fae3480d0ccb8fa61946d91b0b2b65b1b56",
+ "duration_s": 79.2,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "Regularity/Classical.lean:54 `theorem _root_.ContDiffOn.energyFormH1_ofTestFunction\u2097_eq_neg_setIntegral_divMatrixGradient ... energyFormH1 a 0 0 u (W1p.ofTestFunction\u2097 mu Omega 2 \u03c6) = -\u222b x in Omega, \u03c6 x * divMatrixGradient a g x \u2202mu`; its proof goes through the same setIntegral/`gradientTestFunctionLp_apply_ae` steps as the new lemma.",
+   "file": "TauCeti/Analysis/PDE/EnergyForm/WeakDivergence.lean",
+   "fix": "Delete it. At the call sites use `hg.energyFormH1_ofTestFunction\u2097_eq_neg_setIntegral_divMatrixGradient hq hug \u03c6` with `g := fun x \u21a6 x 1` or `heightBarrier R k`. Take `hq` from `contDiffOn_matrixBilinearForm_apply` and `hug` from `exists_weak_harmonicHeight` or `exists_value_gradient_ae_eq_of_contDiffOn_of_isCompact`.",
+   "issue": "`energyFormH1_eq_neg_setIntegral_divergence_test` restates Green's identity, which already exists as `ContDiffOn.energyFormH1_ofTestFunction\u2097_eq_neg_setIntegral_divMatrixGradient`. Both call sites (the affine height `x \u21a6 x 1` and the smooth `heightBarrier`) have smooth representatives, so the existing lemma applies.",
+   "line": 205
+  },
+  {
+   "evidence": "Regularity/Interior/DivMatrixGradient.lean:45 `def divMatrixGradient (a ...) (\u03c8 ...) (x ...) : \u211d := \u2211 i, lineDeriv \u211d (fun y => matrixBilinearForm (a y) (EuclideanSpace.basisFun \u03b9 \u211d i) (\u2207 \u03c8 y)) x ...`; same file line 62 `divMatrixGradient_eq_sum_fderiv_fderiv_apply_add_sum_fderiv_mul`; Harnack/Classical.lean:63 consumes `divMatrixGradient a g x = 0`.",
+   "file": "TauCeti/Analysis/PDE/Regularity/Boundary/HarmonicHeight.lean",
+   "fix": "State the conclusion as `\u2200 x \u2208 euclideanHalfDisc \u03c1, divMatrixGradient a V x = 0`. Use `divMatrixGradient a (fun x \u21a6 x 1)` as the bootstrap source term, and compute the barrier's divergence with the existing product rule instead of `trace_fderiv_smul`.",
+   "issue": "The headline statement and the helpers (`contDiffOn_columnDivergence`, `heightBarrier_divergence`, `exists_heightBarrier_divergence_nonneg`, `harmonicHeight_divergence_eq_zero`) express div(a\u2207V) as `LinearMap.trace (fderiv (fun z \u21a6 principalFlux (a z) (\u2207 V z)) x)`. The library already names this quantity `divMatrixGradient a V x = \u2211 i, \u2202\u1d62\u27e8e\u1d62, a\u2207V\u27e9`, which is what downstream consumers (Harnack, classical regularity) expect.",
+   "line": 681
+  },
+  {
+   "evidence": "Regularity/Interior/Basic.lean:187 `theorem contDiff_divMatrixGradient ... ContDiff \u211d k (divMatrixGradient a \u03c8)`.",
+   "file": "TauCeti/Analysis/PDE/Ellipticity/PrincipalFlux.lean",
+   "fix": "Once the PR switches to `divMatrixGradient`, drop it. Use `contDiff_divMatrixGradient` or a `ContDiffOn` variant of it placed next to it in `Regularity/Interior/Basic.lean`.",
+   "issue": "`contDiffOn_principalFlux_divergence` gives smoothness of the trace-divergence, in parallel with the existing `contDiff_divMatrixGradient`. Its only consumer is the parallel divergence above.",
+   "line": 91
+  },
+  {
+   "evidence": "Its only input besides the extension API is `energyFormH1_eq_neg_setIntegral_divergence_test` (line 271), which duplicates Regularity/Classical.lean:54.",
+   "file": "TauCeti/Analysis/PDE/EnergyForm/WeakDivergence.lean",
+   "fix": "Restate it with `divMatrixGradient a g` in place of the trace-divergence, derived from `ContDiffOn.energyFormH1_ofTestFunction\u2097_eq_neg_setIntegral_divMatrixGradient` through `forall_energyFormH1_eq_setIntegral_iff_forall_testFunction`.",
+   "issue": "`energyFormH1_eq_neg_setIntegral_divergence` (the extension to `W1p0` tests) is built on the duplicated principal-flux test lemma. It belongs to the same parallel API.",
+   "line": 248
+  }
+ ],
+ "head_sha": "c5ea6c43662c6f17d6488bba0f7433331274eb3b",
+ "merge_base_sha": "1170c0e07cb49d4b9a0fde4221df31ddd74ba5dc",
+ "mode": "manual",
+ "model": "claude-opus-5-5",
+ "pr": 7938,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "f0abf64215b726f2c266892f6e4d2d179dac36c2aebd09f1cf259f298a3141b4",
+ "provider": "claude",
+ "repo": "forgejo:https://git.taucetiproject.org/taucetiproject/tauceti",
+ "round": 1,
+ "rubric": "reuse",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "3ec1c3d20bdf162b4372e219097e44a0ac824497",
+ "rubrics_version": "3d6ed77a75a3e5b7",
+ "run_id": "r-20261201T002346Z-7938-reuse-32fcc2",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-01T00:23:46Z",
+ "submitted_by": "forgejo:https://git.taucetiproject.org/users/3",
+ "summary": "The PR introduces a parallel classical divergence API (`principalFlux` trace-divergence plus its integration-by-parts lemmas) alongside the existing `divMatrixGradient` API, which already provides the divergence, Green's identity, smoothness and product rule used here. Restate the height and its supporting lemmas in terms of `divMatrixGradient` and reuse the existing Green identity.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/PDE/Regularity/Boundary/Meyers.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/PDE",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/PDE/MaximumPrinciple/DivergenceFormHopf.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/PDE/Regularity/Interior/DivMatrixGradient.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/PDE/Regularity/Classical.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/PDE/Regularity/Interior/Basic.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis",
+   "tool": "Grep"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 14,
+  "successful_calls": 14,
+  "total_calls": 14,
+  "trace_truncated": false
+ },
+ "transcript_blob": "00d6373040dea7282c846720e2f3f2850e8fa5cb08c116ada0b17fd2b75de41f",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 39689
+  },
+  "cache_creation_input_tokens": 39689,
+  "cache_read_input_tokens": 657652,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 26,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 803
+    },
+    "cache_creation_input_tokens": 803,
+    "cache_read_input_tokens": 81466,
+    "input_tokens": 2,
+    "output_tokens": 3055,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 7721,
+  "output_tokens_details": {
+   "thinking_tokens": 3116
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}

@@ -1,0 +1,151 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.09510460000000001,
+   "model": "claude-opus-5-5",
+   "returncode": 0,
+   "secs": 34.8,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 1090
+    },
+    "cache_creation_input_tokens": 1090,
+    "cache_read_input_tokens": 54153,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 6,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 1090
+      },
+      "cache_creation_input_tokens": 1090,
+      "cache_read_input_tokens": 26908,
+      "input_tokens": 4,
+      "output_tokens": 3936,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 3940,
+    "output_tokens_details": {
+     "thinking_tokens": 1668
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "api",
+ "base_ref_oid": "0071c048cd6621236031af28b81d32d9eb7b8746",
+ "cli_dirty": false,
+ "cli_sha": "3ec1c3d20bdf162b4372e219097e44a0ac824497",
+ "cost_usd": 0.095105,
+ "dedupe_key": "forgejo:https://git.taucetiproject.org/taucetiproject/tauceti|8026|463564be096245678ffa0bfa80404ff0a8b53fa4|proof-quality|claude-opus-5-5|3d6ed77a75a3e5b7|production|1",
+ "diff_blob": "5fcc239bff554b2e3a73ca83813c6b84bb3d0f30590b31cb85e19d9e732c1b81",
+ "diff_sha256": "5fcc239bff554b2e3a73ca83813c6b84bb3d0f30590b31cb85e19d9e732c1b81",
+ "duration_s": 34.8,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`refine \u27e8W1p0.oddReflectionEquiv .. u, ?_\u27e9; exact (W1p0.oddReflectionEquiv ..).symm_apply_apply u`, where the type of `symm_apply_apply` mentions `.symm`, not `restrictOddNormalReflectionL`.",
+   "file": "TauCeti/Analysis/Sobolev/Trace/Reflection/Odd.lean",
+   "fix": "Write `hsurj` as `by simpa only [W1p0.oddReflectionEquiv_symm_apply] using (W1p0.oddReflectionEquiv hp a).symm.surjective`, or `rw [\u2190 W1p0.oddReflectionEquiv_symm_apply]` first, so the PR's own API lemma makes the connection.",
+   "issue": "In `W1p0.denseRange_restrictOddNormalReflectionL_normalReflectionProjectionL_ofTestFunction`, the goal `restrictOddNormalReflectionL (oddReflectionEquiv u) = u` is closed by `exact (oddReflectionEquiv ..).symm_apply_apply u`. This works only because `.symm` of `ofContinuousLinearMap` unfolds definitionally to `restrictOddNormalReflectionL`.",
+   "line": 0
+  },
+  {
+   "evidence": "Lines `have h : \u03b5 * (\u03c6 x + \u03b5 * \u03c6 (normalReflection E a x)) = ... := by rw [mul_add, \u2190 mul_assoc \u03b5 \u03b5, h\u03b5, one_mul, add_comm]` and `rw [\u2190 h]; ring`.",
+   "file": "TauCeti/Analysis/Sobolev/Trace/Reflection/Basic.lean",
+   "fix": "After `simp only [projectNormalReflectionTestFunction_apply, normalReflection_normalReflection]`, close the goal with `linear_combination` using `h\u03b5` (coefficient `-(2\u207b\u00b9) * \u03c6 (normalReflection E a x)`, or let `linear_combination` determine it). Drop `h`.",
+   "issue": "`projectNormalReflectionTestFunction_parity` proves an auxiliary `h` by `rw [mul_add, \u2190 mul_assoc \u03b5 \u03b5, h\u03b5, one_mul, add_comm]` and then needs `rw [\u2190 h]` to match the post-`simp` goal syntactically before `ring`. This is a brittle chain whose success depends on the exact shape `simp` leaves.",
+   "line": 0
+  },
+  {
+   "evidence": "The two `rw` chains quoted above, in the `codRestrict` proof and in `normalReflectionProjectionL_apply_of_mem`.",
+   "file": "TauCeti/Analysis/Sobolev/Trace/Reflection/Odd.lean",
+   "fix": "Rewrite only `smul_smul, h\u03b5, one_smul` (or `simp only [smul_smul, h\u03b5, one_smul]`) and close the rest with `module`. Avoid `congr 1` on the smul expression.",
+   "issue": "Both `W1p.normalReflectionProjectionL` (the `codRestrict` obligation: `rw [smul_comm \u03b5 2\u207b\u00b9]; congr 1; rw [smul_add, smul_smul, h\u03b5, one_smul, add_comm]`) and `W1p.normalReflectionProjectionL_apply_of_mem` (`smul_smul, h\u03b5, one_smul, \u2190 two_smul \u211d, smul_smul, inv_mul_cancel\u2080 .., one_smul`) finish module arithmetic with long named-lemma rewrite chains.",
+   "line": 0
+  },
+  {
+   "evidence": "The same three-line prefix occurs verbatim in each of the four proofs named above.",
+   "file": "TauCeti/Analysis/Sobolev/Trace/Reflection/Odd.lean",
+   "fix": "Add one lemma for the whole space, e.g. `W1p.ext_value_ae_top : W1p.value v =\u1d50[volume] W1p.value w \u2192 v = w` for `v w : W1p volume \u22a4 p`, and if needed a `volume`-form of `W1p.value_*_ae` for `\u22a4`. Use them in all four places.",
+   "issue": "The opening `apply W1p.ext_value; apply Lp.ext; rw [Measure.ae_restrict_coe_opens_top]` is copied in four proofs: `W1p.norm_normalReflectionL_le`, `W1p.mem_normalReflectionEigenspace_iff_ae`, `W1p0.extendByOddReflectionL_restrictOddNormalReflectionL`, and `hcomp` in `W1p.normalReflectionProjectionL_ofTestFunction`. The inline form `rw [Measure.ae_restrict_coe_opens_top] at` appears several more times. This hides one reusable fact.",
+   "line": 0
+  }
+ ],
+ "head_sha": "463564be096245678ffa0bfa80404ff0a8b53fa4",
+ "merge_base_sha": "c6579aee7cd8210ff606d14263ceb484143cd8a7",
+ "mode": "manual",
+ "model": "claude-opus-5-5",
+ "pr": 8026,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "54a17e716e068b7615bb062f28289ff3d3ddadf7130af77535de89c44899f57a",
+ "provider": "claude",
+ "repo": "forgejo:https://git.taucetiproject.org/taucetiproject/tauceti",
+ "round": 1,
+ "rubric": "proof-quality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "3ec1c3d20bdf162b4372e219097e44a0ac824497",
+ "rubrics_version": "3d6ed77a75a3e5b7",
+ "run_id": "r-20261130T163527Z-8026-proof-quality-88a4cb",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-11-30T16:35:27Z",
+ "submitted_by": "forgejo:https://git.taucetiproject.org/users/3",
+ "summary": "Several proofs depend on long named-lemma rewrite chains or an undocumented definitional unfolding through `ContinuousLinearEquiv.ofContinuousLinearMap`, and the whole-space a.e. extensionality step is copied into four proofs instead of being stated once as a lemma.",
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 0,
+  "successful_calls": 0,
+  "total_calls": 0,
+  "trace_truncated": false
+ },
+ "transcript_blob": "f802f077137671c5a9afd82db45895c7f1b8d0bcf83f26b0d8db507f05a9e75b",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 1090
+  },
+  "cache_creation_input_tokens": 1090,
+  "cache_read_input_tokens": 54153,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 6,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 1090
+    },
+    "cache_creation_input_tokens": 1090,
+    "cache_read_input_tokens": 26908,
+    "input_tokens": 4,
+    "output_tokens": 3936,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 3940,
+  "output_tokens_details": {
+   "thinking_tokens": 1668
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}

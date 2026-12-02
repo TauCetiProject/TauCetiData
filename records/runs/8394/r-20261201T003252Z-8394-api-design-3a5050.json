@@ -1,0 +1,202 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.2591442,
+   "model": "claude-opus-5-5",
+   "returncode": 0,
+   "secs": 53.4,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 21583
+    },
+    "cache_creation_input_tokens": 21583,
+    "cache_read_input_tokens": 166626,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 16,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 3043
+      },
+      "cache_creation_input_tokens": 3043,
+      "cache_read_input_tokens": 40366,
+      "input_tokens": 2,
+      "output_tokens": 2738,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 5892,
+    "output_tokens_details": {
+     "thinking_tokens": 2011
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "api",
+ "base_ref_oid": "1170c0e07cb49d4b9a0fde4221df31ddd74ba5dc",
+ "cli_dirty": false,
+ "cli_sha": "3ec1c3d20bdf162b4372e219097e44a0ac824497",
+ "cost_usd": 0.259144,
+ "dedupe_key": "forgejo:https://git.taucetiproject.org/taucetiproject/tauceti|8394|66322ec6c22cfd865fee724ef40327c9db7e70d7|api-design|claude-opus-5-5|3d6ed77a75a3e5b7|production|1",
+ "diff_blob": "f7d21cdb669c7c8599ecfaa8572d605661d0469b9c4921e28e66102fcd3df558",
+ "diff_sha256": "f7d21cdb669c7c8599ecfaa8572d605661d0469b9c4921e28e66102fcd3df558",
+ "duration_s": 53.4,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "The `change` at line 177 restates `complexHomologicalOrientation_def` as `(maslovSurfaceOrientation _).toHomologicalOrientation ..`. EulerClass.lean:138 has `((complexManifoldOrientation \u2102 M).reindex (finCongr (by simp)))`.",
+   "file": "TauCeti/Geometry/Manifold/Complex/BorderedHolomorphic/DoubledBundle/MaslovIndex/Pullback.lean",
+   "fix": "Move it, under a general name, to `Geometry/Manifold/Complex/FundamentalClass.lean`. Add a public lemma `complexHomologicalOrientation X = (it X).toHomologicalOrientation Complex.finrank_real_complex` and a lemma for its `orientationAt`, then use them here and in EulerClass.lean.",
+   "issue": "`maslovSurfaceOrientation` is the general real orientation of any Riemann surface and the orientation underlying `complexHomologicalOrientation`, not a Maslov notion. No lemma links the two, so the proof at line 177 needs `change`. `EulerClass.lean:138` repeats the same reindex term inline.",
+   "line": 45
+  },
+  {
+   "evidence": "Each statement mentions only `interiorInl`, `mfderiv` or `maslovSurfaceOrientation`. They sit alongside `contMDiff_interiorInl` and `writtenInExtChartAt_interiorInl_eventuallyEq_id` at SchottkyDouble/Basic.lean:564-577.",
+   "file": "TauCeti/Geometry/Manifold/Complex/BorderedHolomorphic/DoubledBundle/MaslovIndex/Pullback.lean",
+   "fix": "Make them public. Put `isLocalDiffeomorphAt_interiorInl` and `mfderiv_interiorInl` next to `contMDiff_interiorInl` in `SchottkyDouble/Basic.lean`, and the orientation-preservation lemma next to the relocated surface orientation.",
+   "issue": "The `private` lemmas `interiorInl_isLocal` (line 76), `interiorInl_derivative` (line 83) and `interiorInl_preserves` (line 91) are general facts about the Schottky-double inclusion: it is a local diffeomorphism, its derivative is the identity, and it preserves orientation. None of them depends on Maslov indices.",
+   "line": 76
+  },
+  {
+   "evidence": "Basic.lean:333 `congr_swap`; Pullback.lean `have hg : g = DoubleAlong.mapPair (baseMap f) (baseCompatible f hf)`.",
+   "file": "TauCeti/Topology/Constructions/DoubleAlong/Map.lean",
+   "fix": "Add `@[simp] theorem mapPair_swap : mapPair f hf (swap A z) = swap B (mapPair f hf z)` and a public `(congr e h : C(_, _)) = mapPair e.toContinuousMap _` in Map.lean, then use it instead of `hg`.",
+   "issue": "No lemma links `mapPair` to the existing `DoubleAlong.congr`: the `hg` step inside private `doubleDegree_eq_sign` proves it locally. `congr` has `congr_swap`, but `mapPair` has no `swap` lemma.",
+   "line": 26
+  },
+  {
+   "evidence": "No `interiorMap_*` lemmas appear in the diff.",
+   "file": "TauCeti/Geometry/Manifold/Complex/BorderedHolomorphic/DoubledBundle/MaslovIndex/Pullback.lean",
+   "fix": "Add `@[simp] theorem coe_interiorMap (x) : (interiorMap f hf x : N) = f x := (rfl)`.",
+   "issue": "The public def `interiorMap` has no lemma saying what it computes, and its body is not exposed to callers.",
+   "line": 53
+  },
+  {
+   "evidence": "`abbrev mapDouble`; `simp [g, mapDouble]` in `doubleDegree_eq_sign`; `let g : C(M, N) := \u27e8f, f.continuous\u27e9` in three statements.",
+   "file": "TauCeti/Geometry/Manifold/Complex/BorderedHolomorphic/DoubledBundle/MaslovIndex/Pullback.lean",
+   "fix": "Make `mapDouble` a plain `def` with simp lemmas for its `inl`/`inr` values (or for its coercion to `mapPair`). Replace the `let` with `(f : C(M, N))` or `f.toContinuousMap`, and drop `baseMap`.",
+   "issue": "`mapDouble` is an `abbrev`, which exposes its body: the proof of `hg` unfolds it with `simp [g, mapDouble]`. The theorems at lines 197, 216 and 226 also state the base map as `let g : C(M, N) := \u27e8f, f.continuous\u27e9` instead of a plain term, and `baseMap`/`baseCompatible` repeat the same term privately.",
+   "line": 61
+  },
+  {
+   "evidence": "Both reduce `fiberMap z v` to `v` and carry no attribute in the diff.",
+   "file": "TauCeti/Topology/VectorBundle/FiniteRank/DoubleAlong/Pullback.lean",
+   "fix": "Tag both `@[simp]`.",
+   "issue": "`doubleAlongPullbackIso_hom_apply` and `doubleAlongPullbackIso_inv_apply` (line 97) are the simp normal forms of the comparison maps but carry no `@[simp]`.",
+   "line": 88
+  }
+ ],
+ "head_sha": "66322ec6c22cfd865fee724ef40327c9db7e70d7",
+ "merge_base_sha": "1170c0e07cb49d4b9a0fde4221df31ddd74ba5dc",
+ "mode": "manual",
+ "model": "claude-opus-5-5",
+ "pr": 8394,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "76df1030fcb6e355db7b0d32454df60ef2d8afabfae914b1f440419b97526b0e",
+ "provider": "claude",
+ "repo": "forgejo:https://git.taucetiproject.org/taucetiproject/tauceti",
+ "round": 1,
+ "rubric": "api-design",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "3ec1c3d20bdf162b4372e219097e44a0ac824497",
+ "rubrics_version": "3d6ed77a75a3e5b7",
+ "run_id": "r-20261201T003252Z-8394-api-design-3a5050",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-01T00:32:52Z",
+ "submitted_by": "forgejo:https://git.taucetiproject.org/users/3",
+ "summary": "General results about interiorInl, Riemann-surface orientations and the congr/mapPair relation are hidden as private steps or misplaced in the Maslov file, and the new definitions lack lemmas that characterize them without unfolding. The doubleAlongPullbackIso identity lemmas lack @[simp], and the homeomorphism theorems use a let binder in their statements.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Complex",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Topology/Constructions/DoubleAlong",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Topology/Constructions/DoubleAlong/Basic.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold",
+   "tool": "Grep"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 7,
+  "successful_calls": 7,
+  "total_calls": 7,
+  "trace_truncated": false
+ },
+ "transcript_blob": "6fb27e87d82dd9b84f1e742015cb263aa415a9638bb32917f69b6cf0aa5fcb7e",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 21583
+  },
+  "cache_creation_input_tokens": 21583,
+  "cache_read_input_tokens": 166626,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 16,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 3043
+    },
+    "cache_creation_input_tokens": 3043,
+    "cache_read_input_tokens": 40366,
+    "input_tokens": 2,
+    "output_tokens": 2738,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 5892,
+  "output_tokens_details": {
+   "thinking_tokens": 2011
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}

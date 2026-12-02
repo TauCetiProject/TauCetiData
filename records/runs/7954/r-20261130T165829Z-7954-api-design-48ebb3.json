@@ -1,0 +1,190 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.1993048,
+   "model": "claude-opus-5-5",
+   "returncode": 0,
+   "secs": 38.8,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 15575
+    },
+    "cache_creation_input_tokens": 15575,
+    "cache_read_input_tokens": 168169,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 14,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 7401
+      },
+      "cache_creation_input_tokens": 7401,
+      "cache_read_input_tokens": 38731,
+      "input_tokens": 4,
+      "output_tokens": 2540,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 4387,
+    "output_tokens_details": {
+     "thinking_tokens": 1581
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "api",
+ "base_ref_oid": "0071c048cd6621236031af28b81d32d9eb7b8746",
+ "cli_dirty": false,
+ "cli_sha": "3ec1c3d20bdf162b4372e219097e44a0ac824497",
+ "cost_usd": 0.199305,
+ "dedupe_key": "forgejo:https://git.taucetiproject.org/taucetiproject/tauceti|7954|cee7caa3a5bf981b2c244c0ced5b5603518b37ec|api-design|claude-opus-5-5|3d6ed77a75a3e5b7|production|1",
+ "diff_blob": "fb8d9e16455951373321cb04a25cd54fad058feaeae8c8111fa2d1b6aed479ca",
+ "diff_sha256": "fb8d9e16455951373321cb04a25cd54fad058feaeae8c8111fa2d1b6aed479ca",
+ "duration_s": 38.8,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "In `Boundary.lean`, `exists_isothermalConjugatePotential` proves `h\u03b1` by `hvd.clm_comp hJ`, and `isothermal_divergenceWithin_eq_zero` proves `hA` by `(hJ.clm_comp contDiffOn_const).neg`. Both proofs only typecheck if the definitions unfold across modules.",
+   "file": "TauCeti/Analysis/Complex/Beltrami/Isothermal/Divergence.lean",
+   "fix": "Remove `@[expose]` from both. Add `isothermalEllipticCoefficient_eq : isothermalEllipticCoefficient J = -(J.comp (I \u2022 ContinuousLinearMap.id \u211d \u2102)) := (rfl)` and `isothermalConjugateCovector_eq : isothermalConjugateCovector J v z = (fderiv \u211d v z).comp (J z) := (rfl)`, or `ContDiffOn` lemmas for both. Rewrite with them in `Boundary.lean`.",
+   "issue": "`isothermalEllipticCoefficient` and `isothermalConjugateCovector` (line 156) are both `@[expose]`. `Boundary.lean` depends on unfolding their bodies: `h\u03b1 : ContDiffOn \u211d \u221e \u03b1 ... := hvd.clm_comp hJ` and `hA := (hJ.clm_comp contDiffOn_const).neg`. The exposure makes up for a missing lemma.",
+   "line": 40
+  },
+  {
+   "evidence": "Grepping `theorem` in `TauCeti/Analysis/Calculus/Gradient.lean` finds no re/im lemma for gradients on \u2102. Its statement uses only `\u2207`, `fderiv`, `Complex.re` and `Complex.im`.",
+   "file": "TauCeti/Analysis/Complex/Beltrami/Isothermal/Divergence.lean",
+   "fix": "Make it public in `TauCeti/Analysis/Calculus/Gradient.lean` or a complex-gradient file, as two lemmas: `Complex.re_gradient` and `Complex.im_gradient`.",
+   "issue": "`private gradient_re_im` gives `(\u2207 v z).re = fderiv \u211d v z 1` and `(\u2207 v z).im = fderiv \u211d v z I`. This is a general fact about gradients on \u2102 and has nothing to do with isothermal coordinates.",
+   "line": 166
+  },
+  {
+   "evidence": "Its statement uses only `\u2102 [\u22c0^Fin 2]\u2192L[\u211d] \u211d` and `![(1 : \u2102), I]`. The proof uses `AlternatingMap.eq_smul_basis_det` with `basisOneI`.",
+   "file": "TauCeti/Analysis/Complex/Beltrami/Isothermal/Boundary.lean",
+   "fix": "Make it public in a complex alternating-map or differential-form file, ideally stated as an ext lemma: `\u03b7 = \u03b7' \u2194 \u03b7 ![1, I] = \u03b7' ![1, I]`.",
+   "issue": "`private twoForm_eq_zero_of_one_I` states that a continuous alternating 2-form on \u2102 is zero if it vanishes on `![1, I]`. It mentions only Mathlib types and does not depend on the subject of this file.",
+   "line": 38
+  },
+  {
+   "evidence": "Its statement mentions only `fderiv`, `ofReal` and `I`, and the proof is just `ofRealCLM.hasFDerivAt.comp` plus `add`.",
+   "file": "TauCeti/Analysis/Complex/Beltrami/Isothermal/Boundary.lean",
+   "fix": "Make it public in a `TauCeti/Analysis/Complex` calculus file, in `HasFDerivAt` form.",
+   "issue": "`private fderiv_complexPotential` gives the derivative of `fun y \u21a6 (u y : \u2102) + I * (v y : \u2102)` for real-valued `u` and `v`. This is general calculus infrastructure.",
+   "line": 91
+  },
+  {
+   "evidence": "The theorem list of `ClosedUpperHalfPlane.lean` has `contMDiff_coe` (line 174) but no lemma that goes from ambient smoothness to `ContMDiffOn` on the model.",
+   "file": "TauCeti/Analysis/Complex/Beltrami/Isothermal/Boundary/Native.lean",
+   "fix": "Make it public in `TauCeti/Geometry/Manifold/Complex/ClosedUpperHalfPlane.lean`, with a name such as `ClosedUpperHalfPlane.contMDiffOn_of_contDiffOn_coe`.",
+   "issue": "`private contMDiffOn_of_eq_ambient` says that a map of `ClosedUpperHalfPlane` which agrees with an ambient `ContDiffOn` map is `ContMDiffOn` for `closedUpperHalfPlaneModel`. This is general manifold infrastructure for the existing model and is not specific to isothermal charts.",
+   "line": 28
+  }
+ ],
+ "head_sha": "cee7caa3a5bf981b2c244c0ced5b5603518b37ec",
+ "merge_base_sha": "c6579aee7cd8210ff606d14263ceb484143cd8a7",
+ "mode": "manual",
+ "model": "claude-opus-5-5",
+ "pr": 7954,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "96be72da514f4fd34ebf51c56105fb697eb9fb350c36681e56a5954e89877cfd",
+ "provider": "claude",
+ "repo": "forgejo:https://git.taucetiproject.org/taucetiproject/tauceti",
+ "round": 1,
+ "rubric": "api-design",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "3ec1c3d20bdf162b4372e219097e44a0ac824497",
+ "rubrics_version": "3d6ed77a75a3e5b7",
+ "run_id": "r-20261130T165829Z-7954-api-design-48ebb3",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-11-30T16:58:29Z",
+ "submitted_by": "forgejo:https://git.taucetiproject.org/users/3",
+ "summary": "Both new definitions are marked `@[expose]` only because `Boundary.lean` unfolds them for lack of a rewrite lemma. Four general results that mention only Mathlib types, or only the existing ClosedUpperHalfPlane model, are hidden as `private` instead of moved to their natural files as public lemmas.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Complex/ClosedUpperHalfPlane.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": false,
+   "target": "code/TauCeti/Analysis/Calculus/Gradient.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Complex/ClosedUpperHalfPlane.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Calculus/Gradient.lean",
+   "tool": "Grep"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 6,
+  "successful_calls": 5,
+  "total_calls": 6,
+  "trace_truncated": false
+ },
+ "transcript_blob": "472d641f4edd05208a824fb9a53fbd5ce193fd9e1bb75e13b393c690b08f860d",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 15575
+  },
+  "cache_creation_input_tokens": 15575,
+  "cache_read_input_tokens": 168169,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 14,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 7401
+    },
+    "cache_creation_input_tokens": 7401,
+    "cache_read_input_tokens": 38731,
+    "input_tokens": 4,
+    "output_tokens": 2540,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 4387,
+  "output_tokens_details": {
+   "thinking_tokens": 1581
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
