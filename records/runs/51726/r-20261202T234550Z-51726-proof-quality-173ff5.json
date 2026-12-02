@@ -1,0 +1,175 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.1267874,
+   "model": "claude-opus-5-5",
+   "returncode": 0,
+   "secs": 37.3,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 4511
+    },
+    "cache_creation_input_tokens": 4511,
+    "cache_read_input_tokens": 85662,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 10,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 613
+      },
+      "cache_creation_input_tokens": 613,
+      "cache_read_input_tokens": 23975,
+      "input_tokens": 2,
+      "output_tokens": 2541,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 4353,
+    "output_tokens_details": {
+     "thinking_tokens": 1410
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "296190d733c671064f8c8d43af27e0cb62562f2f",
+ "cli_dirty": false,
+ "cli_sha": "692f602ea622a137a6371c6aa6e392e020343503",
+ "cost_usd": 0.126787,
+ "dedupe_key": "TauCetiProject/TauCeti|51726|48cf0036dbeb90c13ebcc74ac644eced313f57ee|proof-quality|claude-opus-5-5|2d930590e2b781de|production|1",
+ "diff_blob": "771d75f8dbc0f9f33e6d143707970f2da5f691c7ae09809f2b5aadb82537373f",
+ "diff_sha256": "771d75f8dbc0f9f33e6d143707970f2da5f691c7ae09809f2b5aadb82537373f",
+ "duration_s": 37.3,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "Mathlib/Algebra/SkewPolynomial/Basic.lean:177 `lemma monomial_def (a : R) : monomial n a = single (ofAdd n) a := rfl`; :250 `monomial_zero_left ... = C a`; :295 `monomial_one_one_eq_X`.",
+   "file": "TauCeti/Algebra/SkewMonoidAlgebra/Laurent.lean",
+   "fix": "Rewrite with the existing lemmas instead, e.g. `by rw [monomial_def]; exact mapDomain_single`, `by rw [\u2190 monomial_zero_left, toLaurent_monomial]; simp`, `by rw [\u2190 monomial_one_one_eq_X, toLaurent_monomial, coe_shiftUnit]; rfl`.",
+   "issue": "`toLaurent_monomial` (`:= SkewMonoidAlgebra.mapDomain_single`), `toLaurent_C` (`:= toLaurent_monomial 0 r`) and `toLaurent_X` (`:= toLaurent_monomial 1 1`) only work through undocumented definitional equality: `monomial n r` unfolds to `single (ofAdd n) r`, `C r` to `monomial 0 r`, `X` to `monomial 1 1`, `singleOneRingHom r` to `single 1 r`, the `shiftUnit` coercion to `single (ofAdd 1) 1`, and `ofAdd ((1:\u2115):\u2124)` to `ofAdd 1`.",
+   "line": 0
+  },
+  {
+   "evidence": "`monomial_def` at Mathlib/Algebra/SkewPolynomial/Basic.lean:177.",
+   "file": "TauCeti/Algebra/SkewMonoidAlgebra/Laurent.lean",
+   "fix": "Start the calc by rewriting with `\u2190 monomial_def` (or `simp only [monomial_def]`) so the identification is explicit.",
+   "issue": "In `existsUnique_skewLaurent_extension`, the `hext` calc justifies matching `single n r` with `monomial n.toAdd r` only by the comment 'same carrier by definition'. A named lemma exists for exactly this step.",
+   "line": 0
+  },
+  {
+   "evidence": "Mathlib/Algebra/SkewPolynomial/Basic.lean:220 `abbrev \u03c6 := MulSemiringAction.toRingHom (Multiplicative \u2115) R (ofAdd 1)`.",
+   "file": "TauCeti/Algebra/SkewMonoidAlgebra/Laurent.lean",
+   "fix": "State it once as a named lemma next to the local instance (e.g. `nat_smul_eq_int_smul : (ofAdd n : Multiplicative \u2115) \u2022 r = (ofAdd (n:\u2124)) \u2022 r`), with a docstring, and use that lemma here.",
+   "issue": "`have h\u03c6 : \u03c6 r = ofAdd (1 : \u2124) \u2022 r := rfl` depends on the file-local `skewLaurentNatAction` (a `compHom` along `Nat.castAddMonoidHom`) unfolding to Mathlib's `\u03c6 = MulSemiringAction.toRingHom (Multiplicative \u2115) R (ofAdd 1)`. This defeq is undocumented at the point of use, and the comment two lines later does not explain it.",
+   "line": 0
+  },
+  {
+   "evidence": "The `pred` case repeats the `succ` chain verbatim with `zpow_neg_one`/`hinv` swapped in for `zpow_one`/`h`.",
+   "file": "TauCeti/Algebra/SkewMonoidAlgebra/Laurent.lean",
+   "fix": "Factor `hinv` into a lemma `map_smul_mul_inv` (relation for `u\u207b\u00b9`). Then close each inductive step with a short `simp only [zpow_add, ofAdd_add, mul_smul, \u2026]` plus one associativity step, or `grind`, instead of the positional `rw` chain.",
+   "issue": "In `map_smul_mul_zpow`, both the `succ` and `pred` cases are ten-step `rw` chains (`zpow_add, Units.val_mul, zpow_one, ofAdd_add, mul_smul, \u2190 mul_assoc, ih, mul_assoc, h, mul_assoc`) that break on lemma renames. The inline `hinv` (the inverse-shift relation) is a reusable fact buried inside the proof.",
+   "line": 0
+  },
+  {
+   "evidence": "A reverse `comp_apply` rewrite only fires when `F (toLaurent R X)` appears literally, which is not guaranteed after `toLaurent_X` is reversed.",
+   "file": "TauCeti/Algebra/SkewMonoidAlgebra/Laurent.lean",
+   "fix": "Use `rw [\u2190 hF, RingHom.comp_apply, toLaurent_X]; exact h`, or `simpa using RingHom.congr_fun hF X \u25b8 h`.",
+   "issue": "In `exists_skewLaurent_extension_iff`, `simpa only [\u2190 toLaurent_X, \u2190 RingHom.comp_apply, hF] using h` rewrites `RingHom.comp_apply` backwards. Whether that matches depends on the exact syntactic form of `h`, so the proof is fragile.",
+   "line": 0
+  }
+ ],
+ "head_sha": "48cf0036dbeb90c13ebcc74ac644eced313f57ee",
+ "merge_base_sha": "296190d733c671064f8c8d43af27e0cb62562f2f",
+ "mode": "commit",
+ "model": "claude-opus-5-5",
+ "pr": 51726,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "caad7e4d1814dc3b7ff93d7898507dac70a50f7117f75889472c16e46c20018c",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "proof-quality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "692f602ea622a137a6371c6aa6e392e020343503",
+ "rubrics_version": "2d930590e2b781de",
+ "run_id": "r-20261202T234550Z-51726-proof-quality-173ff5",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-02T23:45:50Z",
+ "submitted_by": "kim-em",
+ "summary": "Several term-mode proofs rely on undocumented definitional unfolding where Mathlib already provides the named lemma. Two proofs use brittle rewrite chains, and one of them inlines a reusable fact.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/SkewPolynomial",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/SkewMonoidAlgebra/Basic.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/SkewPolynomial/Basic.lean",
+   "tool": "Grep"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 3,
+  "successful_calls": 3,
+  "total_calls": 3,
+  "trace_truncated": false
+ },
+ "transcript_blob": "90c291bad3d15560eb63c1b83fd9f6688a96e872ae22dcdf71358e3382947e71",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 4511
+  },
+  "cache_creation_input_tokens": 4511,
+  "cache_read_input_tokens": 85662,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 10,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 613
+    },
+    "cache_creation_input_tokens": 613,
+    "cache_read_input_tokens": 23975,
+    "input_tokens": 2,
+    "output_tokens": 2541,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 4353,
+  "output_tokens_details": {
+   "thinking_tokens": 1410
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
