@@ -1,0 +1,158 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.17100159999999998,
+   "model": "claude-opus-5-5",
+   "returncode": 0,
+   "secs": 50.0,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 8101
+    },
+    "cache_creation_input_tokens": 8101,
+    "cache_read_input_tokens": 97323,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 8,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 5471
+      },
+      "cache_creation_input_tokens": 5471,
+      "cache_read_input_tokens": 34078,
+      "input_tokens": 2,
+      "output_tokens": 1948,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 5550,
+    "output_tokens_details": {
+     "thinking_tokens": 3438
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "c1cbf6a9d63f5a80c7184decb358e427c6314ae2",
+ "cli_dirty": false,
+ "cli_sha": "692f602ea622a137a6371c6aa6e392e020343503",
+ "cost_usd": 0.171002,
+ "dedupe_key": "TauCetiProject/TauCeti|52033|7be5dffbb520e462bac05ae64c8b36fc0b4003a3|api-design|claude-opus-5-5|2d930590e2b781de|production|2",
+ "diff_blob": "af24ef15cf0c249aa43d1c5135153c7d6bfcb911dd36cc25ef4472821a400f1e",
+ "diff_sha256": "af24ef15cf0c249aa43d1c5135153c7d6bfcb911dd36cc25ef4472821a400f1e",
+ "duration_s": 50.0,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "Line 71 `def shiftHom ... := Prod.mkHom (\ud835\udfd9 c) (Multiplicative.ofAdd k)` has no `@[expose]`. Line 312: `indProj_app_single` is proved with `by simp [shiftHom]`.",
+   "file": "TauCeti/CategoryTheory/Abelian/FunctorCohomology/WangSequence.lean",
+   "fix": "Add `@[simp] shiftHom_fst : (shiftHom c k).fst = \ud835\udfd9 c` and `@[simp] shiftHom_snd : (shiftHom c k).snd = Multiplicative.ofAdd k`, or a `shiftHom_def` stating the `Prod.mkHom` form.",
+   "issue": "`shiftHom` is a `def` whose body is not exposed, and its only lemmas are `shiftHom_zero` and `shiftHom_comp_shiftHom`. Downstream code cannot compute `(shiftHom c k).fst`, `(shiftHom c k).snd` or `(proj C).map (shiftHom c k)`. Inside this file that step was done by `simp [shiftHom]` (in `indProj_app_single`, `left_inv` and others).",
+   "line": 71
+  },
+  {
+   "evidence": "The grep of declarations shows no lemma mentioning `indHomEquiv`; its only use is `homEquiv := indHomEquiv.{w} C` inside `indAdj`.",
+   "file": "TauCeti/CategoryTheory/Abelian/FunctorCohomology/WangSequence.lean",
+   "fix": "Either add `indHomEquiv_apply_app` (`(indHomEquiv C N M \u03c6).app c x = \u03c6.app (c, \u2217) (single 0 x)`) and `indHomEquiv_symm_apply_app_single` (`... (single k x) = M.map (shiftHom p.fst k) (\u03c8.app p.fst x)`), or make `indHomEquiv` private and expose only `indAdj`.",
+   "issue": "`indHomEquiv` is public but has no `_apply` or `_symm_apply` lemmas. `indAdj` (line 257) is opaque, so downstream code also cannot rewrite `(indAdj C).homEquiv` to `indHomEquiv`. The public equivalence therefore cannot be used without unfolding.",
+   "line": 207
+  },
+  {
+   "evidence": "Line 420 `lemma wangSub_comp_wangPow` has no attribute line before it; compare `shiftHom_comp_shiftHom` at line 84, which is `@[reassoc (attr := simp)]`.",
+   "file": "TauCeti/CategoryTheory/Abelian/FunctorCohomology/WangSequence.lean",
+   "fix": "Annotate it `@[reassoc (attr := simp)]`.",
+   "issue": "`wangSub_comp_wangPow` is a composite-is-zero lemma with no `@[reassoc (attr := simp)]`. Without it, simp cannot clear `wangSub M \u226b wangPow M \u226b h` (for example in the 7.1(b) long exact sequence).",
+   "line": 420
+  },
+  {
+   "evidence": "Line 436 `private noncomputable def wangRet`; line 461 `r := wangRet M p`; no declaration after line 460 mentions `wangSplitting` except `shortExact_wangComplex`.",
+   "file": "TauCeti/CategoryTheory/Abelian/FunctorCohomology/WangSequence.lean",
+   "fix": "Add `@[simp] wangSplitting_s_apply : (wangSplitting M p).s x = Finsupp.single 0 x` (plus public `r` lemmas on `single 0` and `single (k+1)`), or make `wangSplitting` private, since only `shortExact_wangComplex` uses it.",
+   "issue": "`wangSplitting` is public, but its retraction is the private `wangRet` and there is no lemma for `.s` or `.r`. Downstream code gets data it cannot compute with.",
+   "line": 460
+  }
+ ],
+ "head_sha": "7be5dffbb520e462bac05ae64c8b36fc0b4003a3",
+ "merge_base_sha": "3ae1cb004d1803b2ae9befd668560f1ff4a18b6b",
+ "mode": "commit",
+ "model": "claude-opus-5-5",
+ "pr": 52033,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "reactivation",
+ "prompt_sha256": "51725f86b8033fb4e7225480f0d1dd9c9b45daadfdf535872789e9ea82e751c9",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 2,
+ "rubric": "api-design",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "692f602ea622a137a6371c6aa6e392e020343503",
+ "rubrics_version": "2d930590e2b781de",
+ "run_id": "r-20261203T130947Z-52033-api-design-24af35",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-03T13:09:47Z",
+ "submitted_by": "kim-em",
+ "summary": "Most of the API for `ind`, `indAdj`, `indProj`, `wangSub` and `wangPow` is now characterized, but `shiftHom` (body not exposed) lacks component lemmas. The public `indHomEquiv` and `wangSplitting` have no lemmas describing their values, and `wangSub_comp_wangPow` lacks `@[reassoc (attr := simp)]`.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Abelian/FunctorCohomology/WangSequence.lean",
+   "tool": "Grep"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 1,
+  "successful_calls": 1,
+  "total_calls": 1,
+  "trace_truncated": false
+ },
+ "transcript_blob": "8886fcdb869089d6412fc9776aaa1176a08ff437752aba15e5888717be3560b5",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 8101
+  },
+  "cache_creation_input_tokens": 8101,
+  "cache_read_input_tokens": 97323,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 8,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 5471
+    },
+    "cache_creation_input_tokens": 5471,
+    "cache_read_input_tokens": 34078,
+    "input_tokens": 2,
+    "output_tokens": 1948,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 5550,
+  "output_tokens_details": {
+   "thinking_tokens": 3438
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
