@@ -1,0 +1,151 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.09178340000000001,
+   "model": "claude-opus-5-5",
+   "returncode": 0,
+   "secs": 33.5,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 1096
+    },
+    "cache_creation_input_tokens": 1096,
+    "cache_read_input_tokens": 59697,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 6,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 1096
+      },
+      "cache_creation_input_tokens": 1096,
+      "cache_read_input_tokens": 29674,
+      "input_tokens": 4,
+      "output_tokens": 3713,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 3717,
+    "output_tokens_details": {
+     "thinking_tokens": 1428
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "bcb44ea5799b48b63db08d26335234c519404e7f",
+ "cli_dirty": false,
+ "cli_sha": "aaacab6bfffb18cbc38cbe532ac697aee78bd355",
+ "cost_usd": 0.091783,
+ "dedupe_key": "TauCetiProject/TauCeti|53079|7d57c761fbe4c3a20f08b0a14e555cc41107aa93|proof-quality|claude-opus-5-5|4d5c4a39fd8fe989|production|1",
+ "diff_blob": "ad2147d2f10fb4335f41a91f2f4f22f9b530c738f5111cbe4a277c8b951a6b13",
+ "diff_sha256": "ad2147d2f10fb4335f41a91f2f4f22f9b530c738f5111cbe4a277c8b951a6b13",
+ "duration_s": 33.5,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`relativeFreeTripleShortComplex_f` RHS contains `eqToHom (Subfunctor.relativeFreeTripleShortComplex_X\u2081 u U)`; its proof is `(Category.id_comp _).symm.trans (Category.comp_id _).symm`, which relies on `eqToHom` of a rfl-proof being defeq to `\ud835\udfd9`.",
+   "file": "TauCeti/CategoryTheory/Subfunctor/RelativeFree.lean",
+   "fix": "State `_f`/`_g` directly as `(relativeFreeTripleShortComplex u U).f = relativeFreeMap u le_rfl := rfl` (the types agree definitionally) and drop the object-level simp lemmas, or mark them non-simp.",
+   "issue": "`relativeFreeTripleShortComplex_X\u2081/X\u2082/X\u2083` are `@[simp]` lemmas that rewrite objects and hold only by `rfl`. `_f`/`_g` restate the maps as `eqToHom (X\u2081 lemma) \u226b relativeFreeMap \u2026 \u226b eqToHom \u2026`, proved through the defeq `eqToHom rfl = \ud835\udfd9` (`(Category.id_comp _).symm.trans \u2026`). This forces the transport machinery downstream.",
+   "line": 0
+  },
+  {
+   "evidence": "`haux` at the end of each theorem; `hstep : \u2200 (W : Subfunctor V) (hW : U' \u2264 W), Subfunctor.range U.\u03b9 \u2294 U' = W \u2192 \u2026` in `bijective_precomp_relativeFreeMap_of_le`.",
+   "file": "TauCeti/CategoryTheory/Abelian/FunctorCohomology/Excision.lean",
+   "fix": "After fixing `_f`/`_g`, use `hS` directly. For the `range U.\u03b9 \u2294 U' = U` change, state a general lemma that relates `relativeFreeMap (\ud835\udfd9 V)` across equal target subfunctors (or `subst` once) instead of building ad hoc `haux`/`hstep` closures.",
+   "issue": "Both theorems repeat the same `haux` helper (`rintro _ _ rfl rfl h; simpa using h`) to strip the `eqToHom` padding, and `bijective_precomp_relativeFreeMap_of_le` adds a second transport (`hstep`, `rintro _ _ rfl`). Repeated workarounds like this obscure why the proof works and come from the projection-lemma design above.",
+   "line": 0
+  },
+  {
+   "evidence": "`noncomputable def Subfunctor.relativeFreeExcisionIso \u2026 := by let W \u2026 have hsq : IsPushout \u2026 haveI := isIso_cokernel_map_of_isPushout hsq; exact asIso \u2026`",
+   "file": "TauCeti/CategoryTheory/Subfunctor/RelativeFree.lean",
+   "fix": "Extract `hsq` as a public lemma (e.g. `Subfunctor.isPushout_free_preimage`). Define the iso term-mode as `asIso (cokernel.map \u2026)` using that lemma's instance, and prove the \u03c0 lemma via `cokernel.\u03c0_desc`/`cokernel.map` lemmas instead of unfolding the definition.",
+   "issue": "`relativeFreeExcisionIso` is data built in a `by` block, and the pushout square `hsq` (about 25 lines) is buried inside it. The square is a reusable fact. `\u03c0_comp_relativeFreeExcisionIso_hom` is then proved by `simp [Subfunctor.relativeFreeExcisionIso]`, which unfolds a tactic-generated term and is brittle.",
+   "line": 0
+  },
+  {
+   "evidence": "`hom_inv_id := \u2026 rw [Category.assoc, Category.assoc, Subfunctor.lift_\u03b9_assoc _ hinv, Category.assoc, hinv_u, Subfunctor.homOfLe_\u03b9, Subfunctor.lift_\u03b9 _ hhom, Category.id_comp]`; `haveI : IsIso (Subfunctor.toRange u) := inferInstance` appears in both definitions.",
+   "file": "TauCeti/CategoryTheory/Subfunctor/Pullback.lean",
+   "fix": "Remove the redundant `haveI`s. Prove the identities with `ext`/`simp` (or `Subfunctor` ext plus `cancel_mono` with `simp`), or build the iso from a pointwise bijection, instead of long rewrite chains.",
+   "issue": "`preimageIsoRangeInf` builds its inverse by hand: `hinv`, `hcomp`, `happ` and two long `rw` chains of named lemmas for `hom_inv_id`/`inv_hom_id`, which break on renames. The same redundant `haveI : IsIso (Subfunctor.toRange u) := inferInstance` also appears in `relativeFreeExcisionIso`.",
+   "line": 0
+  }
+ ],
+ "head_sha": "7d57c761fbe4c3a20f08b0a14e555cc41107aa93",
+ "merge_base_sha": "bcb44ea5799b48b63db08d26335234c519404e7f",
+ "mode": "commit",
+ "model": "claude-opus-5-5",
+ "pr": 53079,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "806e1f2d097f132316e964f4407175e28a81a77085502ab7dc6edb63cf1fc95e",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "proof-quality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "aaacab6bfffb18cbc38cbe532ac697aee78bd355",
+ "rubrics_version": "4d5c4a39fd8fe989",
+ "run_id": "r-20261204T214804Z-53079-proof-quality-7d4a71",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-04T21:48:04Z",
+ "submitted_by": "kim-em",
+ "summary": "The triple-complex projection lemmas wrap definitional equalities in eqToHom, which forces repeated `rintro rfl` transport helpers in both Excision theorems, and a reusable pushout square is buried inside a definition built in tactic mode. Several proofs are also long named-lemma rewrite chains or contain redundant steps.",
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 0,
+  "successful_calls": 0,
+  "total_calls": 0,
+  "trace_truncated": false
+ },
+ "transcript_blob": "d13e207809bf2da3b75e951578c0a7a49aefed99b7915c206343c4306d316c00",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 1096
+  },
+  "cache_creation_input_tokens": 1096,
+  "cache_read_input_tokens": 59697,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 6,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 1096
+    },
+    "cache_creation_input_tokens": 1096,
+    "cache_read_input_tokens": 29674,
+    "input_tokens": 4,
+    "output_tokens": 3713,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 3717,
+  "output_tokens_details": {
+   "thinking_tokens": 1428
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
