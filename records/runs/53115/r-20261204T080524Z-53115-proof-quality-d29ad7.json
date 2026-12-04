@@ -1,0 +1,170 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.099088,
+   "model": "claude-opus-5-5",
+   "returncode": 0,
+   "secs": 31.4,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 3056
+    },
+    "cache_creation_input_tokens": 3056,
+    "cache_read_input_tokens": 63880,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 8,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 1956
+      },
+      "cache_creation_input_tokens": 1956,
+      "cache_read_input_tokens": 21910,
+      "input_tokens": 2,
+      "output_tokens": 2533,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 3550,
+    "output_tokens_details": {
+     "thinking_tokens": 822
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "bcb44ea5799b48b63db08d26335234c519404e7f",
+ "cli_dirty": false,
+ "cli_sha": "aaacab6bfffb18cbc38cbe532ac697aee78bd355",
+ "cost_usd": 0.099088,
+ "dedupe_key": "TauCetiProject/TauCeti|53115|32692f9a6096b84ffc0a1013c2072470abbd564c|proof-quality|claude-opus-5-5|4d5c4a39fd8fe989|production|1",
+ "diff_blob": "32e42637228ea0a10ca6c8d6f23651fc19cdcd40b333344f51b373b02b596c05",
+ "diff_sha256": "32e42637228ea0a10ca6c8d6f23651fc19cdcd40b333344f51b373b02b596c05",
+ "duration_s": 31.4,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "Torus.lean:488-491: `theorem rankInner_greenCuspidal_fun_mul_moebius ... := by classical`; the rewrite of `Finset.univ` via `Subsingleton.elim` at Product.lean:79.",
+   "file": "TauCeti/RepresentationTheory/CharacterTable/GLn/HallAlgebra/Torus/Product.lean",
+   "fix": "Align the instance context of the upstream statement, or use `convert ... using` with `Fintype` subsingleton handling. At least add a comment naming the two instances being identified.",
+   "issue": "`Finset.expect_congr (congrArg (@Finset.univ L\u02e3) (Subsingleton.elim _ _))` silently patches a mismatch between two `Fintype L\u02e3` instances. The mismatch comes from `rankInner_greenCuspidal_fun_mul_moebius` (Torus.lean:488), which is stated in a different instance context and opens with `classical`. The proof gives no comment.",
+   "line": 79
+  },
+  {
+   "evidence": "grep for `def (piFinSucc|consLinearEquiv|piFinSuccAbove)` in Mathlib finds only the MeasurableEquiv `piFinSuccAbove`.",
+   "file": "TauCeti/RepresentationTheory/CharacterTable/GLn/HallAlgebra/Torus/Product.lean",
+   "fix": "Factor it out as a named `LinearEquiv` (e.g. `Fin.consLinearEquiv`) with `simp` lemmas for the zero and successor components. Prove linearity with `simp [Fin.cons_zero, Fin.cons_succ]`, not `rfl`. Then use those lemmas at line 130.",
+   "issue": "`e_lin : ((\u2200 j : Fin b, L j.succ) \u00d7 L 0) \u2243\u2097[k] \u2200 j, L j` is built inline from `Equiv` plus `map_add'`/`map_smul'` closed by `cases j using Fin.cases <;> rfl`. This relies on accidental defeq of `Fin.cons`, and it hides a reusable fact (no such `LinearEquiv` exists in Mathlib).",
+   "line": 124
+  },
+  {
+   "evidence": "Product.lean:159-160 rewrite chain.",
+   "file": "TauCeti/RepresentationTheory/CharacterTable/GLn/HallAlgebra/Torus/Product.lean",
+   "fix": "Prove a one-line `have : (-1 : \u2102)^n * conj ((-1)^n) = 1 := by simp [\u2190 pow_add, \u2190 two_mul, pow_mul]` (or use `Even.neg_one_pow`), then `rw [hprod, rankInner_smul_left, \u2190 mul_assoc, this, one_mul]`.",
+   "issue": "A 12-lemma `rw` chain (`map_pow, map_neg, map_one, \u2190 mul_assoc, \u2190 pow_add, \u2190 two_mul, pow_mul, neg_one_sq, one_pow, one_mul, ...`) only proves `(-1)^n * conj ((-1)^n) = 1`. It breaks on any rename.",
+   "line": 159
+  },
+  {
+   "evidence": "Product.lean:153-154.",
+   "file": "TauCeti/RepresentationTheory/CharacterTable/GLn/HallAlgebra/Torus/Product.lean",
+   "fix": "State the needed card identity once, e.g. `have : Fintype.card k ^ (P j).natDegree = Nat.card (L j) := by rw [\u2190 hdeg j, Module.natCard_eq_pow_finrank]`, then `simp [greenTau_eq T (hP j) (hx j), this, hdeg j]`.",
+   "issue": "`hterm` rewrites `\u2190 hdeg j`, then `\u2190 Module.natCard_eq_pow_finrank`, then `hdeg j` again. This back-and-forth targets particular occurrences and is fragile.",
+   "line": 154
+  },
+  {
+   "evidence": "Product.lean:98-103.",
+   "file": "TauCeti/RepresentationTheory/CharacterTable/GLn/HallAlgebra/Torus/Product.lean",
+   "fix": "Use `Fintype.expect_unique` (or a plain `simp`) for the mean, and keep only the meaningful steps: `one_eq_rankPart`, `rankInner_rankPart_left`, `moebius_eq_one_of_dim_eq_zero`, `eq_of_dim_eq_zero`.",
+   "issue": "The `b = 0` base case is a chain of `simp only`/`rw` steps naming about 15 lemmas (`Finset.expect_eq_sum_div_card, Finset.card_univ, Fintype.card_unique, Nat.cast_one, div_one, ...`) to evaluate a mean over a unique type.",
+   "line": 98
+  }
+ ],
+ "head_sha": "32692f9a6096b84ffc0a1013c2072470abbd564c",
+ "merge_base_sha": "bcb44ea5799b48b63db08d26335234c519404e7f",
+ "mode": "commit",
+ "model": "claude-opus-5-5",
+ "pr": 53115,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "50de69627c6add505d4edcf3bdbd1baca39111bdec2cdd2e0e2b3f471d4cdce2",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "proof-quality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "aaacab6bfffb18cbc38cbe532ac697aee78bd355",
+ "rubrics_version": "4d5c4a39fd8fe989",
+ "run_id": "r-20261204T080524Z-53115-proof-quality-d29ad7",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-04T08:05:24Z",
+ "submitted_by": "kim-em",
+ "summary": "Proofs rely on an undocumented Fintype-instance mismatch fix and on an ad-hoc inline linear equivalence whose linearity holds only by `rfl` on `Fin.cons`. Several proofs also use long named-lemma `rw` chains where `simp` would do.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 2,
+  "successful_calls": 2,
+  "total_calls": 2,
+  "trace_truncated": false
+ },
+ "transcript_blob": "fa96ae934dd582b7c02673e13f54aad4b0808cf2576ea10e024f68e63e929506",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 3056
+  },
+  "cache_creation_input_tokens": 3056,
+  "cache_read_input_tokens": 63880,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 8,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 1956
+    },
+    "cache_creation_input_tokens": 1956,
+    "cache_read_input_tokens": 21910,
+    "input_tokens": 2,
+    "output_tokens": 2533,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 3550,
+  "output_tokens_details": {
+   "thinking_tokens": 822
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
