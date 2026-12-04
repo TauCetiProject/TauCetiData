@@ -1,0 +1,151 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.09501060000000001,
+   "model": "claude-opus-5-5",
+   "returncode": 0,
+   "secs": 35.6,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 1101
+    },
+    "cache_creation_input_tokens": 1101,
+    "cache_read_input_tokens": 52708,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 6,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 1101
+      },
+      "cache_creation_input_tokens": 1101,
+      "cache_read_input_tokens": 26180,
+      "input_tokens": 4,
+      "output_tokens": 3943,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 3947,
+    "output_tokens_details": {
+     "thinking_tokens": 2102
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "4182dc82d8b9db2e0823203aa8472298b532750f",
+ "cli_dirty": false,
+ "cli_sha": "aaacab6bfffb18cbc38cbe532ac697aee78bd355",
+ "cost_usd": 0.095011,
+ "dedupe_key": "TauCetiProject/TauCeti|52979|1fffc27d5259304f351a19e883a1b087fe2692dd|proof-quality|claude-opus-5-5|4d5c4a39fd8fe989|production|1",
+ "diff_blob": "93b6d5033dd57754e434f97bb26b63c85899a150a3c48b9c9b048909801764a5",
+ "diff_sha256": "93b6d5033dd57754e434f97bb26b63c85899a150a3c48b9c9b048909801764a5",
+ "duration_s": 35.6,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`rw [sphereKernel, Kernel.withDensity_apply _ ..., withDensity_const, hmap]` followed by a bare `rfl`; the goal still contains `sphereDensityReal \u03ba r` on the left side only.",
+   "file": "TauCeti/Analysis/Matrix/IndefiniteUnitaryGroup/Haar/SphereFibres.lean",
+   "fix": "Replace the `rfl` with an explicit `rw [sphereDensityReal]` or `simp only [sphereDensityReal]` (or state the lemma in terms of a named density), so the step does not rely on defeq.",
+   "issue": "The final `rfl` in `sphereKernel_apply_of_measurable` closes `ofReal (sphereDensityReal \u03ba r) \u2022 _ = ofReal (\u03c0 ^ m * ...) \u2022 _` by definitionally unfolding the private `sphereDensityReal`, with no comment.",
+   "line": 136
+  },
+  {
+   "evidence": "`rw [..., Measure.map_map hm measurable_prodMk_left]` followed by `rfl`.",
+   "file": "TauCeti/Analysis/Matrix/IndefiniteUnitaryGroup/Haar/SphereFibres.lean",
+   "fix": "Close the goal with `simp only [Function.comp_def]` or `congr 1` / `funext`, or document why `rfl` is the intended step.",
+   "issue": "In `hmap`, `rfl` closes `\u03bc.map ((fun p \u21a6 \u2026) \u2218 Prod.mk r) = \u03bc.map (fun h \u21a6 \u2026)` through defeq of `Function.comp` and the `Prod.mk` projections, with no comment.",
+   "line": 133
+  },
+  {
+   "evidence": "Repeated occurrences in `sphereKernel`, `sphereKernel_apply_of_measurable`, `sphereKernel_of_not_measurable`, `continuous_lintegral_sphereKernel` (hmeas, h_eq, hcont_pt), `sphereKernel_box_le` (map_apply, eq_empty_or_nonempty, calc), `measurable_spherePoint`, `sphereKernel_apply`, `lintegral_sphereKernel`.",
+   "file": "TauCeti/Analysis/Matrix/IndefiniteUnitaryGroup/Haar/SphereFibres.lean",
+   "fix": "Introduce a private `spherePoint k r h` (with a lemma for its sum of squared norms and a measurability lemma for each fibre), and state the kernel lemmas in terms of it and a named density. The calc blocks and `lintegral_map`/`map_apply` arguments then shrink to references.",
+   "issue": "The orbit map `fun p \u21a6 ((p.2 : GL \u03ba \u2102) : Matrix \u03ba \u03ba \u2102) *\u1d65 Pi.single k ((\u221ap.1 : \u211d) : \u2102)` and its sections at fixed `r` are spelled out about 20 times. The `by_cases hm : Measurable \u2026` split appears in full in `continuous_lintegral_sphereKernel` and `sphereKernel_box_le`, the density formula is restated inside the `sphereKernel_box_le` calc, and `hm.comp measurable_prodMk_left` is re-derived each time. This makes the proofs hard to read and brittle.",
+   "line": 0
+  },
+  {
+   "evidence": "Lines 79-85: `simpa [...] using hre`; `simp only [Matrix.mulVec_single, Pi.smul_apply, op_smul_eq_mul, Matrix.col_apply, norm_mul, Complex.norm_real, Real.norm_eq_abs, mul_pow, sq_abs, Real.sq_sqrt hr, \u2190 Finset.sum_mul, hcol, one_mul]`.",
+   "file": "TauCeti/Analysis/Matrix/IndefiniteUnitaryGroup/Haar/SphereFibres.lean",
+   "fix": "Factor `\u2211 i, \u2016U i k\u2016 ^ 2 = 1` for `U \u2208 unitaryGroupOf 1` into a named private lemma. Then prove the main statement from `Matrix.mulVec_single` and that lemma with a short `simp`, not a long `simp only` list.",
+   "issue": "`hcol` gets the unit-column-norm fact from `simpa [Matrix.mul_apply, Matrix.conjTranspose_apply, Complex.conj_mul', \u2190 Complex.ofReal_pow] using hre`. This closes a non-obvious goal by unfolding through a coercion-heavy context, and line 83 follows it with a 13-lemma `simp only` chain. Both break easily when Mathlib renames these lemmas.",
+   "line": 79
+  }
+ ],
+ "head_sha": "1fffc27d5259304f351a19e883a1b087fe2692dd",
+ "merge_base_sha": "4182dc82d8b9db2e0823203aa8472298b532750f",
+ "mode": "commit",
+ "model": "claude-opus-5-5",
+ "pr": 52979,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "5739f082a2d62646cb18a011e3e7d1153b4affda31251de5b4e404067e7e86d8",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "proof-quality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "aaacab6bfffb18cbc38cbe532ac697aee78bd355",
+ "rubrics_version": "4d5c4a39fd8fe989",
+ "run_id": "r-20261204T041254Z-52979-proof-quality-556ca0",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-04T04:12:54Z",
+ "submitted_by": "kim-em",
+ "summary": "`sphereKernel_apply_of_measurable` ends both subgoals with undocumented `rfl`s that rely on definitional unfolding, and the orbit map plus its measurability case split are written out by hand throughout the file instead of being factored.",
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 0,
+  "successful_calls": 0,
+  "total_calls": 0,
+  "trace_truncated": false
+ },
+ "transcript_blob": "84007cb8a45fadd447882807a8ecb27f51d27b9d45c0cfeea33fe5039125daec",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 1101
+  },
+  "cache_creation_input_tokens": 1101,
+  "cache_read_input_tokens": 52708,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 6,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 1101
+    },
+    "cache_creation_input_tokens": 1101,
+    "cache_read_input_tokens": 26180,
+    "input_tokens": 4,
+    "output_tokens": 3943,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 3947,
+  "output_tokens_details": {
+   "thinking_tokens": 2102
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
