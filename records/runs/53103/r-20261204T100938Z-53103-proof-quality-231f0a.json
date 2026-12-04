@@ -1,0 +1,175 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.24595440000000002,
+   "model": "claude-opus-5-5",
+   "returncode": 0,
+   "secs": 49.2,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 16259
+    },
+    "cache_creation_input_tokens": 16259,
+    "cache_read_input_tokens": 221557,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 12,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 535
+      },
+      "cache_creation_input_tokens": 535,
+      "cache_read_input_tokens": 53549,
+      "input_tokens": 2,
+      "output_tokens": 3231,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 6015,
+    "output_tokens_details": {
+     "thinking_tokens": 2315
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "bcb44ea5799b48b63db08d26335234c519404e7f",
+ "cli_dirty": false,
+ "cli_sha": "aaacab6bfffb18cbc38cbe532ac697aee78bd355",
+ "cost_usd": 0.245954,
+ "dedupe_key": "TauCetiProject/TauCeti|53103|5ab3604c8b23691d98beb4ded8efa28b28fc353e|proof-quality|claude-opus-5-5|4d5c4a39fd8fe989|production|1",
+ "diff_blob": "4a0b953c571d5e88c15bbd7f00f917b6eef1b2eb904f70b90facd9c88c7bc37b",
+ "diff_sha256": "4a0b953c571d5e88c15bbd7f00f917b6eef1b2eb904f70b90facd9c88c7bc37b",
+ "duration_s": 49.2,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`coe_unitaryLiePart` (proved by `rfl`) states `(unitaryLiePart hJ hJJ X : Matrix n n \u2102) = (2\u207b\u00b9 : \u211d) \u2022 (X - J * X\u1d34 * J)`, exactly what each `change` asserts.",
+   "file": "TauCeti/RepresentationTheory/DiscreteSeries/UnitaryLie.lean",
+   "fix": "Rewrite with `coe_unitaryLiePart` (`rw`/`simp only [coe_unitaryLiePart]`) in each of these places and drop the `change` steps and the `unitaryLiePart` unfolding.",
+   "issue": "`e1`/`e2` in `eq_unitaryLiePart_add_I_smul` reach the defining formula of `unitaryLiePart` by uncommented `change`. `unitaryLiePart_of_mem`, `unitaryLiePart_add` and `unitaryLiePart_add_I_smul_of_mem` do the same with `change`, and `rightDerivMatrix.map_smul'` does it with `simp [unitaryLiePart, ...]`. All rely on definitional equality through the subtype coercion.",
+   "line": 186
+  },
+  {
+   "evidence": "mathlib/Mathlib/Analysis/Calculus/VectorField.lean:67 `lemma lieBracket_eq : lieBracket \ud835\udd5c V W = fun x \u21a6 fderiv \ud835\udd5c W x (V x) - fderiv \ud835\udd5c V x (W x) := rfl`; mathlib/Mathlib/Analysis/Calculus/FDeriv/Mul.lean:334 `theorem fderiv_mul_const'`.",
+   "file": "TauCeti/RepresentationTheory/DiscreteSeries/UnitaryLie.lean",
+   "fix": "Use `VectorField.lieBracket_eq` instead of the `change`. Replace `h1`/`h2` with Mathlib's `fderiv_mul_const'` (or one shared helper lemma `fderiv (\u00b7 * Q) x v = v * Q`).",
+   "issue": "In `mulRightDeriv_apply_commutator`, the final `change` of `e3` unfolds `VectorField.lieBracket`, but its comment claims it is about `y \u21a6 y * Q` being `flip Q`. The `h1`/`h2` blocks are identical up to swapping P and Q, and each uses an uncommented `rw [show (fun y \u21a6 y * Q) = (mul \u211d _).flip Q from rfl]`.",
+   "line": 379
+  },
+  {
+   "evidence": "The `have hA ... := sub_mem (...lie_mem...)` and `have hB ... := add_mem (...)` blocks are character-identical in both proofs.",
+   "file": "TauCeti/RepresentationTheory/DiscreteSeries/UnitaryLie.lean",
+   "fix": "Factor both memberships into one helper lemma (e.g. `lie_unitaryLiePart_mem`) and use it in the two theorems.",
+   "issue": "`unitaryLiePart_lie` and `unitaryLiePart_smul_I_lie` contain the same 16-line `hA`/`hB` membership proofs verbatim.",
+   "line": 420
+  },
+  {
+   "evidence": "`smoothMatrixFunctions.mulRightDeriv_apply` already states `(mulRightDeriv Y f).val x = fderiv \u211d f.val x (x * Y)`, which is the content each `change` unfolds by definitional equality.",
+   "file": "TauCeti/RepresentationTheory/DiscreteSeries/UnitaryLie.lean",
+   "fix": "Replace the `change` steps with `simp only [LinearMap.add_apply, LinearMap.smul_apply, Submodule.coe_add, Submodule.coe_smul, Pi.add_apply, Pi.smul_apply, smoothMatrixFunctions.mulRightDeriv_apply]`, and `rw [unitaryLiePart_lie, unitaryLiePart_smul_I_lie]` directly instead of the `hpart` restatements.",
+   "issue": "The `map_add'`, `map_smul'` and `map_lie'` proofs of `rightDerivMatrix` open with large `change` goals (about 15 lines in `map_lie'`). They rely on the definitional equality `(mul \u211d _).flip Y x = x * Y` across the submodule coercion, which the comments do not explain. `hpart1`/`hpart2` restate the full statements of `unitaryLiePart_lie`/`unitaryLiePart_smul_I_lie`, which is 12 redundant lines in a proof of about 47.",
+   "line": 503
+  },
+  {
+   "evidence": "mathlib/Mathlib/Analysis/RCLike/Basic.lean:112 `theorem real_smul_eq_coe_smul ... (r : \u211d) (x : E) : r \u2022 x = (r : K) \u2022 x`.",
+   "file": "TauCeti/RepresentationTheory/DiscreteSeries/UnitaryLie.lean",
+   "fix": "Use `RCLike.real_smul_eq_coe_smul` for the scalar cast. In `hasDerivAt_expU`, close with `key.congr_of_eventuallyEq` (after rewriting the value with `hfun t`) instead of rewriting the function.",
+   "issue": "`map_smul'` uses an uncommented definitional cast `show \u2200 (r : \u211d) (w : V), r \u2022 w = (r : \u2102) \u2022 w from fun _ _ \u21a6 rfl`. Separately, `hasDerivAt_expU` changes the curve's function with `rw [show _ = _ from funext hfun, ...]`.",
+   "line": 534
+  }
+ ],
+ "head_sha": "5ab3604c8b23691d98beb4ded8efa28b28fc353e",
+ "merge_base_sha": "c1743b8d26ec7158068f68cd2531334ab462fc4a",
+ "mode": "commit",
+ "model": "claude-opus-5-5",
+ "pr": 53103,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "670d12a04a5d42f6d4b17692e37e528be9270382b6ee234192e2da9837c7055a",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "proof-quality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "aaacab6bfffb18cbc38cbe532ac697aee78bd355",
+ "rubrics_version": "4d5c4a39fd8fe989",
+ "run_id": "r-20261204T100938Z-53103-proof-quality-231f0a",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-04T10:09:38Z",
+ "submitted_by": "kim-em",
+ "summary": "Several proofs re-derive facts with `change` or `show ... from rfl` even though a named lemma exists (`coe_unitaryLiePart`, `mulRightDeriv_apply`, `VectorField.lieBracket_eq`, `fderiv_mul_const'`, `RCLike.real_smul_eq_coe_smul`), and the same reasoning is copied between lemmas rather than factored out.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/Calculus/VectorField.lean",
+   "tool": "Grep"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 3,
+  "successful_calls": 3,
+  "total_calls": 3,
+  "trace_truncated": false
+ },
+ "transcript_blob": "a2a1c9cbb4a0bd0a685604bff749e871e662f69ae1025bb62bd27c92f83a911c",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 16259
+  },
+  "cache_creation_input_tokens": 16259,
+  "cache_read_input_tokens": 221557,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 12,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 535
+    },
+    "cache_creation_input_tokens": 535,
+    "cache_read_input_tokens": 53549,
+    "input_tokens": 2,
+    "output_tokens": 3231,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 6015,
+  "output_tokens_details": {
+   "thinking_tokens": 2315
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
