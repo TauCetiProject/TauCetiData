@@ -1,0 +1,179 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.16719320000000001,
+   "model": "claude-opus-5-5",
+   "returncode": 0,
+   "secs": 50.5,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 2888
+    },
+    "cache_creation_input_tokens": 2888,
+    "cache_read_input_tokens": 122506,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 8,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 1789
+      },
+      "cache_creation_input_tokens": 1789,
+      "cache_read_input_tokens": 41452,
+      "input_tokens": 2,
+      "output_tokens": 4824,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 6411,
+    "output_tokens_details": {
+     "thinking_tokens": 1577
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "cf3aa02a260d1ea38cf3c9892da121d2430ed675",
+ "cli_dirty": false,
+ "cli_sha": "aaacab6bfffb18cbc38cbe532ac697aee78bd355",
+ "cost_usd": 0.167193,
+ "dedupe_key": "TauCetiProject/TauCeti|53646|98fafffd1e6baa831ee3710fe52539ee4ac622fb|proof-quality|claude-opus-5-5|4d5c4a39fd8fe989|production|1",
+ "diff_blob": "07c70ff61b25306587bfc53243236af579b3164a66bf981b3d03b1baa80448d3",
+ "diff_sha256": "07c70ff61b25306587bfc53243236af579b3164a66bf981b3d03b1baa80448d3",
+ "duration_s": 50.5,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "mathlib/Mathlib/CategoryTheory/EqToHom.lean:281 `congr_hom (h : F = G) f : F.map f = eqToHom (congr_obj h X) \u226b G.map f \u226b eqToHom (congr_obj h Y).symm`, exactly the stated RHS shape.",
+   "file": "TauCeti/CategoryTheory/DoubleCategory/WalkingAdjunction/Simplex/Bot.lean",
+   "fix": "Prove each as `Functor.congr_hom <eq> \u03b1` (with `simpa only [Functor.comp_map]` where needed); drop the HEq detour and the erw chains.",
+   "issue": "`botSimplex_map_adjoinBot`, `whiskerRight_botSimplex_map_g`, and in Simplex/Top.lean `topSimplex_map_adjoinBot_op` and `whiskerRight_topSimplex_map_f` each repeat an `eq_of_heq; HEq.trans (heq_of_eq (Functor.congr_hom ...)); erw [4 heq iff lemmas]` routine.",
+   "line": 137
+  },
+  {
+   "evidence": "`repeat erw [Category.assoc]`, `repeat erw [eqToHom_comp_heq_iff]`, `repeat erw [comp_eqToHom_heq_iff]`; Top.lean `repeat erw [eqToHom_trans]`, `repeat erw [eqToHom_trans_assoc]`.",
+   "file": "TauCeti/CategoryTheory/DoubleCategory/WalkingAdjunction/Simplex/Bot.lean",
+   "fix": "Replace with a single `simp only [Category.assoc, eqToHom_trans, eqToHom_trans_assoc, eqToHom_comp_heq_iff, comp_eqToHom_heq_iff, heq_eqToHom_comp_iff, heq_comp_eqToHom_iff]`.",
+   "issue": "`repeat erw [...]` in `botSimplex_map_\u03b4_zero_zero` (hunit), `botSimplex_map_\u03c3_zero_zero`, and `topSimplex_map_\u03b4_zero_zero` (Top.lean) succeeds silently with zero rewrites, so goal-shape drift is undetectable.",
+   "line": 333
+  },
+  {
+   "evidence": "`refine (eqToHom_comp_heq _ _).trans ((comp_eqToHom_heq _ _).trans ?_)` repeated three times plus two `.symm` variants.",
+   "file": "TauCeti/CategoryTheory/DoubleCategory/WalkingAdjunction/Simplex/Top.lean",
+   "fix": "Use the same `simp only [eqToHom_comp_heq_iff, comp_eqToHom_heq_iff, heq_eqToHom_comp_iff, heq_comp_eqToHom_iff]` normalization, then the final `congr_arg_heq`.",
+   "issue": "`topSimplex_map_\u03c3_zero_zero` strips transports with six hand-written `refine HEq.trans` steps, inconsistent with its twin `topSimplex_map_\u03b4_zero_zero`.",
+   "line": 268
+  },
+  {
+   "evidence": "`erw [eqToHom_map, eqToHom_trans, eqToHom_trans]; rfl`; `erw [hn, hr, eqToHom_map]; exact rfl`; `... Category.comp_id]; exact rfl`; Kleisli.lean `-- ... agree definitionally in the boundary types. rfl`.",
+   "file": "TauCeti/CategoryTheory/DoubleCategory/WalkingAdjunction/Simplex/Bot.lean",
+   "fix": "Rewrite with the named object lemmas (`postcomp_obj`, `adjoinBot_obj`, `card_ofCard`) or close via the eqToHom HEq iff lemmas instead of defeq `rfl`.",
+   "issue": "In `botSimplex_map_\u03c3_zero`, `hcomp`, `hsymm`, and `hbm` close with `rfl`/`exact rfl` after `erw` chains, relying on unfolding `postcomp_obj` and `adjoinBot.obj (ofCard n)`; `plusSimplexKleisli_comp_fromKleisli` (Monad/Kleisli.lean) does the same with inner and final `rfl`.",
+   "line": 308
+  },
+  {
+   "evidence": "`erw [IsoCat.trans_inverse, IsoCat.trans_inverse, IsoCat.symm_inverse, IsoCat.rightOp_inverse, IsoCat.op_inverse, homDuality_functor, topBotIsoCat_inverse, botSimplexIso_inverse_eq_botOrdinal]` then `refine Functor.ext (fun _ \u21a6 rfl) ?_ ... rfl`.",
+   "file": "TauCeti/CategoryTheory/DoubleCategory/WalkingAdjunction/Simplex/Top.lean",
+   "fix": "Prove it like `botSimplexIso_inverse_eq_botOrdinal`: establish `topSimplex \u22d9 topOrdinal = \ud835\udfed` (e.g. from `topSimplex_comp_dualHom` and a topOrdinal/botOrdinal duality lemma) and apply `functor_comp_injective`.",
+   "issue": "`topSimplexIso_inverse_eq_topOrdinal` is an 8-lemma `erw` chain followed by `Functor.ext (fun _ \u21a6 rfl)` and a closing `rfl` through `dualHom`/`op`/`leftOp` unfolding.",
+   "line": 300
+  },
+  {
+   "evidence": "`simpa [Functor.rightOp, Functor.leftOp] using Functor.congr_hom e.unit_eq f.op` (and the counit analogue).",
+   "file": "TauCeti/CategoryTheory/IsoCat.lean",
+   "fix": "Use the simp lemmas `Functor.rightOp_map`, `Functor.leftOp_map`, `Quiver.Hom.op_unop`, `eqToHom_op`/`eqToHom_unop` in a `simp only`.",
+   "issue": "Both fields of `IsoCat.rightOp` close with `simpa [Functor.rightOp, Functor.leftOp] using Functor.congr_hom ...`, unfolding definitions to close a non-obvious goal.",
+   "line": 54
+  },
+  {
+   "evidence": "Repeated comments '-- Unfold ... across `swap minus = plus` and `swap plus = minus`' preceding `erw`/`change` steps.",
+   "file": "TauCeti/CategoryTheory/DoubleCategory/WalkingAdjunction/Simplex/Top.lean",
+   "fix": "Add `@[simp]` lemmas (e.g. `swap_minus`, `swap_plus`, `homDuality_minus_plus_inverse = dualHomInverse minus plus`) and rewrite with them instead of `erw`/`change`.",
+   "issue": "`topSimplex_eq`, `topSimplex_obj`, `topSimplex_comp_dualHom`, `adjoinBot_op_comp_topSimplex`, `topSimplex_comp_postcomp_f`, and `minusSimplex_comp_dualHom` (MinusSimplex.lean) all go through `erw`/`change` by unfolding `swap minus = plus`; the comments name the defeq but no lemma is used.",
+   "line": 68
+  }
+ ],
+ "head_sha": "98fafffd1e6baa831ee3710fe52539ee4ac622fb",
+ "merge_base_sha": "cf3aa02a260d1ea38cf3c9892da121d2430ed675",
+ "mode": "commit",
+ "model": "claude-opus-5-5",
+ "pr": 53646,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "766dcd569b0beefec616a912429bbeecf726f1fe631b90f1380987ab15d1a8c0",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "proof-quality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "aaacab6bfffb18cbc38cbe532ac697aee78bd355",
+ "rubrics_version": "4d5c4a39fd8fe989",
+ "run_id": "r-20261205T045158Z-53646-proof-quality-bdc948",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-05T04:51:58Z",
+ "submitted_by": "kim-em",
+ "summary": "Proofs rely heavily on brittle `erw`/`repeat erw` eqToHom-stripping chains and undocumented definitional equalities, and four map corollaries hand-roll what `Functor.congr_hom` already states.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory/EqToHom.lean",
+   "tool": "Grep"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 1,
+  "successful_calls": 1,
+  "total_calls": 1,
+  "trace_truncated": false
+ },
+ "transcript_blob": "3fa6eeb28bbc6cec96fff37e71d01620a9fc7f3acb6c1255b163b3bd94cb2a4f",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 2888
+  },
+  "cache_creation_input_tokens": 2888,
+  "cache_read_input_tokens": 122506,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 8,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 1789
+    },
+    "cache_creation_input_tokens": 1789,
+    "cache_read_input_tokens": 41452,
+    "input_tokens": 2,
+    "output_tokens": 4824,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 6411,
+  "output_tokens_details": {
+   "thinking_tokens": 1577
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
