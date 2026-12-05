@@ -1,0 +1,170 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.34108700000000003,
+   "model": "claude-opus-5-5",
+   "returncode": 0,
+   "secs": 45.3,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 43319
+    },
+    "cache_creation_input_tokens": 43319,
+    "cache_read_input_tokens": 121660,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 10,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 3000
+      },
+      "cache_creation_input_tokens": 3000,
+      "cache_read_input_tokens": 43196,
+      "input_tokens": 2,
+      "output_tokens": 2636,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 5006,
+    "output_tokens_details": {
+     "thinking_tokens": 2720
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "15a322d8e1ac9657578c0abc731ce496cae099d1",
+ "cli_dirty": false,
+ "cli_sha": "aaacab6bfffb18cbc38cbe532ac697aee78bd355",
+ "cost_usd": 0.341087,
+ "dedupe_key": "TauCetiProject/TauCeti|53339|46abba08bb3b297a13d0973b69822f136259d7a4|api-design|claude-opus-5-5|4d5c4a39fd8fe989|production|1",
+ "diff_blob": "d1514da6c0d1f0b20647a67654416b9a2cc00fb79a48fa5298bc192ebcef76d9",
+ "diff_sha256": "d1514da6c0d1f0b20647a67654416b9a2cc00fb79a48fa5298bc192ebcef76d9",
+ "duration_s": 45.3,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`| 0 => Ext.mk\u2080 (fromRelative hU) | n + 1 => (universalClass hU n).comp ...`; the only unfolding is `simp only [universalClass, ...]` in `map_universalClass`. The roadmap (README line 1295) says the symbol computations use 'the defining cocycle' of 2.3(f).",
+   "file": "TauCeti/CategoryTheory/Abelian/FunctorCohomology/WitnessCocycle.lean",
+   "fix": "Add `@[simp] lemma universalClass_zero : universalClass hU 0 = Ext.mk\u2080 (fromRelative hU) := (rfl)` and `lemma universalClass_succ : universalClass hU (n+1) = (universalClass hU n).comp (shortExact_boundaryFromCoker n).extClass rfl := (rfl)`, and use them in `map_universalClass`.",
+   "issue": "`universalClass` has a hidden body and is defined by recursion on `n`, with no exported equation lemmas. Outside this file nobody can rewrite `universalClass hU 0` or `universalClass hU (n+1)`; `map_universalClass` can only do it because it runs `simp only [universalClass]` inside this file.",
+   "line": 569
+  },
+  {
+   "evidence": "`@[expose] def augmentedPointwise (A : C) ...`. All uses are in this file, which can unfold it without `@[expose]`.",
+   "file": "TauCeti/CategoryTheory/Abelian/FunctorCohomology/WitnessCocycle.lean",
+   "fix": "Remove `@[expose]`. Add `(rfl)` lemmas `augmentedPointwise_right` and `augmentedPointwise_hom_app_zero_apply` (the latter maps `t` to `\u27e8t.val.fst, _, t.property 0\u27e9`), plus a `left_obj` lemma if one is needed.",
+   "issue": "`augmentedPointwise` is `@[expose]`d to stand in for missing API. Only `left_\u03b4` and `left_\u03c3` lemmas exist; there is nothing for `.right` (the subtype of points that have a witness) or for `.hom.app (op \u298b0\u298c)`.",
+   "line": 222
+  },
+  {
+   "evidence": "Every unfolding happens inside this file, e.g. `simp only [augmentedFree, augmented, SimplicialObject.Augmented.whiskering, ...]` in `boundary_comp_boundary`.",
+   "file": "TauCeti/CategoryTheory/Abelian/FunctorCohomology/WitnessCocycle.lean",
+   "fix": "Add `(rfl)` lemmas: `augmented_left_obj`, `augmented_left_map` (equal to `reindex R f.unop.toOrderHom`), `augmented_right`, and `augmented_hom_app_zero` (equal to `reindex R Fin.elim0 \u226b (functorZeroIso R).hom`), plus their `augmentedFree` analogues. Otherwise make both defs private implementation details of `boundary`.",
+   "issue": "`augmented` and `augmentedFree` are public but have no lemmas that characterize them: nothing for `left.obj`, `left.map`, `right = V`, or the augmentation. Their bodies are hidden, so a consumer cannot relate them to `functor`, `reindex` or `boundary`.",
+   "line": 127
+  },
+  {
+   "evidence": "The proof starts with `refine \u27e8cokernelMap \u03a6 q h_reindex n \u226b \u03a6.map y \u226b \u03b2, ?_, ?_\u27e9`.",
+   "file": "TauCeti/CategoryTheory/Abelian/FunctorCohomology/WitnessCocycle.lean",
+   "fix": "State the theorem with the explicit cocycle: `(Ext.mk\u2080 \u03b1).comp (...) = cocycleClass hU' F' n (cokernelMap \u03a6 q h_reindex n \u226b \u03a6.map y \u226b \u03b2)`. Keep the lifting property as the existing `cokernel_\u03c0_cokernelMap` simp lemma, or derive the `\u2203` form from it.",
+   "issue": "`map_cocycleClass` puts the lifted cocycle behind `\u2203 y'`, even though it is explicitly `cokernelMap \u03a6 q h_reindex n \u226b \u03a6.map y \u226b \u03b2`. A consumer recovers the class only as an unnamed witness and cannot rewrite with it directly.",
+   "line": 626
+  },
+  {
+   "evidence": "Its only use is `rw [hd 0, boundary_zero_app_comp_pointwiseContraction A] at hcomm`.",
+   "file": "TauCeti/CategoryTheory/Abelian/FunctorCohomology/WitnessCocycle.lean",
+   "fix": "Make it `private`.",
+   "issue": "`boundary_zero_app_comp_pointwiseContraction` is a step specific to this proof. It compares the whiskered augmentation and `ed.s'` with `pointwiseContraction` and is used only in `boundary_app_comp_pointwiseContraction_add`, yet it is public.",
+   "line": 386
+  }
+ ],
+ "head_sha": "46abba08bb3b297a13d0973b69822f136259d7a4",
+ "merge_base_sha": "15a322d8e1ac9657578c0abc731ce496cae099d1",
+ "mode": "commit",
+ "model": "claude-opus-5-5",
+ "pr": 53339,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "76a15bd10e77ffb3ff3a5ef6df7d272b537b7e5db42893ee7e2668d329c82dfb",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "api-design",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "aaacab6bfffb18cbc38cbe532ac697aee78bd355",
+ "rubrics_version": "4d5c4a39fd8fe989",
+ "run_id": "r-20261205T011535Z-53339-api-design-1372f6",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-05T01:15:35Z",
+ "submitted_by": "kim-em",
+ "summary": "`universalClass` is a recursive def with a hidden body and no equation lemmas, so the cocycle computations the roadmap plans downstream (the symbol section, roadmap README line 1295, which computes with the defining cocycle) cannot unfold it. `augmentedPointwise` is `@[expose]`d where lemmas are missing, and `augmented`/`augmentedFree` are public with no lemmas that characterize them.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "roadmap",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/ShortGRH/CohomologyOfFunctorsOnTestRings",
+   "tool": "Grep"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 2,
+  "successful_calls": 2,
+  "total_calls": 2,
+  "trace_truncated": false
+ },
+ "transcript_blob": "c2dd35886935d3a7800d606f1bc99216243bb495c2e076f9e0197db7b81f0452",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 43319
+  },
+  "cache_creation_input_tokens": 43319,
+  "cache_read_input_tokens": 121660,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 10,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 3000
+    },
+    "cache_creation_input_tokens": 3000,
+    "cache_read_input_tokens": 43196,
+    "input_tokens": 2,
+    "output_tokens": 2636,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 5006,
+  "output_tokens_details": {
+   "thinking_tokens": 2720
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
