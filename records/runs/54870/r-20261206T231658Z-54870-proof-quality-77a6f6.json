@@ -1,0 +1,172 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.1322588,
+   "model": "claude-opus-5-5",
+   "returncode": 0,
+   "secs": 46.2,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 1102
+    },
+    "cache_creation_input_tokens": 1102,
+    "cache_read_input_tokens": 74424,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 6,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 1102
+      },
+      "cache_creation_input_tokens": 1102,
+      "cache_read_input_tokens": 37037,
+      "input_tokens": 4,
+      "output_tokens": 5588,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 5592,
+    "output_tokens_details": {
+     "thinking_tokens": 2833
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "79495949403d3364e5683261eab326029b24eeea",
+ "cli_dirty": false,
+ "cli_sha": "4a15fa65c66f114125f964c0f1c0d0ffdd3aec5a",
+ "cost_usd": 0.132259,
+ "dedupe_key": "TauCetiProject/TauCeti|54870|cee7bd4b971cfa1eb1b6020312624b47c92075f2|proof-quality|claude-opus-5-5|4d5c4a39fd8fe989|production|1",
+ "diff_blob": "29cc7d20d3fbcacd947f514c04fee2e5a4c35492e736e3ad758ecca2353b80eb",
+ "diff_sha256": "29cc7d20d3fbcacd947f514c04fee2e5a4c35492e736e3ad758ecca2353b80eb",
+ "duration_s": 46.2,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "Lines 77-84 of the diff: `let g := (M.val.restrictScalars \u2124).comp (Algebra.ofId ...)`, `change aeval ((z : M) : \u2102) D = 0`, `let r := (Ideal.Quotient.mk P).toIntAlgHom`, `change aeval (r z) D = 0`.",
+   "file": "TauCeti/NumberTheory/ComplexMultiplication/FirstInclusion.lean",
+   "fix": "Use a named injectivity lemma for the coercion `\ud835\udcde M \u2192 \u2102` (e.g. composing `RingOfIntegers.coe_injective` with `Subtype.val_injective`) and `Polynomial.aeval_algHom_apply`/`map_aeval` style rewrites in place of the two `change` steps, or document why `change` is needed.",
+   "issue": "`apply (show Function.Injective g from fun _ _ h \u21a6 Subtype.ext (Subtype.ext h))`, then `change aeval ((z : M) : \u2102) D = 0` (l.80) and `change aeval (r z) D = 0` (l.83). These move between the `\ud835\udcde M \u2192 M \u2192 \u2102` composite, the quotient map and `toIntAlgHom` purely by defeq, with no comment.",
+   "line": 78
+  },
+  {
+   "evidence": "Diff: `change ((d \u2022 z : L) : \u2102) \u2208 K`, `change d \u2022 z = (d : \u211a) \u2022 z`, and `rw [..., Set.singleton_subset_iff]\n  rfl`.",
+   "file": "TauCeti/NumberTheory/NumberField/GeneratedIntegerOrder.lean",
+   "fix": "Rewrite with `RingOfIntegers.coe_smul`/`IntermediateField.coe_smul`-style lemmas or `Int.cast_smul_eq_zsmul` stated on the coerced value. Replace the trailing `rfl`s with explicit `Set.image`/`AddMonoidHom.toIntLinearMap` coe lemmas, or add comments explaining the defeq.",
+   "issue": "`change ((d \u2022 z : L) : \u2102) \u2208 K` and `change d \u2022 z = (d : \u211a) \u2022 z` (l.114) unfold the `\ud835\udcde L` subtype coercion by defeq. `generatedField_le_iff` (l.50) and `generatedIntegerLattice_span_eq_adjoin` (two trailing `rfl`s after `Submonoid.coe_map`/`Submodule.map_coe`) also close goals through accidental defeq. None of these is commented.",
+   "line": 109
+  },
+  {
+   "evidence": "`have h : \u03c3 a \u2208 L.lattice.leftOrder.toSubring := ...` followed by `change \u03c3 a \u2208 L.lattice.leftOrder at h`.",
+   "file": "TauCeti/NumberTheory/ComplexMultiplication/IdealClassBridge.lean",
+   "fix": "Use the `Subalgebra.mem_toSubring` simp lemma (or the corresponding leftOrder coe lemma) in place of `change`.",
+   "issue": "`change \u03c3 a \u2208 L.lattice.leftOrder at h` converts `toSubring` membership by defeq without a comment.",
+   "line": 64
+  },
+  {
+   "evidence": "`refine pow_eq_of_nsmul_mem ... hS w\n  unfold generatedIntegerOrder\n  apply pow_eq_on_adjoin`.",
+   "file": "TauCeti/NumberTheory/NumberField/GeneratedFieldSplitting.lean",
+   "fix": "Add a lemma such as `generatedIntegerOrder_eq_adjoin`, or an induction principle for the order, and use it in place of `unfold`.",
+   "issue": "`unfold generatedIntegerOrder` exposes the definition's body to reach `Algebra.adjoin`. The proof then depends on that body rather than on the stated API (`mem_generatedIntegerOrder`).",
+   "line": 65
+  },
+  {
+   "evidence": "`theorem residue_charP {L : Type*} [Field L] {p : \u2115} (_hp : p.Prime) ...`. The PR description admits the argument is unused.",
+   "file": "TauCeti/NumberTheory/NumberField/ResidueFrobenius.lean",
+   "fix": "Drop `_hp` and update the three call sites.",
+   "issue": "Redundant hypothesis: `residue_charP` takes `(_hp : p.Prime)` and never uses it. Every caller (`FirstInclusion.lean`, `GeneratedFieldSplitting.lean`, `inertiaDeg_eq_one_iff_forall_pow_eq`) must supply it anyway.",
+   "line": 95
+  },
+  {
+   "evidence": "Identical 5-line blocks in GeneratedFieldSplitting.lean (`intro P hP` \u2026) and FirstInclusion.lean (`intro P hP z hz` \u2026). `hint` is defined twice in ResidueFrobenius.lean.",
+   "file": "TauCeti/NumberTheory/NumberField/GeneratedFieldSplitting.lean",
+   "fix": "Factor out one lemma (or instance-producing helper) giving `IsMaximal`, `CharP` and the residue `Field` for `P \u2208 primesOver`, and reuse it at all three sites. Factor `(n : F) ^ p = n` for characteristic-p rings into one lemma.",
+   "issue": "A residue-field setup block is duplicated verbatim in FirstInclusion.lean lines 70-74: `have := hP.1; have := hP.2; have : P.IsMaximal := ...; have := residue_charP hp P hP; let : Field ... := Ideal.Quotient.field P`. `inertiaDeg_eq_one_iff_forall_pow_eq` derives maximality a third way, through a manual `P \u2260 \u22a5` argument. Separately, the `hint` cast-power fact appears in both `pow_eq_on_adjoin` (\u2124 casts) and `pow_eq_of_nsmul_mem` (\u2115 casts).",
+   "line": 55
+  },
+  {
+   "evidence": "`rw [\u2190 eq_ratCast ..., Algebra.norm_eq_prod_embeddings \u211a \u2102 a, \u2190 Fintype.prod_equiv (RingHom.equivRatAlgHom K \u2102) ..., \u2190 huniv, Finset.prod_pair hne, conjugate_coe_eq, Complex.mul_conj]`.",
+   "file": "TauCeti/NumberTheory/ComplexMultiplication/IdealClassBridge.lean",
+   "fix": "Split it into a named product-over-embeddings step (norm = \u03c3 a * conj (\u03c3 a)) proved separately, then finish with `simp`/`push_cast`.",
+   "issue": "`normSq_eq_norm_of_finrank_eq_two` closes its main step with a single eight-lemma `rw` chain (`eq_ratCast`, `Algebra.norm_eq_prod_embeddings`, `Fintype.prod_equiv` with an inline `simp`, `Finset.prod_pair`, `conjugate_coe_eq`, `Complex.mul_conj`). A Mathlib rename anywhere in that chain breaks it.",
+   "line": 120
+  }
+ ],
+ "head_sha": "cee7bd4b971cfa1eb1b6020312624b47c92075f2",
+ "merge_base_sha": "79495949403d3364e5683261eab326029b24eeea",
+ "mode": "commit",
+ "model": "claude-opus-5-5",
+ "pr": 54870,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "9fdf0c1c70a30cf9fe3b02d28a692118f75fb6f87659ad86b4417aee49c4edc9",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "proof-quality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "4a15fa65c66f114125f964c0f1c0d0ffdd3aec5a",
+ "rubrics_version": "4d5c4a39fd8fe989",
+ "run_id": "r-20261206T231658Z-54870-proof-quality-77a6f6",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-06T23:16:58Z",
+ "submitted_by": "kim-em",
+ "summary": "Several proofs depend on uncommented `change`/`show`/trailing `rfl` steps that rely on definitional equality through coercions and wrappers. They also duplicate residue-field setup and keep a redundant hypothesis.",
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 0,
+  "successful_calls": 0,
+  "total_calls": 0,
+  "trace_truncated": false
+ },
+ "transcript_blob": "2da47ca41f79acf4642ca7d2ea36a5263068215326a1fcc93c7ebd4a2237cf66",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 1102
+  },
+  "cache_creation_input_tokens": 1102,
+  "cache_read_input_tokens": 74424,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 6,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 1102
+    },
+    "cache_creation_input_tokens": 1102,
+    "cache_read_input_tokens": 37037,
+    "input_tokens": 4,
+    "output_tokens": 5588,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 5592,
+  "output_tokens_details": {
+   "thinking_tokens": 2833
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
