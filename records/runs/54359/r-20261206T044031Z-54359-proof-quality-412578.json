@@ -1,0 +1,163 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.1004536,
+   "model": "claude-opus-5-5",
+   "returncode": 0,
+   "secs": 27.9,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 3893
+    },
+    "cache_creation_input_tokens": 3893,
+    "cache_read_input_tokens": 80483,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 8,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 2795
+      },
+      "cache_creation_input_tokens": 2795,
+      "cache_read_input_tokens": 27444,
+      "input_tokens": 2,
+      "output_tokens": 2147,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 3243,
+    "output_tokens_details": {
+     "thinking_tokens": 903
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "ff4c2f36ba85d8888c2d317d9eaa20e122a51a21",
+ "cli_dirty": false,
+ "cli_sha": "4a15fa65c66f114125f964c0f1c0d0ffdd3aec5a",
+ "cost_usd": 0.100454,
+ "dedupe_key": "TauCetiProject/TauCeti|54359|6ac58dae1f0b1c62af5de048951446e077b896a5|proof-quality|claude-opus-5-5|4d5c4a39fd8fe989|production|1",
+ "diff_blob": "71ce7d1d328e6f5524017ed5eabf4673f8e090767a768ef8656258a55beff286",
+ "diff_sha256": "71ce7d1d328e6f5524017ed5eabf4673f8e090767a768ef8656258a55beff286",
+ "duration_s": 27.9,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "Mathlib/LinearAlgebra/Matrix/Determinant/Basic.lean:111 `theorem det_unique {n} [Unique n] ...` and :827 `det_fin_one`. The duplicated blocks are `have huniq : \u2200 \u03c3 : Equiv.Perm (Fin (\u03bc.colLen j)), \u03c3 = 1` in both theorems.",
+   "file": "TauCeti/RepresentationTheory/ClassicalGroups/DualWeylModule/OneRowPairing.lean",
+   "fix": "Add a lemma `colLen_eq_one_of_colLen_le_one (hrow) (j : Fin (\u03bc.rowLen 0)) : \u03bc.colLen j = 1`. Collapse the determinant with Mathlib's `Matrix.det_unique` (after `Fin.cast`/`subst` to `Fin 1`, or via a `Unique` instance) and drop the manual `huniq` and Perm-sum manipulation in both places.",
+   "issue": "The 1\u00d71 determinant collapse is written out twice, in `bideterminant_of_colLen_le_one` and in `weylKernel_of_colLen_le_one` (~line 175). Both copies prove `hcol : \u03bc.colLen j = 1`, prove `huniq` (every permutation is 1), then apply `sum_eq_single 1`, `sign_one`, and `prod_eq_single \u27e80, h0\u27e9`. This hides a reusable fact and repeats a long chain of named-lemma rewrites.",
+   "line": 100
+  },
+  {
+   "evidence": "code/TauCeti/Combinatorics/Young/Diagram.lean:84 `theorem rowLen_eq_zero_iff {\u03bc : YoungDiagram} {i : \u2115} : \u03bc.rowLen i = 0 \u2194 \u03bc.colLen 0 \u2264 i`.",
+   "file": "TauCeti/RepresentationTheory/ClassicalGroups/DualWeylModule/OneRowPairing.lean",
+   "fix": "Replace both with `YoungDiagram.rowLen_eq_zero_iff.mpr (by omega)`. Also replace the hand-built `IsEmpty (Fin n)` / `IsEmpty (Fin N)` instances with `obtain rfl : n = 0 := by omega` (instances then fire automatically).",
+   "issue": "`hrow0` (in `jetPairing_bideterminant_of_colLen_le_one`) and `hr` (in `jetPairing_bideterminant_highest_of_colLen_le_one`, ~line 160) both prove `\u03bc.rowLen 0 = 0` by hand with by_contra, mem_iff lemmas and omega. The repo already has this fact as a lemma.",
+   "line": 125
+  },
+  {
+   "evidence": "The two `have hsum : \u2211 a : Fin N, rowEntryCount \u03bc (ssytFilling _) a = \u03bc.rowLen 0 := by simpa [rowEntryCount] using (Finset.card_eq_sum_card_fiberwise ...)` blocks are identical apart from `U`/`V`.",
+   "file": "TauCeti/RepresentationTheory/ClassicalGroups/DualWeylModule/OneRowPairing.lean",
+   "fix": "State `sum_rowEntryCount (\u03bc) (T) : \u2211 a, rowEntryCount \u03bc T a = \u03bc.rowLen 0` once, directly after the `rowEntryCount` definition, and use it at both sites.",
+   "issue": "The proof that `\u2211 a, rowEntryCount \u03bc T a = \u03bc.rowLen 0` appears twice, with the same unfolding-heavy `simpa [rowEntryCount] using (Finset.card_eq_sum_card_fiberwise ...).symm`: once in `gramMatrix_of_colLen_le_one` and once in `jetPairing_sum_gramMatrix_mulVec_bideterminant` (~line 290). This is a basic fact about the new definition, and it is buried as a fragile `simpa`.",
+   "line": 243
+  },
+  {
+   "evidence": "Both sites use `(linearIndependent_bideterminant_ssytFilling \u2124 N \u03bc _).injective (by rw [bideterminant_of_colLen_le_one \u2124 hrow _, bideterminant_of_colLen_le_one \u2124 hrow _, h])`.",
+   "file": "TauCeti/RepresentationTheory/ClassicalGroups/DualWeylModule/OneRowPairing.lean",
+   "fix": "Add `rowEntryCount_ssytFilling_injective (hrow) : Function.Injective fun U : BoundedSSYT N \u03bc \u21a6 rowEntryCount \u03bc (ssytFilling U)` and use it at both sites.",
+   "issue": "Injectivity of `U \u21a6 rowEntryCount \u03bc (ssytFilling U)` is proved twice through `linearIndependent_bideterminant_ssytFilling \u2124 ... |>.injective` plus two `bideterminant_of_colLen_le_one` rewrites: inline in `gramMatrix_of_colLen_le_one` and as the local `hinj` in `jetPairing_sum_gramMatrix_mulVec_bideterminant` (~line 280). This hides a reusable combinatorial fact.",
+   "line": 250
+  }
+ ],
+ "head_sha": "6ac58dae1f0b1c62af5de048951446e077b896a5",
+ "merge_base_sha": "ff4c2f36ba85d8888c2d317d9eaa20e122a51a21",
+ "mode": "commit",
+ "model": "claude-opus-5-5",
+ "pr": 54359,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "3befef0acf37277ed82e298f3f7233c8de5c9738bd7aed80a9af03a9d6d161c6",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "proof-quality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "4a15fa65c66f114125f964c0f1c0d0ffdd3aec5a",
+ "rubrics_version": "4d5c4a39fd8fe989",
+ "run_id": "r-20261206T044031Z-54359-proof-quality-412578",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-06T04:40:31Z",
+ "submitted_by": "kim-em",
+ "summary": "The proofs re-derive the same facts in several places: the 1\u00d71 column-determinant collapse, the entry-count sum, injectivity of `rowEntryCount`, and `rowLen 0 = 0`, which the repo already proves as `YoungDiagram.rowLen_eq_zero_iff`. Each should be a single lemma, or the existing lemma should be used.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/Matrix/Determinant/Basic.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 2,
+  "successful_calls": 2,
+  "total_calls": 2,
+  "trace_truncated": false
+ },
+ "transcript_blob": "9b7404d19875c5abd169341ea7ea8d57cb40d972826721cf62536d2bb9f6c340",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 3893
+  },
+  "cache_creation_input_tokens": 3893,
+  "cache_read_input_tokens": 80483,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 8,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 2795
+    },
+    "cache_creation_input_tokens": 2795,
+    "cache_read_input_tokens": 27444,
+    "input_tokens": 2,
+    "output_tokens": 2147,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 3243,
+  "output_tokens_details": {
+   "thinking_tokens": 903
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
