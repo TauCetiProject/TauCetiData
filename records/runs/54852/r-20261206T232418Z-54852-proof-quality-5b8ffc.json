@@ -1,0 +1,163 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.1765538,
+   "model": "claude-opus-5-5",
+   "returncode": 0,
+   "secs": 36.3,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 14190
+    },
+    "cache_creation_input_tokens": 14190,
+    "cache_read_input_tokens": 125879,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 12,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 8754
+      },
+      "cache_creation_input_tokens": 8754,
+      "cache_read_input_tokens": 35184,
+      "input_tokens": 4,
+      "output_tokens": 2354,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 4019,
+    "output_tokens_details": {
+     "thinking_tokens": 1506
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "79495949403d3364e5683261eab326029b24eeea",
+ "cli_dirty": false,
+ "cli_sha": "4a15fa65c66f114125f964c0f1c0d0ffdd3aec5a",
+ "cost_usd": 0.176554,
+ "dedupe_key": "TauCetiProject/TauCeti|54852|c6c00873770266b991410ab1b08649d8000707b0|proof-quality|claude-opus-5-5|4d5c4a39fd8fe989|production|1",
+ "diff_blob": "1bdaa4375c2017defbe54304b30706dc0ae3d3837aabbe6438306a2b08c9f8b3",
+ "diff_sha256": "1bdaa4375c2017defbe54304b30706dc0ae3d3837aabbe6438306a2b08c9f8b3",
+ "duration_s": 36.3,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "mathlib/Mathlib/Data/Matrix/Mul.lean:1236 `submatrix_mul`; mathlib/Mathlib/LinearAlgebra/Matrix/Defs.lean:489 `submatrix_sub`.",
+   "file": "TauCeti/RepresentationTheory/ClassicalGroups/DualWeylModule/LeadingRows/Poly.lean",
+   "fix": "Rewrite explicitly with `Matrix.submatrix_sub` and `Matrix.submatrix_mul` (with `e\u2082 := id`, `Function.bijective_id`), then `Matrix.submatrix_id_id`. Alternatively state the Schur complement with explicit submatrices and close with `rfl` plus a comment.",
+   "issue": "`rw [hblk, Matrix.det_fromBlocks\u2081\u2081]; congr 2` closes `(D - C * \u215fA * B).submatrix r' c' = D.submatrix r c - C.submatrix r id * \u215fA * B.submatrix id c` by unfolding `Matrix.mul`/`submatrix` definitionally. It also relies on the row map produced by `eval_columnMinor` being definitionally `r`. Nothing documents this.",
+   "line": 131
+  },
+  {
+   "evidence": "Basic.lean:162-199 (`let e`, `hcol_inl`, `hcol_inr`, `hblk`, `ext (a | a) (b | b)`) mirrors Poly.lean:105-131 (`let e`, `hrow_inl`, `hrow_inr`, `hc_inl`, `hc_inr`, `hblk`, `ext (a | a) (b | b)`).",
+   "file": "TauCeti/RepresentationTheory/ClassicalGroups/DualWeylModule/LeadingRows/Poly.lean",
+   "fix": "Factor the shared reindexing into one lemma that computes `reindex e e (X.submatrix (leadingWedge rows) (castLE ..))` as `fromBlocks` of the four blocks of `X`. Or derive the `fromBlocksOne` version from the new general lemma (`fromBlocksOne q y = fromBlocks 1 0 0 y` reindexed, with `invertibleOne`, then `det_one`/`Matrix.zero_mul`/`sub_zero`) and delete the duplicated proof.",
+   "issue": "`eval_columnMinor_fromBlocks_leadingWedge` repeats almost all of `eval_columnMinor_fromBlocksOne_leadingWedge` and its private `_of_colLen_le` helper (LeadingRows/Basic.lean:131-204): the same `e` reindex via `finCongr`/`finSumFinEquiv`, the same row/column `inl`/`inr` lemmas, the same four-way `hblk` block `ext`, and the same `IsEmpty`/`det_isEmpty` case. The old statement is the special case `A = 1, B = 0, C = 0`.",
+   "line": 72
+  },
+  {
+   "evidence": "PR diff, `rename_mem_nonZeroDivisors`, `have hcomp` line.",
+   "file": "TauCeti/RingTheory/MvPolynomial/RegularSequence.lean",
+   "fix": "Prove the pointwise fact with `simp [eqv]` (or `Equiv.Set.sumCompl_apply_inl`, `Equiv.ofInjective_apply`) instead of `rfl`.",
+   "issue": "`hcomp : eqv.symm \u2218 f = Sum.inr := funext fun x \u21a6 eqv.symm_apply_eq.mpr rfl` relies on `eqv (Sum.inr x)` unfolding definitionally to `f x` through `Equiv.sumComm`, `Equiv.sumCongr`, `Equiv.ofInjective`, and `Equiv.Set.sumCompl`. Nothing documents this, and it breaks if any of those definitions change.",
+   "line": 80
+  },
+  {
+   "evidence": "PR diff: the `h\u03b6_sum` proof and the last `calc` step both end with the same `rw [Finset.sum_eq_single T\u2080]` followed by three identical bullets.",
+   "file": "TauCeti/RepresentationTheory/ClassicalGroups/DualWeylModule/LeadingRows/Poly.lean",
+   "fix": "Prove once a local `have hsingle (G : ColumnStrictFilling M (\u03bc.dropRows q) \u2192 MvPolynomial _ R) : \u2211 S, Pi.single T\u2080 c S \u2022 G S = c \u2022 G T\u2080` (or use `Finset.sum_pi_single'`-style simp lemmas) and use it in both places.",
+   "issue": "The same three-bullet block `Finset.sum_eq_single T\u2080` / `simp` / `intro S _ hS; simp [Pi.single_eq_of_ne hS]` / `simp` appears twice in `exists_gramPoly_eq_smul_bideterminant_leadingWedge` (in `h\u03b6_sum` and in the final `calc` step).",
+   "line": 221
+  }
+ ],
+ "head_sha": "c6c00873770266b991410ab1b08649d8000707b0",
+ "merge_base_sha": "79495949403d3364e5683261eab326029b24eeea",
+ "mode": "commit",
+ "model": "claude-opus-5-5",
+ "pr": 54852,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "6b2cff7f8a63ac18cf2ea1c98406a3556f3b0aca25181229bccf99ef21875cd8",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "proof-quality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "4a15fa65c66f114125f964c0f1c0d0ffdd3aec5a",
+ "rubrics_version": "4d5c4a39fd8fe989",
+ "run_id": "r-20261206T232418Z-54852-proof-quality-5b8ffc",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-06T23:24:18Z",
+ "submitted_by": "kim-em",
+ "summary": "The proofs rely on undocumented definitional equality in two places (the Schur-complement `congr 2` close and `hcomp`'s `rfl` through equivalences), and the new per-column Schur-complement proof duplicates the existing `fromBlocksOne` block-reindexing proof instead of subsuming it.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": ".",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RepresentationTheory/ClassicalGroups/DualWeylModule/LeadingRows/Basic.lean",
+   "tool": "Read"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 2,
+  "successful_calls": 2,
+  "total_calls": 2,
+  "trace_truncated": false
+ },
+ "transcript_blob": "d447f2e13b0b0a09e81efeb7cf65b42812bded3cd2b47792910504626d80d637",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 14190
+  },
+  "cache_creation_input_tokens": 14190,
+  "cache_read_input_tokens": 125879,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 12,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 8754
+    },
+    "cache_creation_input_tokens": 8754,
+    "cache_read_input_tokens": 35184,
+    "input_tokens": 4,
+    "output_tokens": 2354,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 4019,
+  "output_tokens_details": {
+   "thinking_tokens": 1506
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
