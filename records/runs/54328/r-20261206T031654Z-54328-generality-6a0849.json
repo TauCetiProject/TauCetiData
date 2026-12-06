@@ -1,0 +1,183 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.22956679999999996,
+   "model": "claude-opus-5-5",
+   "returncode": 0,
+   "secs": 56.7,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 14276
+    },
+    "cache_creation_input_tokens": 14276,
+    "cache_read_input_tokens": 170754,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 14,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 1803
+      },
+      "cache_creation_input_tokens": 1803,
+      "cache_read_input_tokens": 36456,
+      "input_tokens": 2,
+      "output_tokens": 2916,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 6199,
+    "output_tokens_details": {
+     "thinking_tokens": 2810
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "ff4c2f36ba85d8888c2d317d9eaa20e122a51a21",
+ "cli_dirty": false,
+ "cli_sha": "4a15fa65c66f114125f964c0f1c0d0ffdd3aec5a",
+ "cost_usd": 0.229567,
+ "dedupe_key": "TauCetiProject/TauCeti|54328|3f26ccabd361fd0304226f6ef41e96aa052cb13a|generality|claude-opus-5-5|4d5c4a39fd8fe989|production|1",
+ "diff_blob": "96efc88d264fc3f0fb2caf3273f6109caa8a615682d20ab02d6bbc500669498e",
+ "diff_sha256": "96efc88d264fc3f0fb2caf3273f6109caa8a615682d20ab02d6bbc500669498e",
+ "duration_s": 56.7,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "mathlib/Mathlib/Algebra/FiveLemma.lean:130 `lemma bijective_of_surjective_of_bijective_of_bijective_of_injective (hi\u2081 : Function.Surjective i\u2081) (hi\u2082 : Function.Bijective i\u2082) (hi\u2084 : Function.Bijective i\u2084) (hi\u2085 : Function.Injective i\u2085) : Function.Bijective i\u2083` (with to_additive). The exactness hypotheses he\u2081..he\u2083' and the commutation hypotheses match its hf/hg/hc.",
+   "file": "TauCeti/Algebra/Homology/Ext/FiniteLerayHirsch.lean",
+   "fix": "Derive it from `AddMonoidHom.bijective_of_surjective_of_bijective_of_bijective_of_injective` on the unrolled row `B\u2081 \u2192g\u2081 C\u2081 \u2192h\u2081 A\u2081 \u2192f\u2081 B\u2081 \u2192g\u2081 C\u2081` with vertical maps `(b, c, a, b, c)`, or use that lemma directly at the call sites. If a wrapper is kept, put it in the `AddMonoidHom` namespace.",
+   "issue": "`bijective_of_exact_triangle` is a hand-proved special case of Mathlib's five lemma for additive groups, and it sits in the unrelated `TotalExt` namespace.",
+   "line": 70
+  },
+  {
+   "evidence": "Mathlib's `DirectSum/Basic.lean:117` places `induction_on` under `variable [DecidableEq \u03b9]`; `def map` (line 467) is outside that section and needs no DecidableEq.",
+   "file": "TauCeti/Algebra/Homology/Ext/FiniteLerayHirsch.lean",
+   "fix": "Drop `[DecidableEq I]` from the `variable` line and use `classical` in the proofs that call `DirectSum.induction_on` or `map_of`.",
+   "issue": "`[DecidableEq I]` is a section variable, so Lean adds it to the types of `lerayHirsch` and `IsFiniteLerayHirsch`, although `DirectSum.toAddMonoid` and `DirectSum.map` do not need it. The definitions then depend on an irrelevant instance.",
+   "line": 117
+  },
+  {
+   "evidence": "Lines 178-193, 199-214 and 220-235 repeat the same `hext` block and the same `fun w \u21a6 by rw [ShortComplex.map_g, \u2190 TotalExt.map_mk\u2080]; exact (lerayHirsch_comp ...).symm` terms.",
+   "file": "TauCeti/Algebra/Homology/Ext/FiniteLerayHirsch.lean",
+   "fix": "Factor out commutation lemmas (e.g. `lerayHirsch_comp_mk\u2080`, `lerayHirsch_comp_extClass`) and one general lemma for a rotated triangle, and derive the three results from them. Add one lemma saying `DirectSum.map` of a bijective/injective map is bijective/injective.",
+   "issue": "`isFiniteLerayHirsch_of_shortExact_left`, `_mid` and `_right` copy the same `hext` and the same three commutation proofs (for `S.f`, `S.g` and `extClass`); only the rotation of the triangle differs. `isFiniteLerayHirsch_iff_of_bijective` (`hmap`) and `isFiniteLerayHirsch_of_retract` (`hsinj`) also both prove a constant `DirectSum.map` bijective/injective inline.",
+   "line": 172
+  },
+  {
+   "evidence": "The proof only uses `h` at each index `i` (`(h (y i)).mp`, `(h (f a)).mpr`), so it never needs the family to be constant.",
+   "file": "TauCeti/Algebra/Homology/Ext/FiniteLerayHirsch.lean",
+   "fix": "State it for `{A B C : I \u2192 Type*}`, `f : \u2200 i, A i \u2192+ B i`, `g : \u2200 i, B i \u2192+ C i` and `h : \u2200 i, Function.Exact (f i) (g i)`; the existing proof works unchanged.",
+   "issue": "`exact_directSum_map` only handles a constant family `fun _ : I \u21a6 f` between fixed groups. The natural `DirectSum.map` statement takes dependent families with exactness at each index.",
+   "line": 134
+  }
+ ],
+ "head_sha": "3f26ccabd361fd0304226f6ef41e96aa052cb13a",
+ "merge_base_sha": "2b41f506460301a641a6ce8dd3942d3624351092",
+ "mode": "commit",
+ "model": "claude-opus-5-5",
+ "pr": 54328,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "9e979933b1a7f13036f7c0903d4cd460f253ddf399956734dfbf7b2b7c014e34",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "generality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "4a15fa65c66f114125f964c0f1c0d0ffdd3aec5a",
+ "rubrics_version": "4d5c4a39fd8fe989",
+ "run_id": "r-20261206T031654Z-54328-generality-6a0849",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-06T03:16:54Z",
+ "submitted_by": "kim-em",
+ "summary": "`bijective_of_exact_triangle` re-proves a special case of Mathlib's additive five lemma, a section-level `[DecidableEq I]` leaks into the `lerayHirsch`/`IsFiniteLerayHirsch` signatures, and the three short-exact lemmas copy one proof three times. `exact_directSum_map` is stated only for constant families.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/DirectSum/Basic.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Homology/Ext/Total.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/FiveLemma.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib",
+   "tool": "Grep"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 6,
+  "successful_calls": 6,
+  "total_calls": 6,
+  "trace_truncated": false
+ },
+ "transcript_blob": "b8613e1be4b46c52516252ddc65428c588d6d7dc1f5b78d3043e28cfaf54d94d",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 14276
+  },
+  "cache_creation_input_tokens": 14276,
+  "cache_read_input_tokens": 170754,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 14,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 1803
+    },
+    "cache_creation_input_tokens": 1803,
+    "cache_read_input_tokens": 36456,
+    "input_tokens": 2,
+    "output_tokens": 2916,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 6199,
+  "output_tokens_details": {
+   "thinking_tokens": 2810
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
