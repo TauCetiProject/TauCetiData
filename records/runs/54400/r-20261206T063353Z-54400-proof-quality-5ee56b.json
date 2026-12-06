@@ -1,0 +1,163 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.138991,
+   "model": "claude-opus-5-5",
+   "returncode": 0,
+   "secs": 33.5,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 4502
+    },
+    "cache_creation_input_tokens": 4502,
+    "cache_read_input_tokens": 194705,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 10,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 878
+      },
+      "cache_creation_input_tokens": 878,
+      "cache_read_input_tokens": 51032,
+      "input_tokens": 2,
+      "output_tokens": 2112,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 3875,
+    "output_tokens_details": {
+     "thinking_tokens": 1589
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "c84fe6f2cfb75293a286f59ab843813772f665d4",
+ "cli_dirty": false,
+ "cli_sha": "4a15fa65c66f114125f964c0f1c0d0ffdd3aec5a",
+ "cost_usd": 0.138991,
+ "dedupe_key": "TauCetiProject/TauCeti|54400|4c2b5af28862f487396f9b5ac8319d3b4308f36e|proof-quality|claude-opus-5-5|4d5c4a39fd8fe989|production|1",
+ "diff_blob": "7303cd810e7c5bfeaf3fbe2a6a4f939ee789e8c88737f0bae6f966f56ac6e75f",
+ "diff_sha256": "7303cd810e7c5bfeaf3fbe2a6a4f939ee789e8c88737f0bae6f966f56ac6e75f",
+ "duration_s": 33.5,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "In Mathlib, `ZMod.val_mul {n : \u2115} (a b : ZMod n) : (a * b).val = a.val * b.val % n` (Data/ZMod/Basic.lean:676) and `ZMod.val_one_eq_one_mod (n : \u2115)` (line 633) hold for every `n`, so neither proof needs `NeZero`.",
+   "file": "TauCeti/LinearAlgebra/Matrix/FixedDetMatrices.lean",
+   "fix": "Remove the unused case split and `NeZero` instances. Factor `hdvd` into a public lemma (for example `apply_one_one_dvd_of_mem_reps`) next to `apply_one_one_ne_zero_of_mem_reps`.",
+   "issue": "`scaleRep_mul` runs `rcases eq_or_ne m 0` and `have : NeZero m := \u27e8hm0\u27e9`, but nothing after that needs them. The same unused `NeZero m` appears in `scaleRep_one`. Both proofs also repeat `hdvd : A.val 1 1 \u2223 (m : \u2124) := \u27e8A.val 0 0, ...\u27e9`.",
+   "line": 0
+  },
+  {
+   "evidence": "The `zero` branch rewrites explicitly with `Pi.mul_apply, Pi.neg_apply`; the `succ` branch uses a bare `rfl` for the same kind of step.",
+   "file": "TauCeti/NumberTheory/ModularForms/QExpansion/Laurent.lean",
+   "fix": "Replace the trailing `rfl` with `simp only [Pi.sub_apply, Pi.mul_apply]`, as the `zero` case already does with `Pi.mul_apply` and `Pi.neg_apply`.",
+   "issue": "In the `succ` case of `meromorphicAt_and_laurentQExpansion_coeff_prod_X_sub_C`, `rw [Finset.prod_insert hi, coeff_X_sub_C_mul]; rfl` closes the goal only because `(f - g * h) \u03c4` unfolds definitionally to `f \u03c4 - g \u03c4 * h \u03c4`. Nothing documents this.",
+   "line": 0
+  },
+  {
+   "evidence": "Mathlib has `Polynomial.natDegree_sum_le_of_forall_le` (Algebra/Polynomial/BigOperators.lean:65).",
+   "file": "TauCeti/NumberTheory/ModularForms/LevelOne/ModularPolynomial/Basic.lean",
+   "fix": "Prove `natDegree_modularPolynomial` first as its own lemma and use it in `monic_modularPolynomial`. For the upper bound, use `natDegree_sum_le_of_forall_le _ _ fun k hk \u21a6 (natDegree_monomial_le _).trans ...`.",
+   "issue": "`monic_modularPolynomial` proves the `Y`-degree inline (`hdeg`, by `le_antisymm`), and `natDegree_modularPolynomial` then derives the same equality again from monicity. The upper bound also goes through `natDegree_sum_le` followed by `simp only [Finset.fold_max_le, ...]`, which is fragile.",
+   "line": 0
+  },
+  {
+   "evidence": "The `hexp` calc and `hnq` use nothing about Laurent series. They depend only on `had`, `Nat.mod_add_div` and `h\u03b6.pow_eq_one`.",
+   "file": "TauCeti/NumberTheory/ModularForms/LevelOne/ModularPolynomial/Basic.lean",
+   "fix": "Extract the exponent identity as a separate lemma, stated for a primitive root `\u03b6` with `a * d = n`. Then `map_gal_repLaurentSeries` only needs the coefficient comparison.",
+   "issue": "`map_gal_repLaurentSeries` runs about 45 lines, and most of them are the `hpow`/`hexp`/`hnq` exponent arithmetic. That part is a standalone fact: if `a * d = n` and `\u03b6` is a primitive `n`-th root of unity, then `\u03b6 ^ (u * (a * b)) = \u03b6 ^ (a * (u * b % d))`. Buried in the proof, it is hard to see why the Galois action matches `scaleRep`.",
+   "line": 0
+  }
+ ],
+ "head_sha": "4c2b5af28862f487396f9b5ac8319d3b4308f36e",
+ "merge_base_sha": "eef491c52318b56bf73b1fd1d3cd75413b6ca806",
+ "mode": "commit",
+ "model": "claude-opus-5-5",
+ "pr": 54400,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "133ab86144690c53a9d9f737e6c2797d51bccfb13eca2b422da0db8ffb34a637",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "proof-quality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "4a15fa65c66f114125f964c0f1c0d0ffdd3aec5a",
+ "rubrics_version": "4d5c4a39fd8fe989",
+ "run_id": "r-20261206T063353Z-54400-proof-quality-5ee56b",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-06T06:33:53Z",
+ "submitted_by": "kim-em",
+ "summary": "The proofs have redundant setup in the `scaleRep` lemmas, an undocumented `rfl` that relies on how pointwise operations on functions unfold, a degree computation done twice, and a reusable root-of-unity exponent fact buried in a long Galois proof.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib",
+   "tool": "Grep"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 2,
+  "successful_calls": 2,
+  "total_calls": 2,
+  "trace_truncated": false
+ },
+ "transcript_blob": "18fe15b8402b8b246e7f1bfc6bd40580b450fa8af30d2b237578be1c90f06dfa",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 4502
+  },
+  "cache_creation_input_tokens": 4502,
+  "cache_read_input_tokens": 194705,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 10,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 878
+    },
+    "cache_creation_input_tokens": 878,
+    "cache_read_input_tokens": 51032,
+    "input_tokens": 2,
+    "output_tokens": 2112,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 3875,
+  "output_tokens_details": {
+   "thinking_tokens": 1589
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
