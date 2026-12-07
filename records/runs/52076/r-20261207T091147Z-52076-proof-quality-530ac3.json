@@ -1,0 +1,158 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.21909360000000003,
+   "model": "claude-opus-5-5",
+   "returncode": 0,
+   "secs": 26.7,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 30352
+    },
+    "cache_creation_input_tokens": 30352,
+    "cache_read_input_tokens": 35348,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 6,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 1102
+      },
+      "cache_creation_input_tokens": 1102,
+      "cache_read_input_tokens": 32124,
+      "input_tokens": 4,
+      "output_tokens": 3008,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 3012,
+    "output_tokens_details": {
+     "thinking_tokens": 1091
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "92cc74725f291a753c2e245707612febb2cfbd17",
+ "cli_dirty": false,
+ "cli_sha": "4a15fa65c66f114125f964c0f1c0d0ffdd3aec5a",
+ "cost_usd": 0.219094,
+ "dedupe_key": "TauCetiProject/TauCeti|52076|578c22c49cdb441776021afdcb757055dbe0a8a9|proof-quality|claude-opus-5-5|4d5c4a39fd8fe989|production|1",
+ "diff_blob": "3ba4d34bd08f1fe725379531ccb06ee61e0a3042c6285515adaecd7ca2e0710a",
+ "diff_sha256": "3ba4d34bd08f1fe725379531ccb06ee61e0a3042c6285515adaecd7ca2e0710a",
+ "duration_s": 26.7,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "Diff: `calc _ = f.hom (u : A) * fw' i := rfl` replaces `simp [Units.smul_def, \u2190 map_mul, hi]`.",
+   "file": "TauCeti/Algebra/Category/CommAlgCat/ProjectiveSpace.lean",
+   "fix": "Restate `hi` as `(u : A) * v.val i = ...` and close with one `simp [Units.smul_def, unimodular_toFunctor_map_apply, \u2190 map_mul, hi]` (as before the refactor), or add a `@[simp]` lemma for the smul/`Units.map` step instead of `rfl`.",
+   "issue": "The well-definedness proof of `projSpace.map` grew from 3 lines to about 14 (three `let`s, two `have`s, a 5-step `calc`). Its first step `_ = f.hom (u : A) * fw' i := rfl` relies on undocumented defeq of `Units.map f.hom.toMonoidHom u \u2022 _` with `f.hom u * _`. The comment covers only the `obj` retyping.",
+   "line": 69
+  },
+  {
+   "evidence": "Diff: `dsimp only [Functor.comp_obj, opOp_obj, FunctorOfPoints.affineSpaceFunctor] at v w v' w'`.",
+   "file": "TauCeti/Algebra/Category/CommAlgCat/ProjectiveSpace.lean",
+   "fix": "Retype with the provided simp lemma `opOp_comp_affineSpaceFunctor_obj` (or `mem_unimodular_iff` / `unimodular_toFunctor_map_apply`) rather than unfolding `affineSpaceFunctor`, or add a comment justifying it.",
+   "issue": "`dsimp only [Functor.comp_obj, opOp_obj, FunctorOfPoints.affineSpaceFunctor] at v w v' w'` unfolds the definition of `affineSpaceFunctor` to retype the bound variables, and the lifted function binds `let v' : Fin (d + 1) \u2192 A := v.val` with no comment. This is undocumented reliance on unfolding.",
+   "line": 248
+  },
+  {
+   "evidence": "Diff: `- refine mk_eq_mk_iff_exists_units.mpr ...` / `+ refine Quotient.sound \u27e81, (one_smul _ _).trans ...\u27e9`.",
+   "file": "TauCeti/Algebra/Category/CommAlgCat/ProjectiveSpace.lean",
+   "fix": "Keep `mk_eq_mk_iff_exists_units.mpr \u27e81, funext ...\u27e9` and add `unimodular_toFunctor_map_apply` to the `simp only` sets.",
+   "issue": "The naturality proof swaps the public API `mk_eq_mk_iff_exists_units` for raw `Quotient.sound \u27e81, (one_smul _ _).trans ...\u27e9`. This reaches past the `mk` interface into the `orbitRel` representation.",
+   "line": 263
+  },
+  {
+   "evidence": "Diff: `rw [Subfunctor.preimage_obj, Set.mem_preimage, uliftCoyonedaEquiv_symm_apply_app (F := ...) g C, TypeCat.ofHom_apply, opOp_comp_affineSpaceFunctor_map_apply, Ideal.map_span, \u2190 Set.range_comp]`.",
+   "file": "TauCeti/Algebra/Category/CommAlgCat/CutsOutLocus.lean",
+   "fix": "Use `simp [Subfunctor.preimage_obj, uliftCoyonedaEquiv_symm_apply_app, Ideal.map_span, \u2190 Set.range_comp]` (with `opOp_comp_affineSpaceFunctor_map_apply` and `mem_unimodular_iff` as simp lemmas), as `h_left` already does.",
+   "issue": "`h_right` is an 8-step named-lemma `rw` chain with an explicit `(F := ...)` instance of `uliftCoyonedaEquiv_symm_apply_app`. This is brittle under Mathlib renames.",
+   "line": 122
+  },
+  {
+   "evidence": "Diff: `simp only [opOp_comp_affineSpaceFunctor_obj] at v x`.",
+   "file": "TauCeti/Algebra/Category/CommAlgCat/AffineSpace.lean",
+   "fix": "Add a comment saying why retyping is needed, or state `hsnoc` and its uses directly on `p.1`/`p.2` through `Functor.Monoidal.fst_app`/`snd_app` without retyping.",
+   "issue": "`simp only [opOp_comp_affineSpaceFunctor_obj] at v x` retypes the bound variables through a `rfl` simp lemma with no comment. The later `(mem_unimodular_iff k (v := ...))` calls depend on that retyping.",
+   "line": 140
+  }
+ ],
+ "head_sha": "578c22c49cdb441776021afdcb757055dbe0a8a9",
+ "merge_base_sha": "92cc74725f291a753c2e245707612febb2cfbd17",
+ "mode": "commit",
+ "model": "claude-opus-5-5",
+ "pr": 52076,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "f8927ff68f64b50127353263ea31c2306ce4a375440071d96daf35a745d283ae",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "proof-quality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "4a15fa65c66f114125f964c0f1c0d0ffdd3aec5a",
+ "rubrics_version": "4d5c4a39fd8fe989",
+ "run_id": "r-20261207T091147Z-52076-proof-quality-530ac3",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-07T09:11:47Z",
+ "submitted_by": "kim-em",
+ "summary": "The `projSpace` and `lineProductMap` refactors swap short proofs for let-bound retyping, an undocumented `rfl` `calc` step and a `dsimp` that unfolds `affineSpaceFunctor`. The new `CutsOutLocus` proof uses a long named-lemma `rw` chain where the PR's own simp lemmas would be more robust.",
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 0,
+  "successful_calls": 0,
+  "total_calls": 0,
+  "trace_truncated": false
+ },
+ "transcript_blob": "daccc0ff2467a448b8f4e0127f50c30b54fbed5ab4323404cc25b3c673537207",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 30352
+  },
+  "cache_creation_input_tokens": 30352,
+  "cache_read_input_tokens": 35348,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 6,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 1102
+    },
+    "cache_creation_input_tokens": 1102,
+    "cache_read_input_tokens": 32124,
+    "input_tokens": 4,
+    "output_tokens": 3008,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 3012,
+  "output_tokens_details": {
+   "thinking_tokens": 1091
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
