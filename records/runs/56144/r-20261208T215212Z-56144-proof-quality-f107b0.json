@@ -1,0 +1,151 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.0745886,
+   "model": "claude-opus-5-5",
+   "returncode": 0,
+   "secs": 27.3,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 1097
+    },
+    "cache_creation_input_tokens": 1097,
+    "cache_read_input_tokens": 45498,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 6,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 1097
+      },
+      "cache_creation_input_tokens": 1097,
+      "cache_read_input_tokens": 22575,
+      "input_tokens": 4,
+      "output_tokens": 2995,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 2999,
+    "output_tokens_details": {
+     "thinking_tokens": 1034
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "70d971189362b2c60fdf625255b49f6629e59e4b",
+ "cli_dirty": false,
+ "cli_sha": "4a15fa65c66f114125f964c0f1c0d0ffdd3aec5a",
+ "cost_usd": 0.074589,
+ "dedupe_key": "TauCetiProject/TauCeti|56144|725c2ee09d1f3143c1c864611824897ff2c7964c|proof-quality|claude-opus-5-5|4d5c4a39fd8fe989|production|1",
+ "diff_blob": "1457075f268919404010e05bdb1e3998ec2645a001864cde71843c767412fdfb",
+ "diff_sha256": "1457075f268919404010e05bdb1e3998ec2645a001864cde71843c767412fdfb",
+ "duration_s": 27.3,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "The source split this out as the private `exists_unitary_orthogonal_to_fixed_columns`. Here it is inlined, between `obtain \u27e8X\u2080, hX\u2080\u27e9` and `refine \u27e8U.det * ...\u27e9`.",
+   "file": "TauCeti/Analysis/Matrix/Determinant/FixedColumns.lean",
+   "fix": "Extract a lemma such as `exists_mul_conjTranspose_eq_one_toRows\u2081_mul_eq_zero (e) (Z) (hX\u2080 : det (X\u2080|Z) \u2260 0)` (or one taking the nonsingularity hypothesis) and derive the theorem from it plus `det_mul_det_fromCols_submatrix`.",
+   "issue": "The proof of `exists_det_fromCols_submatrix_eq_mul_det_and_norm_sq_le` runs about 60 lines. Its core step builds, inline, a matrix `Q` with `Q * Q\u1d34 = 1` whose first row block annihilates `Z` (the Gram\u2013Schmidt part, `hB_inv`, `hQ\u2081`, `hQQ`, `h_normU`).",
+   "line": 71
+  },
+  {
+   "evidence": "In both files: `linear_combination M\u2080.det * h_det - ((fromCols X Z).submatrix id e).det * h_unit` and `linear_combination U.det * h_det - ((fromCols X Z).submatrix id e).det * h_unit`.",
+   "file": "TauCeti/LinearAlgebra/Matrix/Determinant/Block/FixedColumns.lean",
+   "fix": "State one lemma: if `U * V = 1` and `(U.submatrix e.symm id).toRows\u2081 * Z = 0`, then `det (X|Z) = det V * det (Q\u2081 * X) * det (Q\u2082 * Z)`. Use it in both files.",
+   "issue": "The finishing step (`h_det` from `det_mul_det_fromCols_submatrix`, `h_unit : det M * det M' = 1`, then `linear_combination M.det * h_det - ... * h_unit`) is copied verbatim into the RCLike file. The `by_cases h_zero` zero-case split is also repeated.",
+   "line": 84
+  },
+  {
+   "evidence": "`h_sq` rewrites `det_mul, det_conjTranspose, RCLike.star_def, RCLike.conj_mul`. `h_normU` uses `det_mul, det_conjTranspose, det_one, RCLike.star_def, RCLike.mul_conj`.",
+   "file": "TauCeti/Analysis/Matrix/Determinant/FixedColumns.lean",
+   "fix": "Promote it to a top-level lemma (e.g. `Matrix.re_det_conjTranspose_mul_self`) and use it for both `h_normU` and the Gram step.",
+   "issue": "The local `h_sq (M) : re det (M\u1d34 * M) = \u2016det M\u2016 ^ 2` is a general fact hidden inside the proof, and `h_normU` redoes the same computation for `U`.",
+   "line": 127
+  },
+  {
+   "evidence": "The field file proves the same `hQ\u2081` shape with `rw [\u2190 toRows\u2081_fromRows ..., \u2190 fromRows_mul, fromRows_toRows]` and then a plain `simpa using congrFun ...`.",
+   "file": "TauCeti/Analysis/Matrix/Determinant/FixedColumns.lean",
+   "fix": "Use the structured route already used in the field file (`toRows\u2081_fromRows`/`fromRows_mul`/`fromRows_toRows` and then `ext`), or state the entry identity as a named intermediate step.",
+   "issue": "In `hQ\u2081`, `simpa [Q, M\u2080, Matrix.mul_apply] using h_entry` closes the goal by unfolding `let`s, `fromCols`, `submatrix` and the matrix product all at once. This is a short but brittle step.",
+   "line": 96
+  }
+ ],
+ "head_sha": "725c2ee09d1f3143c1c864611824897ff2c7964c",
+ "merge_base_sha": "9f054df51455d7b0a652fe5bf3172a739ebc3668",
+ "mode": "commit",
+ "model": "claude-opus-5-5",
+ "pr": 56144,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "a828be0e82c9d667f99170ecda131b5c5e23d7c5490dfb725c296a2a689f9eaa",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "proof-quality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "4a15fa65c66f114125f964c0f1c0d0ffdd3aec5a",
+ "rubrics_version": "4d5c4a39fd8fe989",
+ "run_id": "r-20261208T215212Z-56144-proof-quality-f107b0",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-08T21:52:12Z",
+ "submitted_by": "kim-em",
+ "summary": "The RCLike factorisation proof is about 60 lines with an inline reusable construction, the zero-case and determinant-cancellation steps are duplicated across the two files, and one hQ\u2081 simpa unfolds lets and matrix structure all at once.",
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 0,
+  "successful_calls": 0,
+  "total_calls": 0,
+  "trace_truncated": false
+ },
+ "transcript_blob": "0c514eed53373aca959d8ecf3807d871fe062119616031843cbc1c03bd71984b",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 1097
+  },
+  "cache_creation_input_tokens": 1097,
+  "cache_read_input_tokens": 45498,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 6,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 1097
+    },
+    "cache_creation_input_tokens": 1097,
+    "cache_read_input_tokens": 22575,
+    "input_tokens": 4,
+    "output_tokens": 2995,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 2999,
+  "output_tokens_details": {
+   "thinking_tokens": 1034
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
