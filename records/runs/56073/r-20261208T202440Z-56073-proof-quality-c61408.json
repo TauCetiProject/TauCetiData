@@ -1,0 +1,163 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.1507968,
+   "model": "claude-opus-5-5",
+   "returncode": 0,
+   "secs": 32.8,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 4349
+    },
+    "cache_creation_input_tokens": 4349,
+    "cache_read_input_tokens": 242159,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 10,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 603
+      },
+      "cache_creation_input_tokens": 603,
+      "cache_read_input_tokens": 62987,
+      "input_tokens": 2,
+      "output_tokens": 2433,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 4029,
+    "output_tokens_details": {
+     "thinking_tokens": 1549
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "9f054df51455d7b0a652fe5bf3172a739ebc3668",
+ "cli_dirty": false,
+ "cli_sha": "4a15fa65c66f114125f964c0f1c0d0ffdd3aec5a",
+ "cost_usd": 0.150797,
+ "dedupe_key": "TauCetiProject/TauCeti|56073|db938d2963a6255fe8dca76fa1c1bb450655be29|proof-quality|claude-opus-5-5|4d5c4a39fd8fe989|production|1",
+ "diff_blob": "9c33fe3d6138b73d137b7434b27683c3c11c46e8233ccc668d5ee0b0de4208b6",
+ "diff_sha256": "9c33fe3d6138b73d137b7434b27683c3c11c46e8233ccc668d5ee0b0de4208b6",
+ "duration_s": 32.8,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`StrictDoubleFunctor.verticalGlobularFunctor_map_cell` exists at Globular/Functor.lean:54 and already gives `(F.map \u03b1.cell).cast (F.hMap_id a) (F.hMap_id b) rfl rfl`. The PR never uses it and reaches the same equation through wrapper unfolding instead.",
+   "file": "TauCeti/CategoryTheory/DoubleCategory/Adjunction/Boundary.lean",
+   "fix": "State and prove explicit lemmas such as `(((matesDoubleIso B).inv.horizontalGlobularFunctor a b).map \u03c3).cell = (matesDoubleIso B).inv.map \u03c3.cell` and its `verticalGlobularFunctor` analogue, using the existing `horizontalGlobularFunctor_map_cell`/`verticalGlobularFunctor_map_cell` plus a `hMap_id = rfl` fact for `matesDoubleIso`. Then rewrite these nine proofs with `rw` and drop the trailing `rfl`s and the seven-definition `dsimp only`.",
+   "issue": "`h\u03c3 := by rfl` (commented: the inverse mates functor is the identity on objects and paths) states a reusable fact but proves it only by accidental defeq. The same unfolding is redone with `erw` in `prependTop_eq`, `appendBottom_eq`, `prependLeft_eq` and `appendRight_eq`, and with `erw \u2026 ; rfl` or `dsimp only [... matesDoubleIso, StrictDoubleCategory.transportIso, StrictDoubleIso.ofCellEquiv] \u2026 rfl` in all four `cellEquiv_mates_inv_map_*` lemmas.",
+   "line": 247
+  },
+  {
+   "evidence": "The proof text is in the diff (`dsimp only [rightAdjointDoubleCategory.verticalEvaluation, StrictDoubleFunctor.verticalGlobularFunctor, ..., matesDoubleIso, StrictDoubleCategory.transportIso, StrictDoubleIso.ofCellEquiv]` \u2026 `rfl`).",
+   "file": "TauCeti/CategoryTheory/DoubleCategory/Adjunction/Boundary.lean",
+   "fix": "Use the lemma from the previous finding together with `rightAdjointDoubleCategory.verticalEvaluation_map_\u03c4l` (or a stated `\u03c4l` analogue of `verticalEvaluation_map_\u03c4r`) so the goal closes by `rw`.",
+   "issue": "`cellEquiv_mates_inv_map_prependLeft` and `cellEquiv_mates_inv_map_appendRight` first `dsimp only` seven definitions (`verticalEvaluation`, both globular functors, `transpose`, `matesDoubleIso`, `transportIso`, `ofCellEquiv`), then `erw [Functor.comp_map, \u2026]`, then `rfl`. They are short but brittle: any change to `transportIso` or `ofCellEquiv` breaks them.",
+   "line": 370
+  },
+  {
+   "evidence": "The diff replaces `dsimp only [horizontalGlobularFunctor, Functor.mapIso]; simp [changeTop_def]` with `erw [D\u2081.changeTop_eq_prependTop, D\u2082.changeTop_eq_prependTop]; exact F.map_prependTop e.inv \u03b1`, and the `erw` has no comment.",
+   "file": "TauCeti/CategoryTheory/DoubleCategory/Globular/Functor.lean",
+   "fix": "Rewrite with `changeTop_eq_prependTop` and `Functor.mapIso_inv`/`Functor.mapIso_hom` via plain `rw`, then apply `F.map_prependTop` and its analogues. If that is not possible, add a comment explaining why `erw` is needed.",
+   "issue": "`map_changeTop`, `map_changeBottom`, `map_changeLeft` and `map_changeRight` now start with an uncommented `erw [D\u2081.changeTop_eq_prependTop, D\u2082.changeTop_eq_prependTop]` (and the analogues for the other sides). The `erw` silently matches `(F.horizontalGlobularFunctor a b).mapIso e).inv` against `\u2026.map e.inv` by defeq.",
+   "line": 176
+  },
+  {
+   "evidence": "In the diff, `mates_map_prependTop` reads `rw [mates_map, cellEquiv_prependTop]` / `erw [mates_map]` with no comment, while `mates_map_appendBottom` closes the same step with a plain `rw [mates_map, cellEquiv_appendBottom, mates_map]`.",
+   "file": "TauCeti/CategoryTheory/DoubleCategory/Adjunction/Boundary.lean",
+   "fix": "Use `rw` where the terms match syntactically. Otherwise add a one-line comment naming the wrapper being unfolded, as the PR already does for other `erw`s in this file.",
+   "issue": "More uncommented `erw` steps: `erw [cellEquiv_horizontalGlobular]` in `mates_map_horizontalGlobular`, `erw [mates_map]` in `mates_map_prependTop`, and `erw [leftAdjointDoubleCategory.verticalEvaluation_map_\u03c4r, VerticalGlobular.homEquiv_apply]` in `mates_map_prependLeft`/`mates_map_appendRight` and `map_prependLeft`/`map_appendRight`. Each relies on unstated defeq.",
+   "line": 232
+  }
+ ],
+ "head_sha": "db938d2963a6255fe8dca76fa1c1bb450655be29",
+ "merge_base_sha": "f98bd9c3c208db35fc8f57a4d28b8c152fb83008",
+ "mode": "commit",
+ "model": "claude-opus-5-5",
+ "pr": 56073,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "43ff9ebb1c8fbe2e9670adc1c22ea8b109bcb05117397bdd6b66f7177db4a076",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "proof-quality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "4a15fa65c66f114125f964c0f1c0d0ffdd3aec5a",
+ "rubrics_version": "4d5c4a39fd8fe989",
+ "run_id": "r-20261208T202440Z-56073-proof-quality-c61408",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-08T20:24:40Z",
+ "submitted_by": "kim-em",
+ "summary": "Boundary.lean's new proofs depend on undocumented definitional unfolding of `matesDoubleIso` and the globular-functor wrappers, using `rfl`, `erw` and a seven-name `dsimp only`. The same reasoning repeats in nine places instead of being stated once as a lemma, and Functor.lean swaps clean `simp` proofs for bare `erw`.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/DoubleCategory/Adjunction",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/DoubleCategory/Globular/Functor.lean",
+   "tool": "Grep"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 2,
+  "successful_calls": 2,
+  "total_calls": 2,
+  "trace_truncated": false
+ },
+ "transcript_blob": "ad6771160a0ae9c45e854d2434c6af32f0e954586f0cd7846e275f73208822cb",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 4349
+  },
+  "cache_creation_input_tokens": 4349,
+  "cache_read_input_tokens": 242159,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 10,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 603
+    },
+    "cache_creation_input_tokens": 603,
+    "cache_read_input_tokens": 62987,
+    "input_tokens": 2,
+    "output_tokens": 2433,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 4029,
+  "output_tokens_details": {
+   "thinking_tokens": 1549
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
