@@ -1,0 +1,144 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.10228120000000002,
+   "model": "claude-opus-5-5",
+   "returncode": 0,
+   "secs": 31.1,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 1333
+    },
+    "cache_creation_input_tokens": 1333,
+    "cache_read_input_tokens": 147661,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 6,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 1333
+      },
+      "cache_creation_input_tokens": 1333,
+      "cache_read_input_tokens": 73657,
+      "input_tokens": 4,
+      "output_tokens": 3299,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 3303,
+    "output_tokens_details": {
+     "thinking_tokens": 1406
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "d5573ad059a8028aea4cb19c15fa53e5197803b2",
+ "cli_dirty": false,
+ "cli_sha": "74bd068ed832a87763296d5b22cb2ea0d582726a",
+ "cost_usd": 0.102281,
+ "dedupe_key": "TauCetiProject/TauCeti|56427|a02d8086babbd97db8a200c0c440c4232070b121|proof-quality|claude-opus-5-5|4d5c4a39fd8fe989|production|4",
+ "diff_blob": "2c371cb47523e7e8b61af65cc10c6a11a5c92945bf4bd3d4c203082182a6f00d",
+ "diff_sha256": "2c371cb47523e7e8b61af65cc10c6a11a5c92945bf4bd3d4c203082182a6f00d",
+ "duration_s": 31.1,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`h1 ... :=\n    rfl` immediately followed by `rw [h1, InducedCategory.eqToHom_hom]`, with no explanatory comment, unlike the other `rfl` closes in this PR.",
+   "file": "TauCeti/CategoryTheory/DoubleCategory/Representation/Concatenation.lean",
+   "fix": "Prove `h1` with `rw [Iso.trans_hom, Iso.trans_hom, InducedCategory.comp_hom, InducedCategory.comp_hom, Bicategory.whiskerLeftIso_hom]` (or a `simp only` with those lemmas). If that fails, add a comment explaining why the equation only holds by definitional equality.",
+   "issue": "In `singletonFunctor_map_repCompIso_whiskerLeft`, `have h1 : ((eqToIso _ \u226a\u226b R.repCompIso _ _ \u226a\u226b whiskerLeftIso _ _).hom).hom = ... := rfl` relies on definitional unfolding of `Iso.trans`, `InducedCategory` composition and `whiskerLeftIso` across the `GeneratorBicategory` wrapper, and has no comment saying why.",
+   "line": 0
+  },
+  {
+   "evidence": "Both proofs contain the identical sequence `have hm_ev := Functor.congr_hom ...; dsimp only at hm_ev; rw [...] at hm_ev; have heq1 ...; have hl ...; have hr ...; let \u03b1\u2081 ...; have hcell ...; have heq2 := (...).map_heq (f := \u03b1\u2081) hl hr (HorizontalGlobular.hom_heq hl hr hcell); exact (conj_eqToHom_iff_heq' _ _ _ _).mpr (heq2.symm.trans heq1)`.",
+   "file": "TauCeti/CategoryTheory/DoubleCategory/Adjunction/Concatenation.lean",
+   "fix": "Extract one generic lemma: given an evaluation functor that commutes with a strict double functor, plus endpoint and cell `HEq` hypotheses, an `eqToHom`-conjugated formula for the left-adjoint side transfers to the right-adjoint side. Derive both theorems from it.",
+   "issue": "`rightAdjointDoubleCategory.horizontalEvaluation_repCompIso_hom` and `rightAdjointDoubleCategory.verticalEvaluation_repCompIso_hom` repeat the same roughly 40-line skeleton: `congr_hom` on the mates-evaluation square, `heq1` via two `conj_eqToHom_iff_heq'`, endpoint equalities `hl`/`hr`, `hcell` via `Cell.cast_heq`, `heq2` via `map_heq`/`HorizontalGlobular.hom_heq`, then `conj_eqToHom_iff_heq'.mpr`. Only the direction-specific inputs differ.",
+   "line": 0
+  },
+  {
+   "evidence": "`erw [Functor.map_comp, Functor.map_comp, horizontalRepresentation_repIso_inv, ..., horizontalEvaluation_map_eq_horizontalCellEquiv, horizontalCellEquiv_hComp, \u2190 horizontalEvaluation_map_eq_horizontalCellEquiv, \u2190 horizontalEvaluation_map_eq_horizontalCellEquiv, ...]`; `erw [eqToHom_unop, eqToHom_unop, eqToHom_unop, eqToHom_whiskerRight, whiskerLeft_eqToHom, \u2190 Category.assoc, eqToHom_trans, ...]`.",
+   "file": "TauCeti/CategoryTheory/DoubleCategory/Adjunction/Concatenation.lean",
+   "fix": "Turn the cell-level computation into a lemma, for example `horizontalEvaluation_map_hCompIso_hom` (evaluation of `hCompIso` as whiskering). Then close each goal with one `simp only [...]` over the `eqToHom`/`whisker` lemmas instead of forward-and-backward `erw`. In `hComp_assoc_associator`, replace `repeat erw` with `simp only [\u2190 D.changeBottom_changeTop]`.",
+   "issue": "Several proofs depend on long `erw` chains whose steps only fire in a particular order. In `leftAdjointDoubleCategory.horizontalEvaluation_repCompIso_hom`, a 15-step `erw` rewrites `horizontalEvaluation_map_eq_horizontalCellEquiv` forward, then backward twice. `leftAdjointDoubleCategory.verticalEvaluation_repCompIso_hom` has a 14-step `erw` that relies on a hand-placed `\u2190 Category.assoc`. `Strict.lean` `hComp_assoc_associator` uses `repeat erw [\u2190 D.changeBottom_changeTop]` followed by `congr 4`. These break on any lemma rename or change in term shape.",
+   "line": 0
+  }
+ ],
+ "head_sha": "a02d8086babbd97db8a200c0c440c4232070b121",
+ "merge_base_sha": "d5573ad059a8028aea4cb19c15fa53e5197803b2",
+ "mode": "commit",
+ "model": "claude-opus-5-5",
+ "pr": 56427,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "reactivation",
+ "prompt_sha256": "e3e7fd43652bb49bbd9f2650c1470cc2bed75401d99ed69df990ccb837ddef1a",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 4,
+ "rubric": "proof-quality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "74bd068ed832a87763296d5b22cb2ea0d582726a",
+ "rubrics_version": "4d5c4a39fd8fe989",
+ "run_id": "r-20261209T092142Z-56427-proof-quality-58fd08",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-09T09:21:42Z",
+ "submitted_by": "kim-em",
+ "summary": "One proof closes on an uncommented definitional-equality `rfl`, and the right-adjoint horizontal and vertical evaluation proofs repeat the same 40-line argument without factoring it out. Several evaluation and associativity proofs depend on long, position-sensitive `erw` chains.",
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 0,
+  "successful_calls": 0,
+  "total_calls": 0,
+  "trace_truncated": false
+ },
+ "transcript_blob": "4401bb2316308184bf8d72a5799c1e7291e5d12e095722927ae2ced1fec06e31",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 1333
+  },
+  "cache_creation_input_tokens": 1333,
+  "cache_read_input_tokens": 147661,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 6,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 1333
+    },
+    "cache_creation_input_tokens": 1333,
+    "cache_read_input_tokens": 73657,
+    "input_tokens": 4,
+    "output_tokens": 3299,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 3303,
+  "output_tokens_details": {
+   "thinking_tokens": 1406
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
