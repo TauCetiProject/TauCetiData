@@ -1,0 +1,165 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.1301556,
+   "model": "claude-opus-5-5",
+   "returncode": 0,
+   "secs": 29.5,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 2777
+    },
+    "cache_creation_input_tokens": 2777,
+    "cache_read_input_tokens": 241493,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 8,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 1682
+      },
+      "cache_creation_input_tokens": 1682,
+      "cache_read_input_tokens": 81112,
+      "input_tokens": 2,
+      "output_tokens": 2673,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 3397,
+    "output_tokens_details": {
+     "thinking_tokens": 506
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "d5573ad059a8028aea4cb19c15fa53e5197803b2",
+ "cli_dirty": false,
+ "cli_sha": "4a15fa65c66f114125f964c0f1c0d0ffdd3aec5a",
+ "cost_usd": 0.130156,
+ "dedupe_key": "TauCetiProject/TauCeti|56361|e6b9cc0ce096726b017224150d7bb7dfc643bc6b|proof-quality|claude-opus-5-5|4d5c4a39fd8fe989|production|1",
+ "diff_blob": "f627e34dc1f416df385c8b7b97990a259adc30d1ad5941ce957d91c232f37900",
+ "diff_sha256": "f627e34dc1f416df385c8b7b97990a259adc30d1ad5941ce957d91c232f37900",
+ "duration_s": 29.5,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "grep `theorem hcomp_cellId_vcomp` matches Basic.lean:58, ToCompanion.lean:39 and ToConjoint.lean:39. `vcomp_hcomp_cellId_swap` matches ToCompanion.lean:83 and ToConjoint.lean:73. The `bicat_*_triangle_cancel` bodies in ToCompanion.lean and ToConjoint.lean are identical.",
+   "file": "TauCeti/CategoryTheory/DoubleCategory/Equipment/Companion/Adjunction/ToCompanion.lean",
+   "fix": "Make the interchange helpers public in one place, for example next to `globular_vcomp_vcomp` in `DoubleCategory/Pseudo/Iso.lean`. Put the zigzag-cancel lemmas once in Basic.lean (or a Bicategory adjunction file) and delete all the other copies.",
+   "issue": "`hcomp_cellId_vcomp`, `hcomp_vcomp_cellId`, `hcomp_eq_vcomp_left`, `hcomp_eq_vcomp_right`, `vcomp_hcomp_cellId_swap`, `bicat_left_triangle_cancel` and `bicat_right_triangle_cancel` are private copies of lemmas also defined in Basic.lean (lines 58, 69) and/or ToConjoint.lean (lines 39-90). These are general interchange and adjunction facts, and the copies hide them from reuse.",
+   "line": 39
+  },
+  {
+   "evidence": "Basic.lean `adjunction_left_triangle_mid`: `\u2190 PseudoDoubleCategory.vcomp_assoc _ _ (...) (Category.id_comp _) \u00d78`. The same shape recurs in h1, h3 and the final `rw` of `adjunction_left_triangle` and `adjunction_right_triangle`.",
+   "file": "TauCeti/CategoryTheory/DoubleCategory/Equipment/Companion/Adjunction/Basic.lean",
+   "fix": "Add one specialised reassociation lemma for globular cells, or rewrite the cells as `Globular.comp` in `LooseBicat` and normalise with `simp only [\u2190 Globular.comp_def, Globular.comp_assoc]`, as `adjunction_comp_unit` already does. This removes the hand-supplied identity proofs.",
+   "issue": "`adjunction_left_triangle_mid`, `adjunction_left_triangle`, `adjunction_right_triangle_mid` and `adjunction_right_triangle` are long `rw` chains that call `PseudoDoubleCategory.vcomp_assoc _ _ _` with eight to ten explicit `(Category.id_comp _)` arguments each. The `ha*` reassociation `have`s in ToCompanion.lean/ToConjoint.lean (`_mid`, `_mid_aux`, `_top_bot_assoc`, `toCompanion_adjunction`, `toConjoint_adjunction`) follow the same pattern. Any change to the order of `vcomp_assoc` arguments breaks all of them.",
+   "line": 0
+  },
+  {
+   "evidence": "In `def adjunction`: `change Bicategory.leftZigzag u e = (\u03bb_ f').hom \u226b (\u03c1_ f').inv` and `change Bicategory.rightZigzag u e = (\u03c1_ g').hom \u226b (\u03bb_ g').inv`.",
+   "file": "TauCeti/CategoryTheory/DoubleCategory/Equipment/Companion/Adjunction/Basic.lean",
+   "fix": "Rewrite with the relevant `Bicategory.Adjunction` and zigzag unfolding lemma, or add a comment explaining why `change` is required.",
+   "issue": "The `left_triangle` and `right_triangle` fields of `adjunction` use `change Bicategory.leftZigzag u e = (\u03bb_ f').hom \u226b (\u03c1_ f').inv` (and the right-hand analogue) without a comment. The step depends on the `Adjunction` field being definitionally this zigzag equation through the `LooseBicat` wrapper.",
+   "line": 0
+  },
+  {
+   "evidence": "`adjunction_id`: `\u00b7 simp [Bicategory.Adjunction.id]\n    rfl` (twice). `toCompanion_adjunction`/`toConjoint_adjunction`: final lines `simp\n  rfl`.",
+   "file": "TauCeti/CategoryTheory/DoubleCategory/Equipment/Companion/Adjunction/Basic.lean",
+   "fix": "Replace each `simp; rfl` with `simp only [...]` plus the named unitor, `unitCell` or `LooseBicat` lemma that closes the goal, or comment on which defeq `rfl` uses.",
+   "issue": "`adjunction_id` closes each goal with a non-terminal `simp [Bicategory.Adjunction.id]` followed by `rfl`. The `toCompanion_adjunction` proof (ToCompanion.lean) and the `toConjoint_adjunction` proof (ToConjoint.lean) also end with `simp` then `rfl`. These steps depend on an undocumented definitional equality that `simp` leaves behind.",
+   "line": 0
+  },
+  {
+   "evidence": "In `toCompanion_unit_vcomp_counit_mid_aux`: `\u00b7 exact (PseudoDoubleCategory.vcomp_assoc _ _ _ _ _ _ _ _ _ _ _).symm\n  all_goals simp`. In `toCompanion_unit_vcomp_counit`: `conv_rhs => rw [\u2190 G.unit_vcomp_counit, \u2190 hrw, ... ]` (14 rewrites).",
+   "file": "TauCeti/CategoryTheory/DoubleCategory/Equipment/Companion/Adjunction/ToCompanion.lean",
+   "fix": "Supply the side conditions explicitly, or factor the reassociation into a lemma so the `rw` produces no extra goals. Add short comments describing the global strategy of the `conv_rhs` chain, or split it into named steps.",
+   "issue": "`toCompanion_unit_vcomp_counit_mid_aux` (ToCompanion.lean) and `toConjoint_unit_vcomp_counit_mid_aux` (ToConjoint.lean) end with `rw [...]` followed by `\u00b7 exact ... vcomp_assoc ...` and `all_goals simp`, which discharge unexplained side goals produced by the `rw`. `toCompanion_unit_vcomp_counit` and its ToConjoint analogue each also contain a fourteen-step `conv_rhs => rw [...]` chain with no comments on its structure.",
+   "line": 0
+  }
+ ],
+ "head_sha": "e6b9cc0ce096726b017224150d7bb7dfc643bc6b",
+ "merge_base_sha": "d5573ad059a8028aea4cb19c15fa53e5197803b2",
+ "mode": "commit",
+ "model": "claude-opus-5-5",
+ "pr": 56361,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "7a07e7e22ea2b10a3a0857dc80464860db0bb87a6f4f56234b4cc5b632c801d9",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "proof-quality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "4a15fa65c66f114125f964c0f1c0d0ffdd3aec5a",
+ "rubrics_version": "4d5c4a39fd8fe989",
+ "run_id": "r-20261209T035845Z-56361-proof-quality-f7ff7c",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-09T03:58:45Z",
+ "submitted_by": "kim-em",
+ "summary": "The same private helper lemmas are copied verbatim into all three files, and several proofs depend on long `vcomp_assoc` and `interchange` `rw` chains with many explicit `Category.id_comp _` arguments. Some proofs also rely on definitional equality through an uncommented `change` or a non-terminal `simp` followed by `rfl`.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory",
+   "tool": "Grep"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 1,
+  "successful_calls": 1,
+  "total_calls": 1,
+  "trace_truncated": false
+ },
+ "transcript_blob": "d7941f9d90a873b797661e3a3035d9fcaaf66ca930689c49630904ae5e45dd98",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 2777
+  },
+  "cache_creation_input_tokens": 2777,
+  "cache_read_input_tokens": 241493,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 8,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 1682
+    },
+    "cache_creation_input_tokens": 1682,
+    "cache_read_input_tokens": 81112,
+    "input_tokens": 2,
+    "output_tokens": 2673,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 3397,
+  "output_tokens_details": {
+   "thinking_tokens": 506
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
