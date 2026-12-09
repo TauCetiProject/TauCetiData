@@ -1,0 +1,170 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.1718674,
+   "model": "claude-opus-5-5",
+   "returncode": 0,
+   "secs": 39.9,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 3727
+    },
+    "cache_creation_input_tokens": 3727,
+    "cache_read_input_tokens": 285462,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 10,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 946
+      },
+      "cache_creation_input_tokens": 946,
+      "cache_read_input_tokens": 73088,
+      "input_tokens": 2,
+      "output_tokens": 3193,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 4805,
+    "output_tokens_details": {
+     "thinking_tokens": 1518
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "d5573ad059a8028aea4cb19c15fa53e5197803b2",
+ "cli_dirty": false,
+ "cli_sha": "74bd068ed832a87763296d5b22cb2ea0d582726a",
+ "cost_usd": 0.171867,
+ "dedupe_key": "TauCetiProject/TauCeti|56427|fd87b79a91129b0f6e872afdc6da4fcd3a998793|proof-quality|claude-opus-5-5|4d5c4a39fd8fe989|production|1",
+ "diff_blob": "3c42732a50ea676fe3596e417bb7383e57e50d979720a73f15f5660bf3d0635e",
+ "diff_sha256": "3c42732a50ea676fe3596e417bb7383e57e50d979720a73f15f5660bf3d0635e",
+ "duration_s": 39.9,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "Mathlib/CategoryTheory/Bicategory/Basic.lean:179-185 `@[reassoc (attr := simp)] theorem whiskerLeft_hom_inv` and `theorem hom_inv_whiskerRight`.",
+   "file": "TauCeti/CategoryTheory/DoubleCategory/Representation/Concatenation.lean",
+   "fix": "Delete both and rewrite with `hom_inv_whiskerRight_assoc` / `whiskerLeft_hom_inv_assoc`, or let `simp` apply them.",
+   "issue": "Private `whiskerRight_hom_inv_assoc` restates Mathlib's `Bicategory.hom_inv_whiskerRight_assoc`, and the local `have hcancel` in `singletonFunctor_map_repCompIso_whiskerLeft` restates `Bicategory.whiskerLeft_hom_inv_assoc`.",
+   "line": 0
+  },
+  {
+   "evidence": "Both proofs run `rw [HorizontalRepresentation.repCompIso_hom_hom]; erw [Functor.map_comp, Functor.map_comp, horizontalRepresentation_repIso_inv, StrictDoubleCategory.hCompIso_def, ...]; erw [eqToHom_whiskerRight, whiskerLeft_eqToHom, eqToHom_trans]; rfl`.",
+   "file": "TauCeti/CategoryTheory/DoubleCategory/Adjunction/Concatenation.lean",
+   "fix": "Factor the shared evaluation step into one lemma stated over the evaluation/representation data (or derive the right-adjoint version from the left via mates, as the vertical one already does), and add a generic inverse-from-iso helper.",
+   "issue": "The left- and right-adjoint `horizontalEvaluation_repCompIso_hom` proofs are near-identical: the same `hfg`, the same `erw` chain and a trailing `rfl`. The four `*_repCompIso_inv` proofs repeat the same congrArg/simp/exact pattern.",
+   "line": 0
+  },
+  {
+   "evidence": "e.g. `map_reduceCellEquiv`: `erw [D\u2082.changeBottom_trans, ..., D\u2082.changeBottom_cast, Cell.cast_cast]; rfl`; `map_vertical_repIso`: `erw [F.vertical.map_repIso l]; rfl`.",
+   "file": "",
+   "fix": "Replace the `erw`+`rfl` tails with explicit unfolding lemmas (e.g. `GeneratorBicategory` comp/whisker in terms of `R.mul`, `singletonFunctor_map` in terms of `toPath`) and `simp`, or document each defeq the closing `rfl` uses.",
+   "issue": "Many proofs are long `erw` chains closed by a bare `rfl` with no comment on the definitional equality used. Instances: `horizontalEvaluation_repCompIso_hom` (both), the left-adjoint `verticalEvaluation_repCompIso_hom`, `map_mulIso`, `map_hCompFunctor_repIso`, `map_repIso_hComp_aux`, `map_repCompIso`, `map_vertical_repIso`, `map_reduceCellEquiv`, `repCompIso_nil_left`, `repCompIso_nil_singleton`, `repCompIso_nil_right`, `singletonFunctor_map_repCompIso_whiskerLeft`, `hCompIso_mulIso_assoc`.",
+   "line": 0
+  },
+  {
+   "evidence": "Both bodies: `have h := congrArg (fun e \u21a6 e.?.hom.cell) (hF.map_repCompIso p q); simp only [...] at h; erw [horizontalGenerator_eqToHom_hom, horizontalGenerator_eqToHom_hom, HorizontalGlobular.eqToHom_comp_eqToHom_cell] at h; exact eq_of_heq (...)`.",
+   "file": "TauCeti/CategoryTheory/DoubleCategory/Implicit/RepresentedFunctor/Concatenation.lean",
+   "fix": "Prove one cell-transport lemma for an arbitrary iso equation (or a `Cell.cast` HEq helper) and derive both from it.",
+   "issue": "`map_repCompIso_hom_cell` and `map_repCompIso_inv_cell` duplicate the same congrArg/simp/erw/HEq-cast proof, differing only in `.hom` vs `.inv`.",
+   "line": 0
+  },
+  {
+   "evidence": "`change (R.repCompIso \u27e8p.edge.comp q.edge\u27e9 r).hom.hom \u226b ((R.mulIso ...).inv \u226b ... ) = _` following `erw [InducedCategory.comp_hom, ..., BicategoryInductionData.associator_hom_hom]`.",
+   "file": "TauCeti/CategoryTheory/DoubleCategory/Representation/Concatenation.lean",
+   "fix": "State and use a lemma that unfolds `GeneratorBicategory` whiskerRight/associator `.hom.hom` into `mulIso`-conjugated `HorizontalBicategory` data, then rewrite with it instead of `change`.",
+   "issue": "`singletonFunctor_map_repCompIso_whiskerRight` relies on a ~25-line `change` that re-spells the goal after unfolding `GeneratorBicategory` composition. This is brittle defeq reliance even though it has a comment.",
+   "line": 0
+  }
+ ],
+ "head_sha": "fd87b79a91129b0f6e872afdc6da4fcd3a998793",
+ "merge_base_sha": "d5573ad059a8028aea4cb19c15fa53e5197803b2",
+ "mode": "commit",
+ "model": "claude-opus-5-5",
+ "pr": 56427,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "68540770c2e2a03d40e36a64e118a1eb5c8856dbc5d61545da4525dada826594",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "proof-quality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "74bd068ed832a87763296d5b22cb2ea0d582726a",
+ "rubrics_version": "4d5c4a39fd8fe989",
+ "run_id": "r-20261209T062630Z-56427-proof-quality-fe62ed",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-09T06:26:30Z",
+ "submitted_by": "kim-em",
+ "summary": "Two private helpers duplicate Mathlib's reassoc whiskering lemmas, and many proofs rely on long `erw` chains closed by an undocumented `rfl`, with one proof duplicated nearly verbatim.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory/Bicategory/Basic.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory/Bicategory/Basic.lean",
+   "tool": "Grep"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 2,
+  "successful_calls": 2,
+  "total_calls": 2,
+  "trace_truncated": false
+ },
+ "transcript_blob": "5ad3d286a95930638d6438b02b499264ccfc7239db730aadc5e7b1ca34f6b820",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 3727
+  },
+  "cache_creation_input_tokens": 3727,
+  "cache_read_input_tokens": 285462,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 10,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 946
+    },
+    "cache_creation_input_tokens": 946,
+    "cache_read_input_tokens": 73088,
+    "input_tokens": 2,
+    "output_tokens": 3193,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 4805,
+  "output_tokens_details": {
+   "thinking_tokens": 1518
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
