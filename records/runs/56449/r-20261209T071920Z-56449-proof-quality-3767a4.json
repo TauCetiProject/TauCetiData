@@ -1,0 +1,177 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.45284099999999994,
+   "model": "claude-opus-5-5",
+   "returncode": 0,
+   "secs": 34.1,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 68103
+    },
+    "cache_creation_input_tokens": 68103,
+    "cache_read_input_tokens": 145770,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 8,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 1887
+      },
+      "cache_creation_input_tokens": 1887,
+      "cache_read_input_tokens": 70912,
+      "input_tokens": 2,
+      "output_tokens": 3247,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 4157,
+    "output_tokens_details": {
+     "thinking_tokens": 709
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "d5573ad059a8028aea4cb19c15fa53e5197803b2",
+ "cli_dirty": false,
+ "cli_sha": "74bd068ed832a87763296d5b22cb2ea0d582726a",
+ "cost_usd": 0.452841,
+ "dedupe_key": "TauCetiProject/TauCeti|56449|f6ea480ebe309218a27dd3a12a765009659f2867|proof-quality|claude-opus-5-5|4d5c4a39fd8fe989|production|2",
+ "diff_blob": "d1fa424fc211bb9a78b45d96c76e2c6660b39fed20fa6fcdc49c60cf66e26c46",
+ "diff_sha256": "d1fa424fc211bb9a78b45d96c76e2c6660b39fed20fa6fcdc49c60cf66e26c46",
+ "duration_s": 34.1,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "grep: `private theorem hcomp_vcomp_idRight` at Basic.lean:168 and Comp.lean:113; `private theorem associator_vcomp_leftUnitor` at Basic.lean:146 and Comp.lean:94.",
+   "file": "TauCeti/CategoryTheory/DoubleCategory/Equipment/Companion/Sliding/Comp.lean",
+   "fix": "State each lemma once as a public lemma in `Pseudo/Iso.lean`, next to `leftUnitorInv_vcomp_associatorInv` and `triangle_assoc_comp_left_inv` (or in a shared interchange file), and delete both private copies.",
+   "issue": "These private lemmas are verbatim copies of the private lemmas at Basic.lean:146/168/179/190/201: `associator_vcomp_leftUnitor`, `hcomp_vcomp_idRight`, `hcomp_vcomp_idLeft`, `hcomp_idRight_vcomp` and `hcomp_idLeft_vcomp`. Each copy is used in both files, so the reusable interchange and coherence facts are hidden.",
+   "line": 94
+  },
+  {
+   "evidence": "7 `by bicategory` hits in Sliding/Basic.lean and 3 in Sliding/Comp.lean, each followed by a near-identical `simp only [...] at hbicat; exact hbicat`.",
+   "file": "TauCeti/CategoryTheory/DoubleCategory/Equipment/Companion/Sliding/Basic.lean",
+   "fix": "Turn the coherence identities that are actually used (`rightUnitorInv_comp_eq`, `rightUnitor_comp_eq`, `associatorInv_vcomp_rightUnitor`, etc.) into public lemmas in `Pseudo/Iso.lean`. Also add a `simp` set or wrapper lemma for moving goals between `LooseBicat` and `vcomp/hcomp`, so the translation step exists in one place.",
+   "issue": "The same procedure is repeated 10 times across Basic.lean and Comp.lean: build `LooseBicat` objects with `let`, prove the identity with `bicategory`, then translate it back with a 10-lemma `simp only [LooseBicat.*_def, Globular.*_def] at hbicat`. Examples are `companion_slideLeft_right_inv_aux`, `rightUnitorInv_comp_eq`, `rightUnitor_comp_eq` and `rightUnitorInv_whiskerRight_vcomp_associator`. The translation is copy-pasted each time and depends on the names of the definitional `LooseBicat` simp lemmas.",
+   "line": 63
+  },
+  {
+   "evidence": "`change (G.comp G').slideRightEquiv (n := (F.loose \u2299 F'.loose) \u2299 p) _ = _` and `change vcomp ((G.comp G').slideRightEquiv _) (hcomp _ (cellId (G'.loose \u2299 G.loose))) _ _ = _`; `Conjoint.slideEquiv_comp_vcomp` ends `simp only [slideEquiv_apply]\\n  rfl`.",
+   "file": "TauCeti/CategoryTheory/DoubleCategory/Equipment/Companion/Sliding/Comp.lean",
+   "fix": "Rewrite with `comp_loose` / `Conjoint.comp_loose` before applying `slideRightEquiv_vcomp_*`, or pass the implicit argument directly (e.g. `slideRightEquiv_vcomp_right (n := _)`). If a `change` cannot be avoided, add a comment saying why.",
+   "issue": "Six `change` steps have no comment explaining why they are needed. They depend on `comp_loose` unfolding definitionally to fix the implicit `n`/`m`: in `Companion.slideEquiv_comp_vcomp`, twice in `slideConjointEquiv_comp_vcomp`, twice in `Conjoint.slideCompanionEquiv_comp_vcomp`, and in `Conjoint.slideEquiv_comp_vcomp`. `Conjoint.slideEquiv_comp_vcomp` also ends in a bare `rfl`.",
+   "line": 457
+  },
+  {
+   "evidence": "Mate.lean: `change vcomp (rightUnitorInv n') (vcomp (Bicategory.mateEquiv adj_n adj_m (g := (looseId a : ...)) ...` and `let x := ...; change x = _; ... change x = vcomp (rightUnitor n') ...`.",
+   "file": "TauCeti/CategoryTheory/DoubleCategory/Equipment/Companion/Sliding/Mate.lean",
+   "fix": "Rewrite with `hslide` (or `slideEquiv_id_apply`) inside `framedMateEquiv_apply` directly, for example `rw [framedMateEquiv_apply, hslide]` after `simp only [Conjoint.id_loose]`, or state a `framedMateEquiv_id_apply` rewrite lemma. Prove `framedMateEquiv_id` by `rw [conjugateEquiv_eq_framedMateEquiv_id]` followed by the unitor cancellations, with no `let`/`change`.",
+   "issue": "`conjugateEquiv_eq_framedMateEquiv_id` uses a 16-line `change` that restates the whole goal, and `framedMateEquiv_id` uses `let x` plus two `change`s. Neither has a comment. Both rely on `Conjoint.id` and `slideEquiv` unfolding definitionally inside the implicit arguments of `mateEquiv`.",
+   "line": 181
+  },
+  {
+   "evidence": "Comp.lean `slideLeftEquiv_comp_vcomp`: `PseudoDoubleCategory.vcomp_assoc (hcomp F.unit \u03b1) (...) (associatorInv F.loose F'.loose p) (Category.id_comp _) hg (Category.comp_id _) (Category.comp_id _) (Category.comp_id _) (Category.comp_id _) (Category.id_comp _) hg`.",
+   "file": "TauCeti/CategoryTheory/DoubleCategory/Equipment/Companion/Sliding/Comp.lean",
+   "fix": "Use the globular reassociation lemmas already in use (`globular_vcomp_vcomp`, `vcomp_globular_vcomp`, `Globular.vcomp_assoc`), or add a `vcomp_assoc'` variant whose equation proofs are filled by `cat_disch` autoparams, so that each call names only the three cells.",
+   "issue": "Long `rw` chains call `PseudoDoubleCategory.vcomp_assoc` with all ten proof arguments spelled out (e.g. `(Category.comp_id _) (Category.comp_id _) (Category.id_comp _) ... hg`), up to 4 times per proof. The same happens in `slideLeftEquiv_comp_vcomp`, `slideRightEquiv_comp_vcomp`, both `hcomp_eq_slideRightEquiv_vcomp_slideLeftEquiv`, and in Basic.lean (`Companion.slideLeftEquiv` right_inv, `slideLeftEquiv_vcomp_left`, `Conjoint.slideRightEquiv_vcomp_left`, `Conjoint.slideRightEquiv_slideLeftEquiv`). These steps hide the actual reasoning and break whenever an equation-proof argument changes.",
+   "line": 171
+  },
+  {
+   "evidence": "`subst h; simp only [slideLeftEquiv_apply, cast_unit, Cell.cast_rfl]; rfl` (and three analogues).",
+   "file": "TauCeti/CategoryTheory/DoubleCategory/Equipment/Companion/Sliding/Basic.lean",
+   "fix": "Close with `simp [slideLeftEquiv_apply, cast_unit]` (and the matching lemmas), or name the remaining definitional fact as a lemma, or add a comment saying what the final `rfl` relies on.",
+   "issue": "All four `*_cast` lemmas close with `subst h; simp only [...]; rfl`, relying on definitional equality that `simp` leaves undocumented: `Companion.slideLeftEquiv_cast`, `Companion.slideRightEquiv_cast`, `Conjoint.slideLeftEquiv_cast`, `Conjoint.slideRightEquiv_cast`.",
+   "line": 322
+  }
+ ],
+ "head_sha": "f6ea480ebe309218a27dd3a12a765009659f2867",
+ "merge_base_sha": "d5573ad059a8028aea4cb19c15fa53e5197803b2",
+ "mode": "commit",
+ "model": "claude-opus-5-5",
+ "pr": 56449,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "309b1a941afddde2f61efef6593e3326b42176016e4feffd58e44b1a0b4b4ae7",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 2,
+ "rubric": "proof-quality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "74bd068ed832a87763296d5b22cb2ea0d582726a",
+ "rubrics_version": "4d5c4a39fd8fe989",
+ "run_id": "r-20261209T071920Z-56449-proof-quality-3767a4",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-09T07:19:20Z",
+ "submitted_by": "kim-em",
+ "summary": "Several private coherence and interchange helpers are copied verbatim between Basic.lean and Comp.lean instead of being stated once as public lemmas, and several proofs rely on uncommented `change` steps, a trailing `rfl` after `simp`, and long `rw` chains that pass explicit proof arguments to `vcomp_assoc`.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/DoubleCategory",
+   "tool": "Grep"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 2,
+  "successful_calls": 2,
+  "total_calls": 2,
+  "trace_truncated": false
+ },
+ "transcript_blob": "adbcd956c6b1f2ca44dcfe2034317cc9f2dd3a431b5c041750fe922461684561",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 68103
+  },
+  "cache_creation_input_tokens": 68103,
+  "cache_read_input_tokens": 145770,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 8,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 1887
+    },
+    "cache_creation_input_tokens": 1887,
+    "cache_read_input_tokens": 70912,
+    "input_tokens": 2,
+    "output_tokens": 3247,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 4157,
+  "output_tokens_details": {
+   "thinking_tokens": 709
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
