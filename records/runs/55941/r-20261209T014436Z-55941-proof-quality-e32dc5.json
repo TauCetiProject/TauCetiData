@@ -1,0 +1,177 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.1522478,
+   "model": "claude-opus-5-5",
+   "returncode": 0,
+   "secs": 39.4,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 3498
+    },
+    "cache_creation_input_tokens": 3498,
+    "cache_read_input_tokens": 195729,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 8,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 2398
+      },
+      "cache_creation_input_tokens": 2398,
+      "cache_read_input_tokens": 65860,
+      "input_tokens": 2,
+      "output_tokens": 2987,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 4779,
+    "output_tokens_details": {
+     "thinking_tokens": 1730
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "f98bd9c3c208db35fc8f57a4d28b8c152fb83008",
+ "cli_dirty": false,
+ "cli_sha": "4a15fa65c66f114125f964c0f1c0d0ffdd3aec5a",
+ "cost_usd": 0.152248,
+ "dedupe_key": "TauCetiProject/TauCeti|55941|aaec274e0c3ca1b38b11443689c72f4619f5cf46|proof-quality|claude-opus-5-5|4d5c4a39fd8fe989|production|1",
+ "diff_blob": "7c3bf46707761f06d4052419938be43e7ccbe23bfc76b4774dbce622a4449faf",
+ "diff_sha256": "7c3bf46707761f06d4052419938be43e7ccbe23bfc76b4774dbce622a4449faf",
+ "duration_s": 39.4,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "The lemma at code/TauCeti/Algebra/Cluster/ExchangeMatrix/Mutation/Basic.lean:117 has hypothesis `(hi : i \u2260 row k)` and states `B (row k) j`; the diagram wrapper closes with `rw [mutation_entry, matrixMutation_apply_of_ne hi hj]; rfl`.",
+   "file": "TauCeti/Algebra/Cluster/ExchangeMatrix/Diagram/Basic.lean",
+   "fix": "Replace the `rfl` with `simp only [Function.Embedding.refl_apply]` (or rewrite with it). Where `hi : i \u2260 k` is passed for `i \u2260 row k`, rewrite the hypothesis explicitly first.",
+   "issue": "`mutation_entry_of_ne` ends with `rfl`, which depends on `Function.Embedding.refl K k` reducing to `k` (the reused lemma `matrixMutation_apply_of_ne` states `B (row k) j` and takes `hi : i \u2260 row k`). `mutation_entry_self_left`/`_right` (through `matrixMutation_apply_row`/`_col` with `row := refl`) and `diagram_matrixMutation` (`hi`/`hj` passed to `matrixMutation_apply_of_ne`) depend on the same reduction.",
+   "line": 0
+  },
+  {
+   "evidence": "`neg_entry`: `rw [Neg.neg, instNeg]` followed by `rfl`.",
+   "file": "TauCeti/Algebra/Cluster/ExchangeMatrix/Diagram/Basic.lean",
+   "fix": "Prove these as plain `rfl` term proofs, or generate them with `@[simps]` on `instNeg`, `subdiagram` and `diagram`, so the proofs do not depend on how the instance and definitions unfold.",
+   "issue": "`neg_entry` is proved by `rw [Neg.neg, instNeg]; rfl`, which unfolds the instance and then depends on the structure reducing. `subdiagram_entry` (`rw [subdiagram]; rfl`), `diagram_entry_apply` (`rw [diagram]; rfl`) and `mutationWord_nil`/`mutationWord_cons` (`rw [mutationWord]; rfl`) use the same unfold-then-`rfl` pattern.",
+   "line": 0
+  },
+  {
+   "evidence": "mathlib/Mathlib/Data/Fin/Basic.lean:289 `theorem val_one' (n : \u2115) [NeZero n] : ((1 : Fin n) : \u2115) = 1 % n`. The congrArg-Fin.val pattern appears more than 10 times in Orientation.lean.",
+   "file": "TauCeti/Algebra/Cluster/ExchangeMatrix/Diagram/Orientation.lean",
+   "fix": "Use `Fin.val_one'` and `Fin.val_add` through `simp [Fin.ext_iff, Fin.val_add]; omega`, or `grind`, instead of hand-written `Nat.mod_eq_of_lt` chains. Factor the repeated `(x : Fin m) + 1 = 0 \u2194 x.val + 1 = m` and `c.succ \u2260 1 / \u2260 last` reasoning into a single helper.",
+   "issue": "`fin_val_one`, `fin_val_two` and `fin_val_three` are proved by `(rfl : (1 : Fin m).val = 1 % m)`, which depends on how `Fin` numerals reduce. Mathlib already has `Fin.val_one'`. The lemmas built on them (`add_one_add_one`, `add_one_add_two`, `add_two_add_one`, `fin_succ_add_eq`, `fin_succ_of_add_eq_zero`) and the many `congrArg Fin.val \u2026 rw [Fin.val_add, fin_val_one \u2026, Nat.mod_eq_of_lt \u2026]; omega` blocks in `contract_cycle_entry_succ`, `contract_cycle_entry_ne` and `flip_sink_on_cycle_contra` are long rewrite chains that break when Mathlib renames these lemmas.",
+   "line": 0
+  },
+  {
+   "evidence": "The proof consists of `by_cases hthr`, `by_cases hthrb` and a final `flip_sink_on_cycle_contra` call, with no explanatory comment.",
+   "file": "TauCeti/Algebra/Cluster/ExchangeMatrix/Diagram/Orientation.lean",
+   "fix": "Add a short comment in each proof describing the case split and why each case closes.",
+   "issue": "`isChordlessCycle_oriented_fin` (the main induction for FZ II Lemma 7.4) is close to the 50-line limit and has no comment explaining its strategy. The strategy is: if a directed 2-path exists, contract at its middle vertex and use the induction hypothesis; handle the reversed case through `-\u0393`; otherwise mutate at a sink to create a directed 2-path and reach a contradiction (`flip_sink_on_cycle_contra`). The same is true of `contract_cycle_entry_succ` and `contract_cycle_entry_ne`.",
+   "line": 0
+  },
+  {
+   "evidence": "The proofs of `diagram_isSource_iff` and `diagram_isSink_iff` mirror each other line for line.",
+   "file": "TauCeti/Algebra/Cluster/ExchangeMatrix/Diagram/Basic.lean",
+   "fix": "Factor out a private lemma `sqrt_div_pos (h) (i j) : 0 < Real.sqrt ((s i : \u211d) / s j)` and a sign lemma `0 \u2264 h.diagram.entry i j \u2194 0 \u2264 B i j`. Then derive `diagram_isSink_iff` from `diagram_isSource_iff` via `diagram_neg`/`isSource_neg_iff`, or from the sign lemma.",
+   "issue": "The fact `0 < Real.sqrt (s i / s j)` (from `hsi`/`hsj` via `Int.cast_pos.mpr (h.pos _)` and `positivity`) is re-derived in `diagram_entry_eq_sqrt_div_mul`, `diagram_edge_iff`, `diagram_graph`, `diagram_isSource_iff`, `diagram_isSink_iff` and `diagram_matrixMutation`. `diagram_isSource_iff` and `diagram_isSink_iff` also repeat the same sign argument.",
+   "line": 0
+  },
+  {
+   "evidence": "Both proofs contain `Finset.one_lt_card.mpr \u27e8_, _, _, _, _\u27e9`, `rw [\u2190 \u0393.graph.card_neighborFinset_eq_degree] at hdeg` and `omega`.",
+   "file": "TauCeti/Algebra/Cluster/ExchangeMatrix/Diagram/Orientation.lean",
+   "fix": "Put the counting argument in Basic.lean as one lemma (for example: degree \u2264 1 and `entry v x \u2260 0` and `entry v y \u2260 0` imply `x = y`) and derive both results from it.",
+   "issue": "`entry_eq_zero_of_degree_le_one_of_ne` repeats the neighbor-cardinality argument from `isSource_or_isSink_of_degree_le_one` in Basic.lean: two distinct members of `neighborFinset` force `card \u2265 2`, contradicting `degree \u2264 1`.",
+   "line": 0
+  }
+ ],
+ "head_sha": "aaec274e0c3ca1b38b11443689c72f4619f5cf46",
+ "merge_base_sha": "f98bd9c3c208db35fc8f57a4d28b8c152fb83008",
+ "mode": "commit",
+ "model": "claude-opus-5-5",
+ "pr": 55941,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "0541b75a6de33c2ec5e6cf258efd4c150c580846eb3d4c866c692d8c8ad5dbba",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "proof-quality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "4a15fa65c66f114125f964c0f1c0d0ffdd3aec5a",
+ "rubrics_version": "4d5c4a39fd8fe989",
+ "run_id": "r-20261209T014436Z-55941-proof-quality-e32dc5",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-09T01:44:36Z",
+ "submitted_by": "kim-em",
+ "summary": "Several proofs depend on undocumented definitional equality (instance unfolding, `Function.Embedding.refl` application, `Fin` numeral `val`s), the cyclic `Fin` arithmetic is long hand-written `rw`/`Nat.mod_eq_of_lt` chains, and some reasoning is repeated instead of factored out. The main Lemma 7.4 induction has no comment explaining how it works.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Data/Fin",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 2,
+  "successful_calls": 2,
+  "total_calls": 2,
+  "trace_truncated": false
+ },
+ "transcript_blob": "b5b367e4bf032fa7df7fca4131dbc3cf2330943b1607ae2a138c1282cd3ff1bf",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 3498
+  },
+  "cache_creation_input_tokens": 3498,
+  "cache_read_input_tokens": 195729,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 8,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 2398
+    },
+    "cache_creation_input_tokens": 2398,
+    "cache_read_input_tokens": 65860,
+    "input_tokens": 2,
+    "output_tokens": 2987,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 4779,
+  "output_tokens_details": {
+   "thinking_tokens": 1730
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
