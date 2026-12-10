@@ -1,0 +1,175 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.1305968,
+   "model": "claude-opus-5-5",
+   "returncode": 0,
+   "secs": 36.0,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 4309
+    },
+    "cache_creation_input_tokens": 4309,
+    "cache_read_input_tokens": 113859,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 10,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 1175
+      },
+      "cache_creation_input_tokens": 1175,
+      "cache_read_input_tokens": 30453,
+      "input_tokens": 2,
+      "output_tokens": 2583,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 4312,
+    "output_tokens_details": {
+     "thinking_tokens": 1895
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "4b0afec38df9a891055cdc71ed90fb7b11f0df51",
+ "cli_dirty": false,
+ "cli_sha": "a447615b8797ab1571429bd85f089733aaa797bc",
+ "cost_usd": 0.130597,
+ "dedupe_key": "TauCetiProject/TauCeti|57652|9b01fa6a6b7b439f4ae08b09694cbce5edeb6a01|proof-quality|claude-opus-5-5|7e3055c7c3536d99|production|2",
+ "diff_blob": "c4340654f3d3817af3d261df78489f8950e05f449091141403f52354adfa99a3",
+ "diff_sha256": "c4340654f3d3817af3d261df78489f8950e05f449091141403f52354adfa99a3",
+ "duration_s": 36.0,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "In CocharacterClass/Basic.lean:38-40, `noncomputable def ofHom ... := \u27e6\u03bc\u27e7`.",
+   "file": "TauCeti/Algebra/AlgebraicGroup/CommHopfAlgCat/CocharacterClass/Galois.lean",
+   "fix": "Add a public induction principle to Basic.lean, for example `CocharacterClass.ind : (\u2200 \u03bc, p (ofHom \u03bc)) \u2192 \u2200 X, p X` or `ofHom_surjective`, and use it in all four places. Drop the private lemma.",
+   "issue": "The private `ofHom_eq_mk` takes a detour through orbit membership, but `ofHom \u03bc` is defined as `\u27e6\u03bc\u27e7`. The same `Quotient.inductionOn X fun \u03bc \u21a6 ...; rw [\u2190 ofHom_eq_mk \u03bc]` pattern then repeats in `one_smul`, `mul_smul`, `map_baseChangeMap_smul` and `isOpen_stabilizer`.",
+   "line": 38
+  },
+  {
+   "evidence": "The instance's `smul` field is `Quotient.lift (fun \u03bc \u21a6 ofHom (scalarConjCocharacter \u03c3 \u03bc)) _`, and the proof closes the goal by `rfl` without saying so.",
+   "file": "TauCeti/Algebra/AlgebraicGroup/CommHopfAlgCat/CocharacterClass/Galois.lean",
+   "fix": "Prove it with `Quotient.lift_mk` (after the induction principle above), or add a comment explaining why the `rfl` holds.",
+   "issue": "`smul_ofHom` is proved by `rw [ofHom_eq_mk \u03bc]; rfl`. This relies on undocumented definitional unfolding of the `instMulActionScalarAut` smul through `Quotient.lift`.",
+   "line": 111
+  },
+  {
+   "evidence": "The block proves `(baseChangeMap (K := K) f).hom.scalarConj \u03c3 = (baseChangeMap (K := K) f).hom` via `liftEquiv` and `ext`. That statement is independent of cocharacter classes.",
+   "file": "TauCeti/Algebra/AlgebraicGroup/CommHopfAlgCat/CocharacterClass/Galois.lean",
+   "fix": "Factor it out as a public lemma next to `scalarConj`, for example `BialgHom.scalarConj_baseChange` or `scalarConj_baseChangeMap_hom`, and rewrite with it.",
+   "issue": "The inline `have hf` in `map_baseChangeMap_smul` proves a reusable fact: scalar conjugation fixes a base-changed morphism. It is buried in a nine-line block and followed by an odd `rw [hom_baseChangeMap] at hf; rw [hf]`.",
+   "line": 120
+  },
+  {
+   "evidence": "`toAlgAut_apply` (TensorProduct/BaseChange.lean:495) and `tensorProductMap_eq_smul` (line 453) are always used together to reach `\u03c3 \u2022 x`.",
+   "file": "TauCeti/Algebra/Bialgebra/ScalarConjugation.lean",
+   "fix": "Move it to TauCeti/Algebra/TensorProduct/BaseChange.lean as a public lemma `ScalarAut.toAlgAut_apply_eq_smul`, probably tagged `@[simp]`, and use it in place of the repeated `[toAlgAut_apply, tensorProductMap_eq_smul]` pairs.",
+   "issue": "`toAlgAut_eq_smul` is a generic `ScalarAut` fact but is kept private here. Elsewhere the same two-lemma unfolding is repeated as simp arguments: `scalarConjAlgHom_tmul` here, and `scalarConjPoints_apply_one_tmul` in AlgebraicGroup/BaseChange/ScalarConjugation.lean.",
+   "line": 112
+  },
+  {
+   "evidence": "There are three consecutive `rw` blocks with eleven explicitly instantiated rewrites, after an intermediate `simp only`.",
+   "file": "TauCeti/Algebra/AlgebraicGroup/BaseChange/ScalarConjugation.lean",
+   "fix": "Collapse the symmetric rewrite pairs into one `simp only [BialgHom.comp_toAlgHom, innerConjugationIso_hom_toAlgHom, comp_pointConjugationAlgHom, map_mul, map_inv, scalarConjPoints_mapValue_ofId]`, or factor the `pointConjugationAlgHom` step into a lemma.",
+   "issue": "`scalarConj_smul` is a long chain of explicit named-lemma rewrites: `comp_toAlgHom` twice, `innerConjugationIso_hom_toAlgHom` twice, `comp_pointConjugationAlgHom` twice, then `map_mul`, `map_inv` and others. It will break on lemma renames or argument-order changes.",
+   "line": 95
+  }
+ ],
+ "head_sha": "9b01fa6a6b7b439f4ae08b09694cbce5edeb6a01",
+ "merge_base_sha": "4b0afec38df9a891055cdc71ed90fb7b11f0df51",
+ "mode": "commit",
+ "model": "claude-opus-5-5",
+ "pr": 57652,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "102b42bfa19ff9a658fa1f633771c432331dc40bdeaf0f763b073b2a4500a02b",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 2,
+ "rubric": "proof-quality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "a447615b8797ab1571429bd85f089733aaa797bc",
+ "rubrics_version": "7e3055c7c3536d99",
+ "run_id": "r-20261210T195449Z-57652-proof-quality-fa6a4f",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-10T19:54:49Z",
+ "submitted_by": "kim-em",
+ "summary": "The proofs hold up, but reusable facts are kept private or written inline: an indirect `ofHom = \u27e6\u03bc\u27e7` lemma, a repeated quotient-induction pattern, the fact that scalar conjugation fixes base-changed maps, and a generic `toAlgAut` smul lemma. One `rfl` also relies on undocumented definitional equality through the instance.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/AlgebraicGroup/CommHopfAlgCat/CocharacterClass/Basic.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/AlgebraicGroup/CommHopfAlgCat/CocharacterClass/Basic.lean",
+   "tool": "Grep"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 3,
+  "successful_calls": 3,
+  "total_calls": 3,
+  "trace_truncated": false
+ },
+ "transcript_blob": "dcc1e878a140f3dd2f32f574dec96c78e1b8e2f44094e438f947785e7d15142f",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 4309
+  },
+  "cache_creation_input_tokens": 4309,
+  "cache_read_input_tokens": 113859,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 10,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 1175
+    },
+    "cache_creation_input_tokens": 1175,
+    "cache_read_input_tokens": 30453,
+    "input_tokens": 2,
+    "output_tokens": 2583,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 4312,
+  "output_tokens_details": {
+   "thinking_tokens": 1895
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
