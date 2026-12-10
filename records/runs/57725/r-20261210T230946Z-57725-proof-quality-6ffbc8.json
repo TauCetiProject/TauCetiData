@@ -1,0 +1,149 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.24343860000000003,
+   "model": "claude-opus-5-5",
+   "returncode": 0,
+   "secs": 39.0,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 31089
+    },
+    "cache_creation_input_tokens": 31089,
+    "cache_read_input_tokens": 96568,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 10,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 1147
+      },
+      "cache_creation_input_tokens": 1147,
+      "cache_read_input_tokens": 34634,
+      "input_tokens": 2,
+      "output_tokens": 1614,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 3432,
+    "output_tokens_details": {
+     "thinking_tokens": 1773
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "e24311e0a1d79f7b9fc426440f23c0669ffa3e6c",
+ "cli_dirty": false,
+ "cli_sha": "a447615b8797ab1571429bd85f089733aaa797bc",
+ "cost_usd": 0.243439,
+ "dedupe_key": "TauCetiProject/TauCeti|57725|ef1fce56a7490642478aa06af78eca4fd5335dca|proof-quality|claude-opus-5-5|7e3055c7c3536d99|production|1",
+ "diff_blob": "921fdf5df6ff2eb95f44cc2b1d3b7b891096eaf967bd500343e1e25eee51ca2c",
+ "diff_sha256": "921fdf5df6ff2eb95f44cc2b1d3b7b891096eaf967bd500343e1e25eee51ca2c",
+ "duration_s": 39.0,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "Line 305: `(hasFDerivAt_l2AttentionMean_row W X i).choose_spec.1.differentiableAt`. Lines 316\u2013317: `rw [fderiv_pi fun i \u21a6 (\u2026).choose_spec.1\u2026, \u2026, hrow.choose_spec.1.fderiv, hrow.choose_spec.2, \u2026]`. `choose S hS hSH` is also used at line 247 to unpack the score lemma.",
+   "file": "TauCeti/Analysis/SpecialFunctions/Softmax/L2Attention.lean",
+   "fix": "Define the derivative explicitly, as a `private def` CLM or as `ContinuousLinearMap.pi` of the row maps, and prove a public `hasFDerivAt_l2AttentionMean W X : HasFDerivAt (l2AttentionMean W) D X` with a `D_apply` simp lemma. Derive `differentiable_*` and `fderiv_*_apply` from it without `choose`/`choose_spec`.",
+   "issue": "`hasFDerivAt_l2AttentionMean_row` (and `hasFDerivAt_l2AttentionScore`, line 202) hide the derivative behind `\u2203 L`. As a result, `differentiable_l2AttentionMean` and `fderiv_l2AttentionMean_apply` go through `(\u2026).choose_spec.1`/`.choose_spec.2`, and the file never states a `HasFDerivAt` for the mean that later steps (the mean-value step, inequality (33)) could reuse.",
+   "line": 238
+  },
+  {
+   "evidence": "`hasFDerivAt_softmax` (Basic.lean:142) produces `LinearMap.toContinuousLinearMap (toLin' (softmaxJacobian (softmax z)))`; the `simp only` at lines 261\u2013266 unfolds exactly this wrapper by hand.",
+   "file": "TauCeti/Analysis/SpecialFunctions/Softmax/L2Attention.lean",
+   "fix": "Add a lemma in `Softmax/Basic.lean`, `hasFDerivAt_softmax_apply`/`fderiv_softmax_apply : \u2026 v = softmaxJacobian (softmax z) *\u1d65 v`, and use that. Or close the goal with plain `simp [hSH]` plus `sum_softmaxJacobian_mulVec_smul` instead of listing coercion internals.",
+   "issue": "The proof finishes with a 14-lemma `simp only` that unfolds how `hasFDerivAt_softmax` builds its CLM (`LinearMap.coe_toContinuousLinearMap'`, `toLin'_apply'`, `mulVecLin_apply`, `ContinuousLinearMap.coe_pi'`, `smulRight_apply`, \u2026), applied to both `hsum` and the goal. It will break if that CLM's form or these coercion lemmas change.",
+   "line": 261
+  }
+ ],
+ "head_sha": "ef1fce56a7490642478aa06af78eca4fd5335dca",
+ "merge_base_sha": "e24311e0a1d79f7b9fc426440f23c0669ffa3e6c",
+ "mode": "commit",
+ "model": "claude-opus-5-5",
+ "pr": 57725,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "ed1803401c33a302fdb380f3ba635d58005406897fa9e34914d570da407581f0",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "proof-quality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "a447615b8797ab1571429bd85f089733aaa797bc",
+ "rubrics_version": "7e3055c7c3536d99",
+ "run_id": "r-20261210T230946Z-57725-proof-quality-6ffbc8",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-10T23:09:46Z",
+ "submitted_by": "kim-em",
+ "summary": "The derivative lemmas for the score and the weighted-mean row state the derivative only as `\u2203 L, HasFDerivAt \u2026 L X \u2227 \u2200 H, L H = \u2026`, so later proofs recover it with `.choose_spec` and the derivative is never a reusable stated fact. The main chain-rule proof ends in a `simp only` that unfolds the internals of `hasFDerivAt_softmax`'s linear map.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Calculus/FDeriv/Matrix.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/SpecialFunctions/Softmax/Basic.lean",
+   "tool": "Grep"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 2,
+  "successful_calls": 2,
+  "total_calls": 2,
+  "trace_truncated": false
+ },
+ "transcript_blob": "267cc6bc123e6b941762b3be182454e4bf64c5ee79919463d5c3fd60ac80fe66",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 31089
+  },
+  "cache_creation_input_tokens": 31089,
+  "cache_read_input_tokens": 96568,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 10,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 1147
+    },
+    "cache_creation_input_tokens": 1147,
+    "cache_read_input_tokens": 34634,
+    "input_tokens": 2,
+    "output_tokens": 1614,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 3432,
+  "output_tokens_details": {
+   "thinking_tokens": 1773
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
