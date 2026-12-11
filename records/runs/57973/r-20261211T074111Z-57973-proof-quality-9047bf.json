@@ -1,0 +1,151 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.1116866,
+   "model": "claude-opus-5-5",
+   "returncode": 0,
+   "secs": 37.3,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 2642
+    },
+    "cache_creation_input_tokens": 2642,
+    "cache_read_input_tokens": 127923,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 8,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 1539
+      },
+      "cache_creation_input_tokens": 1539,
+      "cache_read_input_tokens": 43260,
+      "input_tokens": 2,
+      "output_tokens": 2315,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 3643,
+    "output_tokens_details": {
+     "thinking_tokens": 1441
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "53445a2072f8b02edac1151bc367cc3c4a725463",
+ "cli_dirty": false,
+ "cli_sha": "a447615b8797ab1571429bd85f089733aaa797bc",
+ "cost_usd": 0.111687,
+ "dedupe_key": "TauCetiProject/TauCeti|57973|8922f2168200907d268c5df3a1bcde1d2d253f8f|proof-quality|claude-opus-5-5|7e3055c7c3536d99|production|1",
+ "diff_blob": "aa6489e4ab3578737c85c25f7c9f5d126cbffaa05386c75b1b8474d0f23402c8",
+ "diff_sha256": "aa6489e4ab3578737c85c25f7c9f5d126cbffaa05386c75b1b8474d0f23402c8",
+ "duration_s": 37.3,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`rw [hcast, \u2190 map_gramPoly (Int.castRingHom T), eval_map]; rfl` appears verbatim in both theorems, each preceded by `have hcast : (fun i \u21a6 (B i U : T)) = Int.castRingHom T \u2218 (fun i \u21a6 B i U) := rfl`.",
+   "file": "TauCeti/RepresentationTheory/ClassicalGroups/DualWeylModule/Branching/IntegralMap.lean",
+   "fix": "Factor out one lemma, e.g. `eval\u2082Hom_intCast_gramPoly (x) (b : _ \u2192 \u2124) : eval\u2082Hom (Int.castRingHom T) x (gramPoly \u2124 N \u03ba\u2080 h b) = eval x (gramPoly T N \u03ba\u2080 h (Int.cast \u2218 b))`, and prove it with `MvPolynomial.eval\u2082_eq_eval_map`/`eval_map` instead of `rfl`. Use it at both sites, and turn `hB'` into a small shared lemma (`Matrix.map_map` + `RingHom.ext_int`).",
+   "issue": "The step `\u03c6 (gramPoly \u2124 N \u03ba\u2080 h\u03ba\u2080N (fun i \u21a6 B i U)) = eval x (gramPoly T \u2026 (fun i \u21a6 (B i U : T)))` is proved twice: `h1` inside `hgram` in `eval_gramPoly_mulVec_evalVector_of_poly`, and `hgram` in `sum_vecMul_gramMatrix_mulVec_evalVector_one_of_poly`. Both copies use the same `hcast := rfl` and close with `rw [hcast, \u2190 map_gramPoly \u2026, eval_map]; rfl`, which depends on the undocumented defeq between `eval\u2082Hom (Int.castRingHom T) x` and `eval x \u2218 map (Int.castRingHom T)`. The helper `hB' : (B.map (Int.castRingHom R)).map \u03c6 = B.map (Int.castRingHom S)` is also duplicated, in `map_mul_schurMatrix_diagonal_snoc_blockSucc` and `map_smul_schurMatrix_mul`.",
+   "line": 0
+  },
+  {
+   "evidence": "Last line of the proof: `simp only [reindex_apply, submatrix_apply, ha]; rfl`.",
+   "file": "TauCeti/RepresentationTheory/ClassicalGroups/DualWeylModule/Branching/IntegralMap.lean",
+   "fix": "Add the missing `simp` lemmas (e.g. `finCongr_symm_apply`, `Fin.cast_mk`) so `simp` closes the goal, or replace the trailing `rfl` with an explicit lemma or a comment explaining the defeq.",
+   "issue": "`eval_columnMinor_highestWeight` ends with `simp only [reindex_apply, submatrix_apply, ha]; rfl`. The goal left after `simp only` is closed by definitional unfolding (of `finCongr` / the `Fin` casts), and no comment says why.",
+   "line": 0
+  },
+  {
+   "evidence": "grep: `mathlib/Mathlib/Logic/Equiv/Fin/Rotate.lean:82:theorem coe_finRotate_of_ne_last {i : Fin n.succ} (h : i \u2260 Fin.last n)`. The `simp only [M, submatrix_apply, Matrix.mul_apply, Matrix.one_apply, ite_mul, one_mul, zero_mul, Finset.sum_ite_eq, \u2026, hrot0, Fin.sum_univ_castSucc, blockSucc_last_castSucc, \u2026]` lists in `hzero` and `h00` match except for their last few lemmas.",
+   "file": "TauCeti/RepresentationTheory/ClassicalGroups/DualWeylModule/Branching/IntegralMap.lean",
+   "fix": "Factor the shared unfolding into one lemma for `M 0 b` (the row-0 entry of the rotated product), with `hzero`/`h00` as corollaries, or use plain `simp [M, hrot0, \u2026]`. Prove `hrot2` (and `hrot1` through `Equiv.symm_apply_eq`) from `coe_finRotate_of_ne_last` plus `omega`.",
+   "issue": "In `det_submatrix_finRotate_blockSucc_mul`, `hzero` and `h00` repeat a ~15-lemma `simp only` list almost verbatim, a brittle named-lemma chain that will break on renames. `hrot1`/`hrot2` hand-prove `finRotate` values with `Fin.val_add_one_of_lt` and a `cases N` split, although Mathlib has `coe_finRotate_of_ne_last`.",
+   "line": 0
+  }
+ ],
+ "head_sha": "8922f2168200907d268c5df3a1bcde1d2d253f8f",
+ "merge_base_sha": "af5c453a910c9a717bada81ff43655a135771029",
+ "mode": "commit",
+ "model": "claude-opus-5-5",
+ "pr": 57973,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "055d6ce63c2ce2a5dccb923aee4a33823abe9ce032a8daa7ac075060689643a3",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "proof-quality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "a447615b8797ab1571429bd85f089733aaa797bc",
+ "rubrics_version": "7e3055c7c3536d99",
+ "run_id": "r-20261211T074111Z-57973-proof-quality-9047bf",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-11T07:41:11Z",
+ "submitted_by": "kim-em",
+ "summary": "The same gramPoly-cast evaluation step is written out twice and closed by a bare `rfl` that rests on undocumented definitional equality, and another `simp only` is finished by an uncommented `rfl`. The kernel-evaluation determinant proof repeats long brittle `simp only` lists and hand-proves `finRotate` facts that Mathlib already has.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib",
+   "tool": "Grep"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 1,
+  "successful_calls": 1,
+  "total_calls": 1,
+  "trace_truncated": false
+ },
+ "transcript_blob": "7c4bcc8cfe4977d04c55da96e4ea0a1e91af9558010c70209b903019e2d0f820",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 2642
+  },
+  "cache_creation_input_tokens": 2642,
+  "cache_read_input_tokens": 127923,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 8,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 1539
+    },
+    "cache_creation_input_tokens": 1539,
+    "cache_read_input_tokens": 43260,
+    "input_tokens": 2,
+    "output_tokens": 2315,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 3643,
+  "output_tokens_details": {
+   "thinking_tokens": 1441
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
