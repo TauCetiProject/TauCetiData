@@ -1,0 +1,165 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.1323106,
+   "model": "claude-opus-5-5",
+   "returncode": 0,
+   "secs": 34.4,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 2678
+    },
+    "cache_creation_input_tokens": 2678,
+    "cache_read_input_tokens": 232143,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 8,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 1578
+      },
+      "cache_creation_input_tokens": 1578,
+      "cache_read_input_tokens": 77998,
+      "input_tokens": 2,
+      "output_tokens": 2565,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 3623,
+    "output_tokens_details": {
+     "thinking_tokens": 1059
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "89f9c999d756678d7eb72b9ffe437605bd658fb1",
+ "cli_dirty": false,
+ "cli_sha": "a447615b8797ab1571429bd85f089733aaa797bc",
+ "cost_usd": 0.132311,
+ "dedupe_key": "TauCetiProject/TauCeti|59464|5d0b3780d0caf74abf75b4a19bbfa5e0779abcae|proof-quality|claude-opus-5-5|7e3055c7c3536d99|production|2",
+ "diff_blob": "df48dba8583ad18b3f86070554c3574d19ba02c699398c6465c044eddd67e3e8",
+ "diff_sha256": "df48dba8583ad18b3f86070554c3574d19ba02c699398c6465c044eddd67e3e8",
+ "duration_s": 34.4,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`MonoidalDouble.vcomp_def` and `cellId_def` exist (Pseudo/Monoidal.lean:222,234) but are not used here.",
+   "file": "TauCeti/CategoryTheory/DoubleCategory/Equipment/Instances.lean",
+   "fix": "Add a lemma turning a `MonoidalDouble` cell iso into an `Iso` in `C`, proved by rewriting with `MonoidalDouble.vcomp_def`/`cellId_def`. Then define both isos through that lemma applied to a `let`-bound `uniqueUpToIso`.",
+   "issue": "`companionIsoUnit` and `conjointIsoUnit` supply `hom_inv_id`/`inv_hom_id` of a `C`-iso directly from the cell iso's `vcomp ... = cellId` laws. This works only because `vcomp`/`cellId` unfold to `\u226b`/`\ud835\udfd9` in `MonoidalDouble`. Each body also repeats `Cf'.uniqueUpToIso (Companion.id _)` four times.",
+   "line": 110
+  },
+  {
+   "evidence": "The `simp only [MonoidalDouble.cellId_def, toLaxDoubleFunctor_mapUnit] at h\u2081 h\u2082` line omits `vcomp_def`.",
+   "file": "TauCeti/CategoryTheory/DoubleCategory/Pseudo/Functor/Monoidal.lean",
+   "fix": "Also rewrite with `MonoidalDouble.vcomp_def` so `h\u2081 h\u2082` have the stated form. For the converse use `haveI := h\u03b7` with `inv \u03b7[A.X]` and `by simp [MonoidalDouble.vcomp_def, MonoidalDouble.cellId_def]`.",
+   "issue": "`isNormal_toLaxDoubleFunctor_iff` rewrites only `cellId_def`, then passes the `vcomp`-shaped `h\u2081 h\u2082` as `\u226b`-shaped `IsIso` data by definitional equality. The converse direction threads instances by hand with `@inv C _ _ _ \u03b7 h\u03b7` and `@IsIso.hom_inv_id ...`.",
+   "line": 296
+  },
+  {
+   "evidence": "Lax: `simp only [mapCompanion_unit, LaxDoubleFunctor.comp_mapUnit, Globular.comp_def]` followed by `rfl`; the same pattern appears in all four `comp_map*` theorems.",
+   "file": "TauCeti/CategoryTheory/DoubleCategory/Equipment/Companion/Functor.lean",
+   "fix": "Replace `rfl` with the rewrite that actually closes the goal (for example `PrelaxDoubleFunctor.mapGlobular_def` plus `vcomp_cast_*`, which these proofs already use right afterwards), or add a comment naming the definitional step.",
+   "issue": "`comp_mapCompanion`, `comp_mapConjoint` (lax) and both oplax versions prove `hlhs` with `simp only [..., Globular.comp_def]; rfl`. The trailing `rfl` closes an unexplained residual goal by unfolding.",
+   "line": 195
+  },
+  {
+   "evidence": "For example: `rw [\u2190 PseudoDoubleCategory.vcomp_assoc (F.mapUnit a) (F.mapCell (unitCell g)) (F.mapUnitIso b).inv (Category.id_comp _) (Category.id_comp _) (by simp) (by simp) (by simp) (by simp) (by simp) (by simp) ...]`.",
+   "file": "TauCeti/CategoryTheory/DoubleCategory/Equipment/Companion/Functor.lean",
+   "fix": "Factor one lemma: a unit/counit sandwich `vcomp (vcomp \u03c6 (F.mapCell u)) (vcomp (F.mapCell c) \u03c8)` equals `unitCell` when `vcomp \u03c6 \u03c8'` cancels. Derive the four cases from it. Where possible, use the named `vcomp_assoc_*globular*` variants instead of positional frame arguments.",
+   "issue": "The four `map{Companion,Conjoint}_unit_vcomp_counit` proofs (lax and oplax) are long rewrite chains of positional `vcomp_assoc` calls with up to eight `(by simp)` arguments, plus `conv_lhs => arg 2`. The same reasoning is copied four times, and any change to the `vcomp_assoc` argument order breaks all four.",
+   "line": 115
+  },
+  {
+   "evidence": "The proof uses `have h0 : (e.hom \u226b e.inv) (0 : \u2115) = 0 := by rw [e.hom_inv_id]; rfl` and the same for `1`.",
+   "file": "TauCeti/Examples/CategoryTheory/DoubleCategory/NonNormalCompanion.lean",
+   "fix": "Use the injectivity of an isomorphism in `Type` (for example `(e.toEquiv).injective`, or `ConcreteCategory.injective_of_mono_of_preservesPullback`), then finish with `Nat.zero_ne_one`.",
+   "issue": "`isEmpty_isoUnit_natMon` proves injectivity of `e.hom` by hand with two `rw [e.hom_inv_id]; rfl` steps.",
+   "line": 88
+  }
+ ],
+ "head_sha": "5d0b3780d0caf74abf75b4a19bbfa5e0779abcae",
+ "merge_base_sha": "66dd4d8d998fcbed48790b21b52684eac07e215c",
+ "mode": "commit",
+ "model": "claude-opus-5-5",
+ "pr": 59464,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "fb6401537d435214c9cb1cc88fe05863e40fb9e7ed0824567dfcee12a06e1843",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 2,
+ "rubric": "proof-quality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "a447615b8797ab1571429bd85f089733aaa797bc",
+ "rubrics_version": "7e3055c7c3536d99",
+ "run_id": "r-20261213T151615Z-59464-proof-quality-6003b6",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-13T15:16:15Z",
+ "submitted_by": "kim-em",
+ "summary": "Several proofs rely on undocumented definitional equality between MonoidalDouble cell operations and C morphism operations, or close goals with bare `rfl` after `simp only`. The lax and oplax unit/counit proofs repeat long, brittle positional `vcomp_assoc` chains four times.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/DoubleCategory/Pseudo/Monoidal.lean",
+   "tool": "Grep"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 1,
+  "successful_calls": 1,
+  "total_calls": 1,
+  "trace_truncated": false
+ },
+ "transcript_blob": "4d4a82c67c873aeacd9cf0d2478845aee2a65e7c6ceff899408a0f19fe9809cc",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 2678
+  },
+  "cache_creation_input_tokens": 2678,
+  "cache_read_input_tokens": 232143,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 8,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 1578
+    },
+    "cache_creation_input_tokens": 1578,
+    "cache_read_input_tokens": 77998,
+    "input_tokens": 2,
+    "output_tokens": 2565,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 3623,
+  "output_tokens_details": {
+   "thinking_tokens": 1059
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
