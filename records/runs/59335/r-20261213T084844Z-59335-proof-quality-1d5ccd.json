@@ -1,0 +1,165 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.0972016,
+   "model": "claude-opus-5-5",
+   "returncode": 0,
+   "secs": 34.5,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 1099
+    },
+    "cache_creation_input_tokens": 1099,
+    "cache_read_input_tokens": 51613,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 6,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 1099
+      },
+      "cache_creation_input_tokens": 1099,
+      "cache_read_input_tokens": 25632,
+      "input_tokens": 4,
+      "output_tokens": 4064,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 4068,
+    "output_tokens_details": {
+     "thinking_tokens": 1606
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "51781f97055ac92adb859626970950eefba37125",
+ "cli_dirty": false,
+ "cli_sha": "a447615b8797ab1571429bd85f089733aaa797bc",
+ "cost_usd": 0.097202,
+ "dedupe_key": "TauCetiProject/TauCeti|59335|5acd545285f4a518e039c1c1499633645c95d548|proof-quality|claude-opus-5-5|7e3055c7c3536d99|production|1",
+ "diff_blob": "5b772e2c2feb8d0a9639265251a27e921b0ee665cd01ebc8bef0da3b5c4e0ab0",
+ "diff_sha256": "5b772e2c2feb8d0a9639265251a27e921b0ee665cd01ebc8bef0da3b5c4e0ab0",
+ "duration_s": 34.5,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "Each of the three proofs contains `obtain \u27e8\u03c3, h\u03c3\u27e9 := Sym.ofFn_eq_ofFn_iff.mp (...surjInv_eq...)` followed by `rw [h\u03c3] at h` (or `rw [hs, ht] at he`).",
+   "file": "TauCeti/LinearAlgebra/TensorPower/InvariantBasis.lean",
+   "fix": "Factor out one lemma, e.g. `f (surjInv Sym.ofFn_surjective (Sym.ofFn v)) = f v` for every `f : (Fin n \u2192 \u03ba) \u2192 X` invariant under `v \u21a6 v \u2218 \u03c3`, and use it in all three proofs.",
+   "issue": "The same argument appears three times: take the `Function.surjInv` representative, apply `Sym.ofFn_eq_ofFn_iff` to get a permutation, then rewrite with invariance. It occurs in `symmetricTensorsEquivFun` (second inverse proof), `symmetricTensors_repr_ofFn` and `mem_range_map_symmetricTensors_subtype_iff` (reverse direction).",
+   "line": 64
+  },
+  {
+   "evidence": "`have he : B.equivFun (write c) (w s) = c s := ...; exact he` closes the goal `read (writeSym c) s = c s` purely by unfolding. The final `exact (congrFun (Basis.equivFun_apply ...) _).trans h.symm` in `symmetricTensors_repr_ofFn` likewise relies on `ofEquivFun` unfolding to `read`.",
+   "file": "TauCeti/LinearAlgebra/TensorPower/InvariantBasis.lean",
+   "fix": "Define the equivalence as a term (or define `read` and `write` as separate defs) and prove a `symmetricTensorsEquivFun_apply` lemma stating that the forward map reads the coordinate at the chosen word. Then rewrite with that lemma instead of relying on the `exact` unfolding.",
+   "issue": "`symmetricTensorsEquivFun` is data built inside a `by` block with `let`s and `refine LinearEquiv.ofLinearMap`. Its proofs (`exact he` after `funext s`) and `symmetricTensors_repr_ofFn` (the final `exact` after `Basis.ofEquivFun_repr_apply`) only work because Lean unfolds this tactic-built term by definitional equality. Nothing documents this, and it is fragile.",
+   "line": 30
+  },
+  {
+   "evidence": "The goal's LHS is `determinantInsertionAmbient R M n x`, while `h`'s LHS is `TensorProduct.map LinearMap.id (...) z` with `z := determinantInsertionUnrestricted x`.",
+   "file": "TauCeti/LinearAlgebra/TensorPower/ClebschGordan/Determinant.lean",
+   "fix": "First `rw [determinantInsertionAmbient, LinearMap.comp_apply, ...]` (or add a `determinantInsertionAmbient_apply` lemma) so the goal visibly matches `h`.",
+   "issue": "`determinantInsertionAmbient_eq_sum` proves `h`, which is stated about `TensorProduct.map id (toTensorPower \u2218\u2097 mk) z`, and then closes a goal about `determinantInsertionAmbient R M n x` with `exact h`. This relies on undocumented unfolding of the `\u2218\u2097` chain through `.subtype` and `tensorDistribEquiv`.",
+   "line": 94
+  },
+  {
+   "evidence": "The proof's last lines are `simp only [..., Equiv.trans_apply]` followed by `rfl`.",
+   "file": "TauCeti/LinearAlgebra/TensorPower/ClebschGordan/Determinant.lean",
+   "fix": "Replace the `rfl` with an explicit rewrite such as `Equiv.coe_trans`, `Equiv.coe_mulLeft`, `Equiv.coe_mulRight` and `mul_assoc`, or comment why `rfl` is needed.",
+   "issue": "`determinantInsertionAmbient_reindex` ends with a bare `rfl` after `simp only` to match the `Equiv.mulLeft`/`mulRight` reindexing. No comment explains which definitional equality makes this work.",
+   "line": 114
+  },
+  {
+   "evidence": "`rw [map_subtype_symmetricDeterminantInsertion_aux, determinantInsertionAmbient_eq_sum]` followed by `rfl`, and later `simp only [wedgeToTensor, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hw`.",
+   "file": "TauCeti/LinearAlgebra/TensorPower/ClebschGordan/Determinant.lean",
+   "fix": "Make a public simp lemma for the wedge-to-tensor composite on `\u03b9Multi ![u, v]`, stated in the same form as the public theorem's statement. Close the theorem with `simp only [determinantInsertionUnrestricted, wedgeToTensor]` and use that lemma instead of re-deriving `hw`.",
+   "issue": "`map_subtype_symmetricDeterminantInsertion` closes with `rfl`, which unfolds the private defs `determinantInsertionUnrestricted` and `wedgeToTensor` to match the inlined public statement. Later, `repr_symmetricDeterminantInsertion_tprod_wedge` has to unfold `wedgeToTensor` again inside `hw` with `simp only [wedgeToTensor, ...] at hw`.",
+   "line": 163
+  },
+  {
+   "evidence": "`hone ... exact congrArg LinearEquiv.toLinearMap (reindex_refl ...)` in `determinantInsertionAmbient_reindex`, and `hid ... := by rw [reindex_refl]; rfl` in `repr_symmetricDeterminantInsertion_tprod_wedge`.",
+   "file": "TauCeti/LinearAlgebra/TensorPower/ClebschGordan/Determinant.lean",
+   "fix": "Factor out `(reindex R s (1 : Perm \u03b9)).toLinearMap = LinearMap.id` and `reindex_comp_reindex_toLinearMap` as lemmas (in `TauCeti/LinearAlgebra/PiTensorProduct`) and use them in both theorems.",
+   "issue": "The fact that `reindex` of the identity permutation is `LinearMap.id` is proved inline twice, as `hone` (for `1`) and `hid` (for `Equiv.refl`). The composition fact `hcomp` (reindex a \u2218\u2097 reindex b = reindex (a * b)) is also a reusable inline proof.",
+   "line": 109
+  }
+ ],
+ "head_sha": "5acd545285f4a518e039c1c1499633645c95d548",
+ "merge_base_sha": "2e7315c30fbfdcf2dac1994f0380d13aa5ae9559",
+ "mode": "commit",
+ "model": "claude-opus-5-5",
+ "pr": 59335,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "5d02ab7ad3340b51d778b9f172e0a510d232932c28b90d6af9d32ce7cef035b3",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "proof-quality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "a447615b8797ab1571429bd85f089733aaa797bc",
+ "rubrics_version": "7e3055c7c3536d99",
+ "run_id": "r-20261213T084844Z-59335-proof-quality-1d5ccd",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-13T08:48:44Z",
+ "submitted_by": "kim-em",
+ "summary": "Several proofs close goals only by undocumented definitional unfolding of private definitions and tactic-built data, and the proof that the representative word is immaterial is repeated in three places instead of being factored out. The fact that `reindex` of the identity permutation is `LinearMap.id` is also proved twice inline.",
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 0,
+  "successful_calls": 0,
+  "total_calls": 0,
+  "trace_truncated": false
+ },
+ "transcript_blob": "f8c8878ef56fcc1a46bd7ce1ed0405141d6b42f8489331821550e0a891f96668",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 1099
+  },
+  "cache_creation_input_tokens": 1099,
+  "cache_read_input_tokens": 51613,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 6,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 1099
+    },
+    "cache_creation_input_tokens": 1099,
+    "cache_read_input_tokens": 25632,
+    "input_tokens": 4,
+    "output_tokens": 4064,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 4068,
+  "output_tokens_details": {
+   "thinking_tokens": 1606
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
