@@ -1,0 +1,170 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.1313954,
+   "model": "claude-opus-5-5",
+   "returncode": 0,
+   "secs": 33.4,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 4086
+    },
+    "cache_creation_input_tokens": 4086,
+    "cache_read_input_tokens": 175927,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 10,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 904
+      },
+      "cache_creation_input_tokens": 904,
+      "cache_read_input_tokens": 46006,
+      "input_tokens": 2,
+      "output_tokens": 2069,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 3787,
+    "output_tokens_details": {
+     "thinking_tokens": 1540
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "f2e4a00f16f2b6a94d1826ce71989c0f62a7f8a5",
+ "cli_dirty": false,
+ "cli_sha": "a447615b8797ab1571429bd85f089733aaa797bc",
+ "cost_usd": 0.131395,
+ "dedupe_key": "TauCetiProject/TauCeti|58762|38bb020c03ccc9c67e7f39ed398635d44dd5da32|proof-quality|claude-opus-5-5|7e3055c7c3536d99|production|1",
+ "diff_blob": "446b8f38b03e9768edf3e0701312fc4a2f2393682464c7fb915f6920286edbad",
+ "diff_sha256": "446b8f38b03e9768edf3e0701312fc4a2f2393682464c7fb915f6920286edbad",
+ "duration_s": 33.4,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "Grep hits at lines 431, 435, 444, 559, 677 and 684. None of them has a comment explaining the unfolding.",
+   "file": "TauCeti/LinearAlgebra/IntegralLattice/SquareZeroCycle.lean",
+   "fix": "State and use lemmas in the form the goal actually takes: a `cartanMatrix` lemma indexed by `Fin (m+1)`, `Isometry.trans_apply` in coerced form, and `Pi` evaluation through `Finset.sum_apply` after an explicit `show` with a comment. If unfolding cannot be avoided, add a comment naming the wrapper being unfolded.",
+   "issue": "`erw` hides the fact that rewriting only works up to definitional unfolding, and none of these uses has a comment. Instances: line 431 `erw [cartanMatrix_A_one_apply]`, 435 `erw [cartanMatrix_apply hg i j]`, 444 `erw [AffineDynkinType.graph_A, ...]`, 559 `erw [Finset.sum_apply]`, 677 `erw [bourbakiNode_A, affineNode_A]`, 684 `erw [Isometry.trans_apply]`.",
+   "line": 431
+  },
+  {
+   "evidence": "Line 455: `((AffineDynkinType.A (m + 1 + 1)).instDecidableRelFinNodesAdjGraph i j)`. The instance at AffineDynkinType/Basic.lean:253 is anonymous.",
+   "file": "TauCeti/LinearAlgebra/IntegralLattice/SquareZeroCycle.lean",
+   "fix": "Name the instance in Basic.lean, or prove a lemma `cartanMatrix_apply_of_ne` that states the entry as `if G.Adj i j then -1 else 0` using `Decidable` congruence (`if_congr`/`simp [hadj]`). Then use that lemma instead of spelling out the instance.",
+   "issue": "The `change` names the compiler-generated instance `instDecidableRelFinNodesAdjGraph`. That name comes from the anonymous `instance : (t : AffineDynkinType) \u2192 DecidableRel t.graph.Adj` in AffineDynkinType/Basic.lean:253, so renaming or restructuring that instance breaks this proof.",
+   "line": 453
+  },
+  {
+   "evidence": "Lines 429-431: the comment explains the two-neighbour multiplicity, not the `change`.",
+   "file": "TauCeti/LinearAlgebra/IntegralLattice/SquareZeroCycle.lean",
+   "fix": "Add a node-type equality lemma, or a `cartanMatrix_A_one_apply` stated with `Fin 2` indices, and rewrite with it. Otherwise, document which definitional unfolding the `change` performs.",
+   "issue": "`change -((AffineDynkinType.A 1).cartanMatrix i j) = _` has only a mathematical comment. It does not say why the goal cannot be rewritten directly, which relies on `Fin (m+1)` and the affine node type being definitionally equal.",
+   "line": 430
+  },
+  {
+   "evidence": "Grep hits at lines 733, 775 and 820 all contain `rw [Submodule.mem_comap, Submodule.coe_subtype, Submodule.mem_span_singleton]`.",
+   "file": "TauCeti/LinearAlgebra/IntegralLattice/SquareZeroCycle.lean",
+   "fix": "Factor out a `@[simp]` lemma `mem_comap_span_nullClass_iff : x \u2208 (\u2124 \u2219 C.nullClass).comap S.subtype \u2194 \u2203 m : \u2124, m \u2022 C.nullClass = x` and use it at all three sites.",
+   "issue": "The same three-step unpacking of `x \u2208 (\u2124 \u2219 C.nullClass).comap _.subtype` is copied in `ker_toCycleQuotient` (733), `ker_toSaturatedCycleQuotient` (775) and `relIndex_cycleQuotient_eq_saturationIndex` (820).",
+   "line": 733
+  },
+  {
+   "evidence": "Lines 425-473. The `hone`, `hne` and `hsep` derivations and the final three-way `by_cases` all sit inline.",
+   "file": "TauCeti/LinearAlgebra/IntegralLattice/SquareZeroCycle.lean",
+   "fix": "Move the `ZMod`-coordinate Cartan formula into RootSystem/AffineDynkinType as a public lemma, and the neighbour-distinctness facts into Data/ZMod. The proof here then reduces to a rewrite.",
+   "issue": "`neg_cartanMatrix_affineA_apply` is a 48-line private proof that buries two reusable facts. One is the affine `A_m` Cartan matrix written in cyclic `ZMod` coordinates. The other is the `ZMod (m+3)` facts `x \u2260 x + 1` and `x + 1 \u2260 x - 1`, which the proof derives by hand through `natCast_eq_zero_iff`.",
+   "line": 425
+  }
+ ],
+ "head_sha": "38bb020c03ccc9c67e7f39ed398635d44dd5da32",
+ "merge_base_sha": "f2e4a00f16f2b6a94d1826ce71989c0f62a7f8a5",
+ "mode": "commit",
+ "model": "claude-opus-5-5",
+ "pr": 58762,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "5e113f3d1065668b8879f365497ea3d27cd0fbfe4f25ed2f778fd050ff6238a2",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "proof-quality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "a447615b8797ab1571429bd85f089733aaa797bc",
+ "rubrics_version": "7e3055c7c3536d99",
+ "run_id": "r-20261213T095316Z-58762-proof-quality-271992",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-13T09:53:16Z",
+ "submitted_by": "kim-em",
+ "summary": "The Cartan-matrix comparison and the cycle-quotient image proofs depend on undocumented definitional unfolding (`erw` in six places, a bare `change`) and on an auto-generated instance name. The membership unpacking for `\u2124 \u2219 \u03b4` is repeated three times instead of being a lemma.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": ".",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/IntegralLattice/SquareZeroCycle.lean",
+   "tool": "Grep"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 2,
+  "successful_calls": 2,
+  "total_calls": 2,
+  "trace_truncated": false
+ },
+ "transcript_blob": "33784f0296e86b677811ff48cca24d34e200f494bc4a3ba8679201ae1a89e16d",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 4086
+  },
+  "cache_creation_input_tokens": 4086,
+  "cache_read_input_tokens": 175927,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 10,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 904
+    },
+    "cache_creation_input_tokens": 904,
+    "cache_read_input_tokens": 46006,
+    "input_tokens": 2,
+    "output_tokens": 2069,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 3787,
+  "output_tokens_details": {
+   "thinking_tokens": 1540
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
