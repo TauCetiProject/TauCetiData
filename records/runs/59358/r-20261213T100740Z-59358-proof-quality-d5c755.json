@@ -1,0 +1,151 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.0805846,
+   "model": "claude-opus-5-5",
+   "returncode": 0,
+   "secs": 26.9,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 2309
+    },
+    "cache_creation_input_tokens": 2309,
+    "cache_read_input_tokens": 54938,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 8,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 1209
+      },
+      "cache_creation_input_tokens": 1209,
+      "cache_read_input_tokens": 18930,
+      "input_tokens": 2,
+      "output_tokens": 1964,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 2901,
+    "output_tokens_details": {
+     "thinking_tokens": 1202
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "51781f97055ac92adb859626970950eefba37125",
+ "cli_dirty": false,
+ "cli_sha": "a447615b8797ab1571429bd85f089733aaa797bc",
+ "cost_usd": 0.080585,
+ "dedupe_key": "TauCetiProject/TauCeti|59358|2d2add84496d9042e03a156dac5f025dbcb92ba8|proof-quality|claude-opus-5-5|7e3055c7c3536d99|production|1",
+ "diff_blob": "93b46fce8233bd054e15225bfaa9a3f04b6a521721e1c4d2739dd51b4eff0e28",
+ "diff_sha256": "93b46fce8233bd054e15225bfaa9a3f04b6a521721e1c4d2739dd51b4eff0e28",
+ "duration_s": 26.9,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "Lines 138-147: `rw [\u2190 List.foldr_assoc (op := max) (a\u2081 := (0 : \u2115)), \u2026]`; `exact List.foldr_hom Nat.succ (g\u2081 := max) (g\u2082 := fun a b \u21a6 max a.succ b) (l := depths) (init := 0) Nat.succ_max_succ`.",
+   "file": "TauCeti/Combinatorics/Tree/Plane/Contour.lean",
+   "fix": "Factor a private lemma `foldr_max_eq_max_foldr (l) (a) : l.foldr max a = max (l.foldr max 0) a`, proved by `induction l <;> simp [max_assoc, max_left_comm]`, plus a nonempty-list shift lemma for `map Nat.succ`. Then close `max_child_contour` with `simp` using these, without binder-named arguments.",
+   "issue": "`max_child_contour` is a chain of named rewrites (`max_comm 1`, `\u2190 List.foldr_assoc (op := max) (a\u2081 := 0)`, `List.foldr_map`) followed by `List.foldr_hom` applied with explicit binder names `(g\u2081 := max) (g\u2082 := \u2026) (l := depths) (init := 0)`. If core renames a binder or reorders arguments, this breaks, and the proof hides its actual reason: `foldr max 0 (map succ l) \u2264 \u2026` shifts by one when the list is nonempty.",
+   "line": 138
+  },
+  {
+   "evidence": "Lines 163-172: the `calc` step uses `List.foldr_assoc (op := max) (l := s.contour.map Nat.succ ++ [0]) (a\u2081 := 0) (a\u2082 := tail)`, then `dsimp [tail]; rw [htail]`.",
+   "file": "TauCeti/Combinatorics/Tree/Plane/Contour.lean",
+   "fix": "Use the factored `foldr_max_eq_max_foldr` lemma from the previous finding. The `cons` case then becomes `simp only [List.flatMap_cons, List.foldr_append, foldr_max_eq_max_foldr, max_child_contour, ih s List.mem_cons_self, htail]` (or `simp [*]`), without the `let`/`calc`/`dsimp`.",
+   "issue": "`foldr_max_contour` re-derives the same `foldr max tail l = max (foldr max 0 l) tail` step inside a `calc` through `simpa only [Nat.zero_max] using List.foldr_assoc (op := max) (l := \u2026) (a\u2081 := 0) (a\u2082 := tail)`. It also uses `let tail` and `dsimp [tail]` scaffolding. This is the second inline copy of the same fact, again tied to binder names.",
+   "line": 163
+  },
+  {
+   "evidence": "Line 69: `rw [List.append_assoc, List.singleton_append, \u2190 List.cons_append, List.getLast?_append_cons]`; line 115: `rw [List.append_assoc, List.singleton_append, \u2190 List.cons_append]`.",
+   "file": "TauCeti/Combinatorics/Tree/Plane/Contour.lean",
+   "fix": "Add one private lemma stating `(l.map Nat.succ ++ [0]) ++ r = l.map Nat.succ ++ 0 :: r`, or let `simp` normalize the expression, and use it at both sites.",
+   "issue": "The re-bracketing chain `rw [List.append_assoc, List.singleton_append, \u2190 List.cons_append]` appears in both `getLast?_contour` and `isChain_contour_blocks` (line 115). It is a duplicated multi-step named-rewrite chain, which is brittle under list-lemma renames.",
+   "line": 69
+  }
+ ],
+ "head_sha": "2d2add84496d9042e03a156dac5f025dbcb92ba8",
+ "merge_base_sha": "51781f97055ac92adb859626970950eefba37125",
+ "mode": "commit",
+ "model": "claude-opus-5-5",
+ "pr": 59358,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "f3e1d1ed5d1b1297528cdb8405a154a1c5420351a5d9d4469130bcc1fbdd3e8b",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "proof-quality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "a447615b8797ab1571429bd85f089733aaa797bc",
+ "rubrics_version": "7e3055c7c3536d99",
+ "run_id": "r-20261213T100740Z-59358-proof-quality-d5c755",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-13T10:07:40Z",
+ "submitted_by": "kim-em",
+ "summary": "The max-height proofs derive `foldr max a l = max (foldr max 0 l) a` twice inline using `List.foldr_assoc`/`List.foldr_hom` with binder-named arguments, and the append re-bracketing rewrite chain is duplicated; both hide a reusable fact and are fragile under core renames.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "mathlib",
+   "tool": "Grep"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 1,
+  "successful_calls": 1,
+  "total_calls": 1,
+  "trace_truncated": false
+ },
+ "transcript_blob": "86ef7df3f40a6b6f4cd7c5f0d30d7ae76e7fcddaf480c5393747cbea1aa21719",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 2309
+  },
+  "cache_creation_input_tokens": 2309,
+  "cache_read_input_tokens": 54938,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 8,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 1209
+    },
+    "cache_creation_input_tokens": 1209,
+    "cache_read_input_tokens": 18930,
+    "input_tokens": 2,
+    "output_tokens": 1964,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 2901,
+  "output_tokens_details": {
+   "thinking_tokens": 1202
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
