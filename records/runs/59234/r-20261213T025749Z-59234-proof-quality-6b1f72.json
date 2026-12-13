@@ -1,0 +1,179 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.1610818,
+   "model": "claude-opus-5-5",
+   "returncode": 0,
+   "secs": 33.4,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 10475
+    },
+    "cache_creation_input_tokens": 10475,
+    "cache_read_input_tokens": 141674,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 8,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 9372
+      },
+      "cache_creation_input_tokens": 9372,
+      "cache_read_input_tokens": 47844,
+      "input_tokens": 2,
+      "output_tokens": 2684,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 4017,
+    "output_tokens_details": {
+     "thinking_tokens": 1101
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "b8a530d2d3fb062f4c05a3e895534b31f477cb63",
+ "cli_dirty": false,
+ "cli_sha": "a447615b8797ab1571429bd85f089733aaa797bc",
+ "cost_usd": 0.161082,
+ "dedupe_key": "TauCetiProject/TauCeti|59234|717f809643dd163e17abcd93f2152dea7f6846bd|proof-quality|claude-opus-5-5|7e3055c7c3536d99|production|1",
+ "diff_blob": "0412d8f0d011a26d6525966a631bbb45665c9c603c5439636dd713ffc8217006",
+ "diff_sha256": "0412d8f0d011a26d6525966a631bbb45665c9c603c5439636dd713ffc8217006",
+ "duration_s": 33.4,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "In the diff, the identical rw lists appear in prod'_comp_fst, prod'_comp_snd and twice for each of unit and comp in prod'_comp_fst_snd.",
+   "file": "TauCeti/CategoryTheory/DoubleCategory/Pseudo/Functor/Prod.lean",
+   "fix": "Add simp lemmas `comp_fst_mapUnit_hom`, `comp_fst_mapComp_hom`, `comp_snd_mapUnit_hom` and `comp_snd_mapComp_hom` for a general `H : PseudoDoubleFunctor K (D \u00d7 E)`. Then derive all three theorems from them, for example `hext rfl ... (by ext; simp)`.",
+   "issue": "Eight copies of the same named-lemma `rw` chain (`comp_mapUnit, CellIso.trans_hom, fst_mapUnit, CellIso.refl_hom, mapGlobularIso_hom, fst_mapGlobular` then `id_vcomp`) appear in `prod'_comp_fst`, `prod'_comp_snd` and in the `h\u2081`/`h\u2082` blocks of `prod'_comp_fst_snd` (lines 336-400). Each derives `((H.comp fst).mapUnit a).hom = (H.mapUnit a).hom.1` or the `mapComp` analogue.",
+   "line": 336
+  },
+  {
+   "evidence": "`grep 'dsimp only \\[PrelaxDoubleFunctor.prod'\\]'` matches lines 257, 263, 272, 277, 285 and 290.",
+   "file": "TauCeti/CategoryTheory/DoubleCategory/Pseudo/Functor/Prod.lean",
+   "fix": "Avoid unfolding `PrelaxDoubleFunctor.prod'`. Use the existing `prod'_mapGlobular`/`prod'_mapCell` simp lemmas, or add a helper lemma that extracts the `fst`/`snd` component of a `Globular.comp` in `D \u00d7 E`. Each branch should then be a single `simpa using F.mapComp_assoc m n p`.",
+   "issue": "`mapComp_assoc`, `mapUnit_left` and `mapUnit_right` of `PseudoDoubleFunctor.prod'` repeat one block six times: `simp only [Prod.*_fst \u2026]; rw [prod'_mapGlobular]; dsimp only [PrelaxDoubleFunctor.prod']; simpa [...] using F.\u2026`. The `dsimp` unfolds the definition being built, and the `simpa` closes the goal through that unfolded context, which makes the proof fragile.",
+   "line": 257
+  },
+  {
+   "evidence": "`grep '^      rfl$'` in Functor/Prod.lean matches lines 416, 420, 430 and 434.",
+   "file": "TauCeti/CategoryTheory/DoubleCategory/Pseudo/Functor/Prod.lean",
+   "fix": "Find the gap the `rfl` closes, for example `(H.comp F).mapGlobular` versus `F.mapGlobular (H.mapGlobular _)`. Name it with a lemma or a `simp` step, or add a comment explaining why it holds by `rfl`.",
+   "issue": "All four branches of `PseudoDoubleFunctor.comp_prod'` end a long `rw` chain with a bare `rfl` (lines 416, 420, 430 and 434). This depends on an undocumented definitional equality between the two sides after rewriting.",
+   "line": 416
+  },
+  {
+   "evidence": "Prod.lean lines 415-417: `subst h\u2081 h\u2082; simp [GlobularIso.eqToIso_rfl]; rfl`.",
+   "file": "TauCeti/CategoryTheory/DoubleCategory/Pseudo/Prod.lean",
+   "fix": "Use `simp only [...]` with the exact lemmas, and replace the trailing `rfl` with a named lemma such as `Prod.cellId` components or `eqToIso_rfl_hom`. If `rfl` is unavoidable, add a comment saying why.",
+   "issue": "`eqToIso_prod_hom` closes with `simp [GlobularIso.eqToIso_rfl]` and then a trailing `rfl`, so the leftover goal is discharged by an undocumented definitional equality after an unpinned `simp`.",
+   "line": 417
+  },
+  {
+   "evidence": "`grep '\\.trans rfl'` matches TightTrans/Prod.lean:294 and 297.",
+   "file": "TauCeti/CategoryTheory/DoubleCategory/Pseudo/TightTrans/Prod.lean",
+   "fix": "Rewrite with `prodHomFunctor_map` and `prodHomInverse_map` instead of unfolding the definitions. Close with `whiskerRight_prodTrans_fst` directly, or with `simp` (it is already a simp lemma), and drop `.trans rfl`.",
+   "issue": "In `prodHomIso.counit_eq`, both branches run `dsimp only [... prodHomFunctor, prodHomInverse]`, which unfolds definitions that already have `_obj`/`_map` simp lemmas. They then close with `(whiskerRight_prodTrans_fst \u03b1.1 \u03b1.2).trans rfl`, an undocumented defeq step (lines 294 and 297).",
+   "line": 294
+  },
+  {
+   "evidence": "`grep 'dsimp only \\[vcomp'` matches lines 101, 103, 107 and 109. Functor/Prod.lean already uses `PseudoDoubleCategory.Prod.vcomp_fst`.",
+   "file": "TauCeti/CategoryTheory/DoubleCategory/Pseudo/TightTrans/Prod.lean",
+   "fix": "Rewrite with `PseudoDoubleCategory.Prod.vcomp_fst`, `hcomp_fst` and `prod'_appLoose` (and the `snd` versions), then close each branch by `simpa using \u03c4.mapUnit_compat a`.",
+   "issue": "`prodTrans.mapUnit_compat` and `mapComp_compat` unfold `vcomp`, `unitCell`, `hcomp`, `PrelaxTightTrans.prod'` and `NatTrans.prod'` with `dsimp only` and then `exact \u03c4.mapUnit_compat a`. This relies on the product's `vcomp`/`hcomp` reducing to componentwise operations by definition, although the `Prod.vcomp_fst`/`Prod.hcomp_fst` lemmas exist for exactly this.",
+   "line": 101
+  },
+  {
+   "evidence": "Equivalence.lean:423 `have iso_heq : \u2200 {C : Type _} [Category C] ...` and :426 `have iso_heq' ...`.",
+   "file": "TauCeti/CategoryTheory/DoubleCategory/Pseudo/DblCat/Equivalence.lean",
+   "fix": "Move them out as standalone lemmas, for example `eqToIso_heq_eqToIso_symm` in a general category file, and use them by name.",
+   "issue": "`symm_toDoubleEquivalence` proves two general facts inside the proof as local `have iso_heq`/`iso_heq'`: `HEq (eqToIso h\u2081) (eqToIso h\u2082).symm` under an endpoint equality. These are reusable statements hidden in one proof.",
+   "line": 423
+  }
+ ],
+ "head_sha": "717f809643dd163e17abcd93f2152dea7f6846bd",
+ "merge_base_sha": "b8a530d2d3fb062f4c05a3e895534b31f477cb63",
+ "mode": "commit",
+ "model": "claude-opus-5-5",
+ "pr": 59234,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "7fa95f7ddba3512f3f18ae00b31fa189bc0c67bd25ea8f14320f1dd8a8ef6566",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "proof-quality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "a447615b8797ab1571429bd85f089733aaa797bc",
+ "rubrics_version": "7e3055c7c3536d99",
+ "run_id": "r-20261213T025749Z-59234-proof-quality-6b1f72",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-13T02:57:49Z",
+ "submitted_by": "kim-em",
+ "summary": "Several proofs repeat the same rewrite chains instead of factoring out the shared projection facts, and several close goals through undocumented `rfl`/`.trans rfl` steps or by unfolding definitions with `dsimp`.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/DoubleCategory/Pseudo",
+   "tool": "Grep"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 1,
+  "successful_calls": 1,
+  "total_calls": 1,
+  "trace_truncated": false
+ },
+ "transcript_blob": "083a352259beadd58eb78718b895f1f3c1023e051753fc1589fb8d389e4daab7",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 10475
+  },
+  "cache_creation_input_tokens": 10475,
+  "cache_read_input_tokens": 141674,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 8,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 9372
+    },
+    "cache_creation_input_tokens": 9372,
+    "cache_read_input_tokens": 47844,
+    "input_tokens": 2,
+    "output_tokens": 2684,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 4017,
+  "output_tokens_details": {
+   "thinking_tokens": 1101
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
