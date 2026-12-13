@@ -1,0 +1,178 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.26188140000000004,
+   "model": "claude-opus-5-5",
+   "returncode": 0,
+   "secs": 33.1,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 19428
+    },
+    "cache_creation_input_tokens": 19428,
+    "cache_read_input_tokens": 447827,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 14,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 8376
+      },
+      "cache_creation_input_tokens": 8376,
+      "cache_read_input_tokens": 96737,
+      "input_tokens": 4,
+      "output_tokens": 2216,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 3756,
+    "output_tokens_details": {
+     "thinking_tokens": 931
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "73bedd1e65d124ebe1d7c604c8c39b36bbcce7d1",
+ "cli_dirty": false,
+ "cli_sha": "a447615b8797ab1571429bd85f089733aaa797bc",
+ "cost_usd": 0.261881,
+ "dedupe_key": "TauCetiProject/TauCeti|59211|8cae61c560845a43e86673e0115ed7f585a568e6|reuse|claude-opus-5-5|7e3055c7c3536d99|production|1",
+ "diff_blob": "0d3c1b2652e3cdcbddf9e0069d61c8651a98b82544f916d1708685d489acdada",
+ "diff_prompt_sha256": "de90638e349b3c40536f61df5ebfec3ab1f34ce83ba6bd446eae91b7ed6183de",
+ "diff_prompt_truncated": true,
+ "diff_sha256": "0d3c1b2652e3cdcbddf9e0069d61c8651a98b82544f916d1708685d489acdada",
+ "duration_s": 33.1,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "Pseudo.lean:136-141 `mapCompanion_eq_toLax ... simp only [mapCompanion_unit, LaxDoubleFunctor.mapCompanion_unit, toLax_mapUnit]; rfl`. Pseudo.lean:70-96 prove the axioms by rewriting `(F.toLax.mapCompanion C).unit_vcomp_counit`.",
+   "file": "TauCeti/CategoryTheory/DoubleCategory/Equipment/Companion/Preservation/Pseudo.lean",
+   "fix": "Define `abbrev mapCompanion (F) (C) : Companion (F.map f) := F.toLax.mapCompanion C`, and do the same for `mapConjoint := F.toLax.mapConjoint C`. Delete the four private `pseudo_map*` lemmas and `mapCompanion_eq_toLax`/`mapConjoint_eq_toLax`. If simp-normal unit and counit lemmas are wanted, derive them from `LaxDoubleFunctor.mapCompanion_unit` with `toLax_mapUnit` and `toLax_mapUnitIso`.",
+   "issue": "`PseudoDoubleFunctor.mapCompanion` rebuilds the same structure as `F.toLax.mapCompanion C`: the same loose part, the unit `vcomp (F.mapUnit a).hom (F.mapCell C.unit) ..` and the matching counit. Its two axioms come from the private `pseudo_mapCompanion_unit_vcomp_counit` and `pseudo_mapCompanion_hcomp_unit_counit`, which only push the `toLax` proofs through `simp`, and `mapCompanion_eq_toLax` closes by `rfl`. `mapConjoint` (line 179) duplicates the same way, through `pseudo_mapConjoint_*` and `mapConjoint_eq_toLax`.",
+   "line": 99
+  },
+  {
+   "evidence": "grep `hcomp_vcomp_globular|vcomp_eq_of_globular` finds identical declarations at Lax.lean:41,70,99 and Oplax.lean:41,70,99.",
+   "file": "TauCeti/CategoryTheory/DoubleCategory/Equipment/Companion/Preservation/Oplax.lean",
+   "fix": "Make these lemmas public, give them one home next to the `Globular.whiskerLeft`/`whiskerRight` API (for example `Pseudo/Basic.lean` near `hcomp_eq_whiskerLeft_comp_whiskerRight`, line 650), and import that file from both Lax.lean and Oplax.lean.",
+   "issue": "The private lemmas `hcomp_vcomp_globular_left_right`, `hcomp_vcomp_globular_right_left` and `vcomp_eq_of_globular` (Oplax.lean:41-106) are verbatim copies of Lax.lean:41-106, so the same scaffolding is maintained twice.",
+   "line": 41
+  },
+  {
+   "evidence": "TightTrans.lean:60 `:= PseudoDoubleCategory.vcomp_assoc \u03b1 \u03b2 \u03b3 hf\u2081\u2082 hg\u2081\u2082 hf\u2082\u2083 hg\u2082\u2083 hf\u2081\u2083 hg\u2081\u2083 _ _`. Pseudo/Basic.lean:144-154 shows the axiom takes `hf'`/`hg'` with `cat_disch` defaults.",
+   "file": "TauCeti/CategoryTheory/DoubleCategory/Equipment/Companion/Preservation/TightTrans.lean",
+   "fix": "Use `PseudoDoubleCategory.vcomp_assoc \u03b1 \u03b2 \u03b3 hf\u2081\u2082 hg\u2081\u2082 hf\u2082\u2083 hg\u2082\u2083 hf\u2081\u2083 hg\u2081\u2083 _ _` directly, or `PseudoDoubleCategory.vcomp_vcomp_globular`, `vcomp_globular_vcomp` or `globular_vcomp_vcomp` (Pseudo/Iso.lean:674-709) where a cell is globular, and delete `vcomp_assoc'`.",
+   "issue": "The private `vcomp_assoc'` is the `PseudoDoubleCategory.vcomp_assoc` axiom with its last two equality arguments derived by a `rw` proof. It is a thin wrapper.",
+   "line": 47
+  }
+ ],
+ "head_sha": "8cae61c560845a43e86673e0115ed7f585a568e6",
+ "merge_base_sha": "3302b1057c83f290051d811a923d3768a93b42d9",
+ "mode": "commit",
+ "model": "claude-opus-5-5",
+ "pr": 59211,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "77f6b7bb870626602996e8e5413df16cb5c7c96bdf16957ca51b2eac2d535f65",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "reuse",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "a447615b8797ab1571429bd85f089733aaa797bc",
+ "rubrics_version": "7e3055c7c3536d99",
+ "run_id": "r-20261213T012309Z-59211-reuse-68129b",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-13T01:23:09Z",
+ "submitted_by": "kim-em",
+ "summary": "Pseudo.lean adds a parallel `PseudoDoubleFunctor.mapCompanion`/`mapConjoint` definition that is definitionally `F.toLax.mapCompanion`, and three helper lemmas are copied verbatim between Lax.lean and Oplax.lean; a private `vcomp_assoc'` also wraps the `PseudoDoubleCategory.vcomp_assoc` axiom.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/DoubleCategory",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/DoubleCategory",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/DoubleCategory/Pseudo",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/DoubleCategory/Pseudo/Iso.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/DoubleCategory/Pseudo/Functor",
+   "tool": "Grep"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 6,
+  "successful_calls": 6,
+  "total_calls": 6,
+  "trace_truncated": false
+ },
+ "transcript_blob": "9bac5b6f916883bc23daac34f370956faf4b0f1f24e672b204b22a6ad91806e0",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 19428
+  },
+  "cache_creation_input_tokens": 19428,
+  "cache_read_input_tokens": 447827,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 14,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 8376
+    },
+    "cache_creation_input_tokens": 8376,
+    "cache_read_input_tokens": 96737,
+    "input_tokens": 4,
+    "output_tokens": 2216,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 3756,
+  "output_tokens_details": {
+   "thinking_tokens": 931
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
