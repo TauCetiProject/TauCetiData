@@ -1,0 +1,165 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.1059746,
+   "model": "claude-opus-5-5",
+   "returncode": 0,
+   "secs": 34.1,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 1101
+    },
+    "cache_creation_input_tokens": 1101,
+    "cache_read_input_tokens": 111928,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 6,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 1101
+      },
+      "cache_creation_input_tokens": 1101,
+      "cache_read_input_tokens": 55790,
+      "input_tokens": 4,
+      "output_tokens": 3899,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 3903,
+    "output_tokens_details": {
+     "thinking_tokens": 1144
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "f9d9081050d3243675ad586a8f7481a9876ed281",
+ "cli_dirty": false,
+ "cli_sha": "a447615b8797ab1571429bd85f089733aaa797bc",
+ "cost_usd": 0.105975,
+ "dedupe_key": "TauCetiProject/TauCeti|59589|ef7741bd6cef6e892cf49789839ff580ef5d77a0|proof-quality|claude-opus-5-5|7e3055c7c3536d99|production|1",
+ "diff_blob": "ac9bc6f76be51eb3a38dc84aabf89e2ae7fd19a597a35d721f9c8745198163a8",
+ "diff_sha256": "ac9bc6f76be51eb3a38dc84aabf89e2ae7fd19a597a35d721f9c8745198163a8",
+ "duration_s": 34.1,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "The diff contains about a dozen copies of `let : Category O\u2082 := H\u2082/V\u2082` followed by `exact (Quiver.Hom.cast_eq_iff_heq _ _ _ _)\u2026`.",
+   "file": "TauCeti/CategoryTheory/DoubleCategory/Basic.lean",
+   "fix": "Add `edgeCast_eq_iff_heq (C) (ha) (hb) (f) (g) : edgeCast C ha hb f = g \u2194 f \u224d g` next to `edgeCast_eq_iff`, proved by `subst ha hb; exact heq_iff_eq.symm`, and use it at every one of these sites.",
+   "issue": "There is no `edgeCast_eq_iff_heq` lemma. Every caller sets up a local `let : Category O := \u2026` instance and calls `Quiver.Hom.cast_eq_iff_heq` itself: `StrictDoubleFunctor.ext` (twice), `congr_hMap`, `congr_vMap`, `comapIso_comp_map`, `comapIso_inv_map_hId`, the `hv` facts in the `hComp`/`vComp` helpers, the `comapIso` `map` field (twice), `comapIso_inv_map` (twice), and `swapCat_hvFG`/`swapCat_hvGF`.",
+   "line": 0
+  },
+  {
+   "evidence": "`comapIso_inv_map_hComp` uses `(comapIso_comp_map hGF p)` in the same argument position where the `map` field inlines the proof.",
+   "file": "TauCeti/CategoryTheory/DoubleCategory/Comap.lean",
+   "fix": "Replace each inline `by let \u2026; exact (Quiver.Hom.cast_eq_iff_heq \u2026).2 (congr_arg_heq \u2026)` block with `comapIso_comp_map hGF p` (or `\u2026 q`).",
+   "issue": "The `map` field of `comapIso.inv` and the statement of `comapIso_inv_map` prove `edgeCast H\u2082 \u2026 (F.map (G.map p)) = p` inline, even though that is exactly `comapIso_comp_map hGF p`, which the private helpers already use for the same purpose.",
+   "line": 0
+  },
+  {
+   "evidence": "The `comapIso_inv_map_hComp` statement is about 45 lines, almost all of it repeated `edgeCast_eq_iff` boilerplate.",
+   "file": "TauCeti/CategoryTheory/DoubleCategory/Comap.lean",
+   "fix": "Define a private `comapIsoInvMap` (the `castObj` along `hGF`) together with its `castObj_heq` fact. State the functoriality helpers in terms of it and use it as the `map` field.",
+   "issue": "The inverse cell map has no name, so `comapIso_inv_map_hId`/`vId`/`hComp`/`vComp` and `comapIso_inv_map` each re-spell nested eight-argument `castObj (\u2026) ((edgeCast_eq_iff \u2026).1 \u2026).symm` chains, and `hComp`/`vComp` re-spell them twice more inside the statement. This hides why the proofs work.",
+   "line": 0
+  },
+  {
+   "evidence": "The same three-line unfolding prefix and the same `have ho/hh/hv` block appear in each helper.",
+   "file": "TauCeti/CategoryTheory/DoubleCategory/Comap.lean",
+   "fix": "Prove simp lemmas for `comap`'s `hId`, `vId`, `hComp` and `vComp` (or a `comap_cell_heq` lemma) and rewrite with those. Factor `ho`/`hh`/`hv` into one private lemma.",
+   "issue": "All four `comapIso_inv_map_*` helpers start with `dsimp only [StrictDoubleCategory.comap]; rw [DoubleCategoryStruct.comap_cast]; dsimp only [DoubleCategoryStruct.comap]`, which works by unfolding `comap`. They also repeat the same local `ho`/`hh`/`hv` facts in the `hComp` and `vComp` cases.",
+   "line": 0
+  },
+  {
+   "evidence": "`(by exact hp) (by exact hq) \u2026` in the `castObj_rfl_obj` statement; `erw [InducedCategory.eqToHom_hom, InducedCategory.eqToHom_hom]` in `swapCat_functor_comp_inverse`.",
+   "file": "TauCeti/CategoryTheory/DoubleCategory/Basic.lean",
+   "fix": "Add an `edgeCast_rfl : edgeCast C rfl rfl f = f` simp lemma and use `(edgeCast_rfl \u2026).trans hp`. For the example, prove the morphism part with `simp` (or via `InducedCategory.hom_ext` plus `simp`) instead of a `dsimp only` chain followed by `erw`.",
+   "issue": "The statement of `castObj_rfl_obj` passes `(by exact hp)` etc. where `edgeCast H rfl rfl p = p'` is expected. It only typechecks because `Quiver.Hom.cast rfl rfl` reduces to the identity, and nothing documents that. In `Quintet/Basic.lean`, `swapCat_functor_comp_inverse` closes with `erw` after a long `dsimp only` chain of named Mathlib lemmas, which is fragile across Mathlib renames.",
+   "line": 0
+  },
+  {
+   "evidence": "`have hhom : swapIso.hom = \u2026 := comapIso_hom (quintet Cat.{0, 0}) \u2026`, a block of about 12 lines.",
+   "file": "TauCeti/Examples/CategoryTheory/DoubleCategory/Quintet/Basic.lean",
+   "fix": "Use `simp [swapIso, comapIso_hom, comapProjection_obj, swapCat]` (or `rw [swapIso, comapIso_hom]`) and drop the restated `have`.",
+   "issue": "`swapIso_hom_obj_natCategory` restates `comapIso_hom`, with all ten arguments, inside a `have` just to rewrite with it, even though `comapIso_hom` is a simp lemma proved by `rfl`.",
+   "line": 0
+  }
+ ],
+ "head_sha": "ef7741bd6cef6e892cf49789839ff580ef5d77a0",
+ "merge_base_sha": "f9d9081050d3243675ad586a8f7481a9876ed281",
+ "mode": "commit",
+ "model": "claude-opus-5-5",
+ "pr": 59589,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "867f8445b4b48dd8ea8160f994848c8cb3598adbfc68060ee7d683903ab4b3c5",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "proof-quality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "a447615b8797ab1571429bd85f089733aaa797bc",
+ "rubrics_version": "7e3055c7c3536d99",
+ "run_id": "r-20261213T182932Z-59589-proof-quality-20ab5c",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-13T18:29:32Z",
+ "submitted_by": "kim-em",
+ "summary": "The transport API has the right shape, but the step from `edgeCast` to heterogeneous equality is redone by hand many times, one proof is inlined where a helper already exists, and the `comapIso` helpers have unreadable statements and unfolding-based proofs. Two proofs also rest on undocumented definitional equality or a brittle chain of named lemmas.",
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 0,
+  "successful_calls": 0,
+  "total_calls": 0,
+  "trace_truncated": false
+ },
+ "transcript_blob": "2f84375d93f4168fd298f6d4300b2827e2dc61b9b11a049f794d0904d68f1fb9",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 1101
+  },
+  "cache_creation_input_tokens": 1101,
+  "cache_read_input_tokens": 111928,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 6,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 1101
+    },
+    "cache_creation_input_tokens": 1101,
+    "cache_read_input_tokens": 55790,
+    "input_tokens": 4,
+    "output_tokens": 3899,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 3903,
+  "output_tokens_details": {
+   "thinking_tokens": 1144
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
