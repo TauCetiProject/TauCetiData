@@ -1,0 +1,293 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 454.9,
+   "usage": {
+    "cache_read_input_tokens": 3984091,
+    "input_tokens": 312138,
+    "output_tokens": 58590,
+    "reasoning_output_tokens": 53913
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "9898011e3875ebc55f6cd2f352c1f5dd1bc3da63",
+ "cli_dirty": false,
+ "cli_sha": "eeddcfde3c314377cd57a589244165f45d5cb51e",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|58926|8cccc459208b2fe6bf0998ca7af8967949627728|api-design|gemini-pro-orchestrator-neon|7e3055c7c3536d99|production|1",
+ "diff_blob": "7d5427af4fd36264d5c1b4c6f1fec6c6df09371d78a33c6692644d14dbabf2e9",
+ "diff_sha256": "7d5427af4fd36264d5c1b4c6f1fec6c6df09371d78a33c6692644d14dbabf2e9",
+ "duration_s": 454.9,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`Pfaffian.lean:64-75` states `(b.reindex e.symm.toEquiv).pfaffian \u03c9 = b.pfaffian \u03c9` with inline `have hm`; `Mathlib/LinearAlgebra/Basis/Defs.lean:181-185` defines `Basis.reindex (e : \u03b9 \u2243 \u03b9')`, `Mathlib/Order/Hom/Basic.lean:911-913` has `@[simp] OrderIso.toEquiv_symm : e.symm.toEquiv = e.toEquiv.symm`, and `TauCeti/LinearAlgebra/Matrix/Pfaffian/Basic.lean:110-112` marks `@[simp] Matrix.pfaffian_submatrix_orderIso`.",
+   "file": "TauCeti/LinearAlgebra/ExteriorPower/Pfaffian.lean",
+   "fix": "Export `@[simp] theorem toAlternatingMatrix_reindex (b : Module.Basis \u03b9 R M) (e : \u03b9 \u2243 \u03ba) (\u03c9 : \u22c0[R]^2 M) : (b.reindex e).toAlternatingMatrix \u03c9 = (b.toAlternatingMatrix \u03c9).submatrix e.symm e.symm` in `TauCeti/LinearAlgebra/ExteriorPower/AlternatingMatrix.lean`, and restate `pfaffian_reindex_orderIso` as `@[simp]` for `e : \u03b9 \u2243o \u03ba` with LHS `(b.reindex e.toEquiv).pfaffian \u03c9` (passing `eb.symm` / `ec.symm` in `pfaffian_smul_topVector_eq`).",
+   "issue": "`Module.Basis.pfaffian_reindex_orderIso` takes `e : \u03ba \u2243o \u03b9` with the non-`simp`-normal LHS `(b.reindex e.symm.toEquiv).pfaffian \u03c9` and omits `@[simp]`, so it cannot rewrite `(b.reindex e.toEquiv).pfaffian \u03c9` for `e : \u03b9 \u2243o \u03ba`; its proof also hides the matrix reindexing law `(b.reindex e).toAlternatingMatrix \u03c9 = (b.toAlternatingMatrix \u03c9).submatrix e.symm e.symm` inline.",
+   "line": 64
+  },
+  {
+   "evidence": "`PairingDual.lean:145-154` only provides `toDualAlternatingEquiv \u03c9 ![\u03c6, \u03c8] = toDualBilin \u03c9 \u03c6 \u03c8` and no `symm` lemma; compare `LinearMap.IsAlt.toAlternatingMap_apply` (`TauCeti/LinearAlgebra/BilinearMap/Multilinear.lean:82-85`) and `LinearMap.IsAlt.exteriorSquareEquiv_\u03b9Multi` (`TauCeti/LinearAlgebra/ExteriorPower/Square.lean:179-184`), which both quantify over `v : Fin 2 \u2192 _`.",
+   "file": "TauCeti/LinearAlgebra/ExteriorPower/PairingDual.lean",
+   "fix": "Generalize `@[simp] toDualAlternatingEquiv_apply` to `(v : Fin 2 \u2192 Module.Dual R M) : toDualAlternatingEquiv \u03c9 v = toDualBilin \u03c9 (v 0) (v 1)` and add `@[simp] theorem toDualBilin_toDualAlternatingEquiv_symm ... (A : (Module.Dual R M) [\u22c0^Fin 2]\u2192\u2097[R] R) (\u03c6 \u03c8 : Module.Dual R M) : toDualBilin (toDualAlternatingEquiv.symm A) \u03c6 \u03c8 = A ![\u03c6, \u03c8]`.",
+   "issue": "`toDualAlternatingEquiv_apply` only matches `![\u03c6, \u03c8]` rather than an arbitrary `v : Fin 2 \u2192 Module.Dual R M` (so `simp` fails on `toDualAlternatingEquiv \u03c9 v`, e.g. after `ext v`), and there is no `@[simp]` lemma characterizing `toDualBilin (toDualAlternatingEquiv.symm A)`.",
+   "line": 151
+  },
+  {
+   "evidence": "`Pfaffian.lean:48-50` omits `@[simp]`, whereas `TauCeti/LinearAlgebra/Matrix/Pfaffian/Basic.lean:99-101` annotates `Matrix.pfaffian_smul` with `@[simp]`.",
+   "file": "TauCeti/LinearAlgebra/ExteriorPower/Pfaffian.lean",
+   "fix": "Annotate `Module.Basis.pfaffian_smul` with `@[simp]`.",
+   "issue": "`Module.Basis.pfaffian_smul` is a normal-form scaling law missing `@[simp]`.",
+   "line": 48
+  },
+  {
+   "evidence": "`Pfaffian.lean:142-147` omits `@[simp]`, whereas `TauCeti/LinearAlgebra/Matrix/Pfaffian/Basic.lean:99-101` annotates `Matrix.pfaffian_smul` and `TauCeti/LinearAlgebra/ExteriorPower/Basic.lean:466-467` annotates `exteriorPower.map_smul_eq_pow_smul` with `@[simp]`.",
+   "file": "TauCeti/LinearAlgebra/ExteriorPower/Pfaffian.lean",
+   "fix": "Annotate `exteriorPower.pfaffian_smul` with `@[simp]`.",
+   "issue": "`exteriorPower.pfaffian_smul` is a normal-form scaling law missing `@[simp]`.",
+   "line": 142
+  }
+ ],
+ "head_sha": "8cccc459208b2fe6bf0998ca7af8967949627728",
+ "merge_base_sha": "9898011e3875ebc55f6cd2f352c1f5dd1bc3da63",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 58926,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "reactivation",
+ "prompt_sha256": "efe17577ac6d27074ec2f81b6bd9861d25939ffebcdd592595755a70289b7e8f",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "api-design",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "eeddcfde3c314377cd57a589244165f45d5cb51e",
+ "rubrics_version": "7e3055c7c3536d99",
+ "run_id": "r-20261218T162052Z-58926-api-design-066435",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-18T16:20:52Z",
+ "submitted_by": "kim-em",
+ "summary": "Withdrawing both contested Round 1 subfindings: `Module.subsingleton` already covers exterior powers and `Nat.even_choose_two_iff`/`Nat.neg_one_pow_choose_two` already cover the parity and sign identity, matching the reuse review. Three API issues remain in the repaired surface: `pfaffian_reindex_orderIso` takes the order isomorphism backwards in non-`simp`-normal form (leaving `toAlternatingMatrix_reindex` inline), `toDualAlternatingEquiv` lacks general-vector and `symm` evaluation lemmas, and the two `pfaffian_smul` lemmas lack `@[simp]`.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/ExteriorPower/Pfaffian.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/LogCalabiYauPairs/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/LogCalabiYauPairs/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/LogCalabiYauPairs/Suggested.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/ExteriorAlgebra/DividedPowers.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/ExteriorPower/AlternatingMatrix.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/ExteriorPower/PairingDual.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/ExteriorPower/WedgePairing.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/Matrix/Alternating/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/Matrix/Determinant/FromBlocks.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/Matrix/Determinant/Skew.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/Matrix/Pfaffian/Congruence.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/Matrix/Pfaffian/Determinant.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Data/Nat/Choose/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/ExteriorPower/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/ExteriorPower/BaseChange.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/ExteriorPower/Square.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/BilinearForm/Squares.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/Matrix/Pfaffian/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/Matrix/Pfaffian/Block.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/Matrix/Pfaffian/DividedPower.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Module/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/ExteriorPower/Basis.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/Matrix/BilinearForm.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/ExteriorPower/Pairing.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/ExteriorPower/BaseChange.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/BilinearMap/Multilinear.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/Basis/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/Basis/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/ExteriorAlgebra/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/ExteriorPower/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/CliffordAlgebra/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/TensorAlgebra/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/ExteriorAlgebra/OfAlternating.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Polynomial/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/TensorProduct/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/Matrix/ToLin.lean",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 45,
+  "total_calls": 46,
+  "trace_truncated": true
+ },
+ "transcript_blob": "f4540943133a33dd856999c52eadcfb51f6e5a00b77747a88c899ba3cca36a37",
+ "usage": {
+  "cache_read_input_tokens": 3984091,
+  "input_tokens": 312138,
+  "output_tokens": 58590,
+  "reasoning_output_tokens": 53913
+ },
+ "verdict": "request_changes"
+}
