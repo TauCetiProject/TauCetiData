@@ -1,0 +1,307 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 547.6,
+   "usage": {
+    "cache_read_input_tokens": 4004634,
+    "input_tokens": 337920,
+    "output_tokens": 77638,
+    "reasoning_output_tokens": 71706
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "2e5ce2b8d1db4312b184b42c5ee179ba0461e696",
+ "cli_dirty": false,
+ "cli_sha": "eeddcfde3c314377cd57a589244165f45d5cb51e",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|48645|2c35b4e1b72e37f246f396b3e8dbdbce79043c1e|api-design|gemini-pro-orchestrator-neon|7e3055c7c3536d99|production|1",
+ "diff_blob": "ccad6bf1d7dde12ebd2c376ca68952e72485a5e4aea6403ea183db6b1942b99b",
+ "diff_sha256": "ccad6bf1d7dde12ebd2c376ca68952e72485a5e4aea6403ea183db6b1942b99b",
+ "duration_s": 547.6,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`FiniteType/IteratedTensorProduct.lean:79,94-97,106-111` (`def iteratedTensorProduct`, `iteratedTensorProduct_obj`, `@[simp] toBialgHom_includeFactor`, only used explicitly via `rw` at line 161) and `Symplectic/Product/Basic.lean:39-43,62-67` (`abbrev coordinateInclusion`, `@[simp] pointsMulEquiv_apply`).",
+   "file": "TauCeti/Algebra/AlgebraicGroup/FiniteType/IteratedTensorProduct.lean",
+   "fix": "Remove `@[simp]` from `toBialgHom_includeFactor` (matching the non-`@[simp]` `forget\u2082_commHopfAlgCat_map_mkQuotient` and `toBialgHom_tensorProductDesc`).",
+   "issue": "`@[simp] theorem toBialgHom_includeFactor` rewrites `toBialgHom (includeFactor R H i)` to `(... \u226b eqToHom (iteratedTensorProduct_obj R H).symm).hom`. Because `iteratedTensorProduct` is an opaque `def`, `eqToHom` cannot reduce across modules, and because `toBialgHom` and `Symplectic.Product.coordinateInclusion` are `abbrev`s, downstream `simp` on `(coordinateInclusion R m i).hom` or `Symplectic.Product.pointsMulEquiv R m A p i` (via `@[simp] pointsMulEquiv_apply`) injects a stuck `eqToHom`.",
+   "line": 106
+  },
+  {
+   "evidence": "`FiniteType/IteratedTensorProduct.lean:37-91` versus `Smooth/Product.lean:107-150` (which keeps `smooth_finTensor` private and exposes `_root_.CommHopfAlgCat.smooth_iteratedTensorProduct` and `FiniteTypeCommHopfAlgCat.smooth_iteratedTensorProduct` without touching `FiniteTypeCommHopfAlgCat.FinTensor`).",
+   "file": "TauCeti/Algebra/AlgebraicGroup/FiniteType/IteratedTensorProduct.lean",
+   "fix": "Delete the unused public `FinTensor` declarations and `iteratedTensorProduct_def`, and export `_root_.CommHopfAlgCat.finiteType_iteratedTensorProduct` for arbitrary `[Finite \u03b9]` (matching `_root_.CommHopfAlgCat.smooth_iteratedTensorProduct` in `Smooth/Product.lean:123`).",
+   "issue": "The public `FinTensor` namespace (`tensorProduct`, `tensorProduct_zero`, `tensorProduct_succ`, lines 52\u201372) and `iteratedTensorProduct_def` (lines 87\u201391) are unused outside this file and lack any characteristic API (`includeFactor`, `Desc`, `hom_ext`, `IsColimit`, `PointsMulEquiv`), while `FinTensor.finiteType_tensorProduct` (line 37) only handles `Fin n` on `CommHopfAlgCat.FinTensor.tensorProduct` and omits `_root_.CommHopfAlgCat.finiteType_iteratedTensorProduct` for general `[Finite \u03b9]`.",
+   "line": 37
+  },
+  {
+   "evidence": "`CommHopfAlgCat/IteratedTensorProduct.lean:40-213,223-226`: `includeFactor`, `finiteProductDesc`, `finiteProduct_hom_ext`, and `finiteProductPointsMulEquiv` on `FinTensor.tensorProduct` are all `private`, and `FinTensor` is only used downstream for `Fin`-induction in `FiniteType/IteratedTensorProduct.lean:37-85` and `Smooth/Product.lean:107-128`.",
+   "file": "TauCeti/Algebra/AlgebraicGroup/CommHopfAlgCat/IteratedTensorProduct.lean",
+   "fix": "Make `FinTensor` (`tensorProduct`, `tensorProduct_zero`, `tensorProduct_succ`, `tensorProductZeroAlgEquiv`) `private`, drop public `iteratedTensorProduct_def`, and expose coordinate-free structural API directly on `iteratedTensorProduct` (such as an empty-family `\u2243\u2090[R] R` for `[IsEmpty \u03b9]` with evaluation lemmas, reindexing along `\u03b9' \u2243 \u03b9`, and splitting off a factor or an equivalence-invariant induction lemma) for `FiniteType` and `Smooth` to use.",
+   "issue": "`FinTensor.tensorProduct`, `tensorProduct_zero`, `tensorProduct_succ`, `tensorProductZeroAlgEquiv` (lines 40\u201371), and `iteratedTensorProduct_def` (lines 223\u2013226) leak the internal `Fin`-recursive construction and its non-canonical `Finite.equivFin \u03b9` choice into the public API while hiding all of `FinTensor`'s coproduct/points API as `private`; `tensorProductZeroAlgEquiv` also has no characteristic lemmas and applies only to `Fin 0` rather than arbitrary `[IsEmpty \u03b9]`.",
+   "line": 40
+  },
+  {
+   "evidence": "`FiniteType/Product.lean:321-330` uses `@[simp]` instead of `@[reassoc (attr := simp)]`.",
+   "file": "TauCeti/Algebra/AlgebraicGroup/FiniteType/Product.lean",
+   "fix": "Annotate both theorems with `@[reassoc (attr := simp)]`, matching `CommHopfAlgCat/Product.lean:107,116` and lines 163\u2013197 of this file.",
+   "issue": "`@[simp] theorem includeLeft_tensorProductDesc` (line 321) and `@[simp] theorem includeRight_tensorProductDesc` (line 327) lack `@[reassoc]`, so `simp` cannot simplify `includeLeft H K \u226b tensorProductDesc f g \u226b h` or `includeRight H K \u226b tensorProductDesc f g \u226b h`.",
+   "line": 321
+  },
+  {
+   "evidence": "`CommHopfAlgCat/IteratedTensorProduct.lean:246-248` compared with `CommHopfAlgCat/Product.lean:107,116`.",
+   "file": "TauCeti/Algebra/AlgebraicGroup/CommHopfAlgCat/IteratedTensorProduct.lean",
+   "fix": "Change `@[simp]` to `@[reassoc (attr := simp)]`.",
+   "issue": "`@[simp] theorem includeFactor_iteratedTensorProductDesc` lacks `@[reassoc]`, so `simp` cannot simplify `includeFactor R H i \u226b iteratedTensorProductDesc R H f \u226b g`.",
+   "line": 246
+  },
+  {
+   "evidence": "`FiniteType/IteratedTensorProduct.lean:121-124` compared with `CommHopfAlgCat/Product.lean:107,116`.",
+   "file": "TauCeti/Algebra/AlgebraicGroup/FiniteType/IteratedTensorProduct.lean",
+   "fix": "Change `@[simp]` to `@[reassoc (attr := simp)]`.",
+   "issue": "`@[simp] theorem includeFactor_iteratedTensorProductDesc` lacks `@[reassoc]`, so `simp` cannot simplify `includeFactor R H i \u226b iteratedTensorProductDesc R H f \u226b g`.",
+   "line": 121
+  }
+ ],
+ "head_sha": "2c35b4e1b72e37f246f396b3e8dbdbce79043c1e",
+ "merge_base_sha": "2e5ce2b8d1db4312b184b42c5ee179ba0461e696",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 48645,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "badcccd82599f8c4f7ec5e81691c933250decfcff542a7987144b64458b67eb0",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "api-design",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "eeddcfde3c314377cd57a589244165f45d5cb51e",
+ "rubrics_version": "7e3055c7c3536d99",
+ "run_id": "r-20261218T133156Z-48645-api-design-4897ba",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-18T13:31:56Z",
+ "submitted_by": "kim-em",
+ "summary": "The PR has a bad `@[simp]` annotation on `toBialgHom_includeFactor` that injects an irreducible `eqToHom` into downstream `simp` goals, over-exposes incomplete internal `FinTensor` helpers instead of coordinate-free `iteratedTensorProduct` API (including the missing `CommHopfAlgCat.finiteType_iteratedTensorProduct`), and omits `@[reassoc]` on four categorical `Desc` `simp` lemmas.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/MordellLawrenceVenkatesh/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/MordellLawrenceVenkatesh/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/MordellLawrenceVenkatesh/Suggested.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/AlgebraicGroup/CommHopfAlgCat/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/AlgebraicGroup/CommHopfAlgCat/Product.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/AlgebraicGroup/FiniteType/CommHopfAlgCat.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/AlgebraicGroup/FiniteType/Product.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/AlgebraicGroup/Product.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/AlgebraicGroup/Center/GeometricPoints.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/AlgebraicGroup/Center/BaseChange.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/AlgebraicGroup/CommHopfAlgCat/IteratedTensorProduct.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/AlgebraicGroup/FiniteType/IteratedTensorProduct.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/AlgebraicGroup/HopfIdeal/Points/Separation.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/AlgebraicGroup/Smooth/CharZero.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/AlgebraicGroup/Smooth/Product.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/AlgebraicGroup/Symplectic/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/AlgebraicGroup/Symplectic/Normal.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/AlgebraicGroup/Symplectic/Product/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/AlgebraicGroup/Symplectic/Product/Normal.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Group/Equiv/Pi.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Group/Subgroup/Pi.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/GroupTheory/NormalSubgroup/Perfect.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/Matrix/GeneralLinearGroup/Symplectic/Product.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/Matrix/GeneralLinearGroup/Symplectic/Simple.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/AlgebraicGroup/Derived/Perfect.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/AlgebraicGroup/Symplectic/Derived.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/Matrix/GeneralLinearGroup/Symplectic/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/Matrix/GeneralLinearGroup/Symplectic/Perfect.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/AlgebraicGroup/Symplectic/Center.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/AlgebraicGroup/Hopf/Map.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/AlgebraicGroup/Symplectic/Smooth.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/AlgebraicGroup/HopfIdeal/Central/Vanishing.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Bialgebra/TensorProduct.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/AlgebraicGroup/HopfIdeal/Quotient/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/AlgebraicGroup/Center/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/AlgebraicGroup/HopfIdeal/Points/Vanishing.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/FiniteType/PointSeparation.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/AlgebraicGroup/HopfIdeal/Points/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/AlgebraicGroup/HopfIdeal/Points/Naturality.lean",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 55,
+  "total_calls": 55,
+  "trace_truncated": true
+ },
+ "transcript_blob": "2fb3beb8f1b6da4852a30d0e457b056c4204a326ddff11768fd827e9e7da45e0",
+ "usage": {
+  "cache_read_input_tokens": 4004634,
+  "input_tokens": 337920,
+  "output_tokens": 77638,
+  "reasoning_output_tokens": 71706
+ },
+ "verdict": "request_changes"
+}
