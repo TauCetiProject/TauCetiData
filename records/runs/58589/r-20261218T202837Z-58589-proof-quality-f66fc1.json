@@ -1,0 +1,300 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 480.6,
+   "usage": {
+    "cache_read_input_tokens": 3975591,
+    "input_tokens": 254138,
+    "output_tokens": 60435,
+    "reasoning_output_tokens": 55533
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "1d6a8ac64b727b6ae196f7180bc4dad2759c9ebc",
+ "cli_dirty": false,
+ "cli_sha": "eeddcfde3c314377cd57a589244165f45d5cb51e",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|58589|d234bf9dc13af1731a9049df178bf8ab7fffd4f0|proof-quality|gemini-pro-orchestrator-neon|7e3055c7c3536d99|production|1",
+ "diff_blob": "f49fcdee2d889d4cd8b829b7d9a248a6843a87ad296dc9f23679e15ac3e2138f",
+ "diff_sha256": "f49fcdee2d889d4cd8b829b7d9a248a6843a87ad296dc9f23679e15ac3e2138f",
+ "duration_s": 480.6,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "Reversal.lean:44 (`by rfl`), :49 (`(rfl)`), :54 (`(rfl)`), :230-232 (`have hG ... := rfl`), :236 (`rfl`); Mathlib provides @[simp] Units.coe_map (Units/Hom.lean:83), Units.coe_mapEquiv and Units.mapEquiv_symm (Units/Equiv.lean:51,55), RingHom.mapMatrix_apply, RingEquiv.mapMatrix_apply, and RingEquiv.mapMatrix_symm (Matrix/Basic.lean:647,678,690), and RingEquiv.symm_symm (Ring/Equiv.lean:258).",
+   "file": "TauCeti/Algebra/Category/FrobeniusModuleCat/Matrix/Reversal.lean",
+   "fix": "Factor one helper bridging Units.map (RingHom.mapMatrix (\u03c3 : R \u2192+* R) : ...) A and Units.mapEquiv (\u03c3.mapMatrix).toMulEquiv A via Units.ext (by simp), prove reverseMatrix_symm_eq with rw [reverseMatrix, RingEquiv.symm_symm] and reverseMatrix_eq_symm via Units.ext (by simp) (using Units.mapEquiv_symm and RingEquiv.mapMatrix_symm), and reuse these in reverseMatrix_eq and reverse_gauge_matrix to eliminate all five rfls.",
+   "issue": "Five proofs rely on undocumented rfl across Units.map/Units.mapEquiv, RingHom.mapMatrix/RingEquiv.mapMatrix, and .symm coercions: reverseMatrix_eq (:44), reverseMatrix_eq_symm (:49), reverseMatrix_symm_eq (:54), and reverse_gauge_matrix (hG at :232 and the closing rfl at :236).",
+   "line": 44
+  },
+  {
+   "evidence": "Reversal.lean:162-174; comp_val, id_val, homMk_val (Category.lean:72,79,81), NatIso.ofComponents_hom_app (CategoryTheory/NatIso.lean:177), and Matrix.one_mul/Matrix.mul_one (Matrix/Mul.lean:479,485) are all @[simp].",
+   "file": "TauCeti/Algebra/Category/FrobeniusModuleCat/Matrix/Reversal.lean",
+   "fix": "Replace all three erw blocks with simp [reverse, reverseReverseIso] (or dsimp [reverse]; simp), which unfolds the exposed reverse functor so object sizes reduce to Fin A.size/Fin B.size and closes each goal via @[simp] lemmas.",
+   "issue": "reverseEquivalence uses brittle 12-lemma and 10-lemma erw chains in unitIso (:164-166) and counitIso (:169-171), and functor_unitIso_comp (:173-174) pairs erw with an exact Matrix.one_mul 1 that silently unfolds reverseReverseIso and Iso.symm by defeq.",
+   "line": 164
+  },
+  {
+   "evidence": "Category.lean:164-168 (`change Units.map ...; simp`) and :171-176 (`let e := ...; change ...; simp [mul_assoc]`).",
+   "file": "TauCeti/Algebra/Category/FrobeniusModuleCat/Matrix/Category.lean",
+   "fix": "Replace change ...; simp with simp [gauge] and simp [gauge, mul_assoc] (unfolding the @[expose] definition directly), or restore comments documenting why change is needed.",
+   "issue": "gauge_one (:166) and gauge_gauge (:175) use change without any comment documenting why the goal cannot be reached otherwise (the PR removed the previous comments).",
+   "line": 166
+  },
+  {
+   "evidence": "Reversal.lean:134-143; simp already closes the post-change goal at :138 and :143 once reverse is unfolded.",
+   "file": "TauCeti/Algebra/Category/FrobeniusModuleCat/Matrix/Reversal.lean",
+   "fix": "Replace both change ...; simp blocks with simp [reverse], which unfolds the @[expose] functor and closes both horizontal equations via reverseMatrix_reverseMatrix and Matrix.map_one.",
+   "issue": "reverseReverseIso.hom (:135) and reverseReverseIso.inv (:140) use change ...; simp without documenting why change cannot be avoided (the comment at :130 above the docstring only notes the index type).",
+   "line": 135
+  },
+  {
+   "evidence": "Functor.lean:53-56; Mathlib/CategoryTheory/Action.lean:79 defines `@[simp] theorem coe_back (x : X) : ActionCategory.back (x : ActionCategory M X) = x`.",
+   "file": "TauCeti/Geometry/Shimura/AutomorphicBundles/ClassicalForms/AutomorphyFactor/Functor.lean",
+   "fix": "Add ActionCategory.coe_back to the simp only [...] list on lines 53-54 and delete the change on line 56.",
+   "issue": "toFunctor_eq_uncurry (:56) uses change C f.hom a.back = C f.hom (f.hom\u207b\u00b9 \u2022 b.back) to erase (\u2191(f.hom\u207b\u00b9 \u2022 b.back) : ActionCategory K X).back by definitional equality, when Mathlib already provides an explicit @[simp] lemma.",
+   "line": 56
+  }
+ ],
+ "head_sha": "d234bf9dc13af1731a9049df178bf8ab7fffd4f0",
+ "merge_base_sha": "1d6a8ac64b727b6ae196f7180bc4dad2759c9ebc",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 58589,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "reactivation",
+ "prompt_sha256": "1aa72fb1f9ac415138afedd5e8006bd419d5e752a3899fc4d737339f4df5d924",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "proof-quality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "eeddcfde3c314377cd57a589244165f45d5cb51e",
+ "rubrics_version": "7e3055c7c3536d99",
+ "run_id": "r-20261218T202837Z-58589-proof-quality-f66fc1",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-18T20:28:37Z",
+ "submitted_by": "kim-em",
+ "summary": "All five findings from the previous round (including the contested inline equivalence in existsUnique_zpowTimeTransport_iff, now replaced via FreeGroup.expSum) are resolved at PR head. Remaining proof-quality issues are wrapper-crossing rfl proofs and long erw chains in Reversal.lean, undocumented change blocks in Category.lean and Reversal.lean, and an avoidable change in AutomorphyFactor/Functor.lean.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Category/FrobeniusModuleCat/Matrix/Category.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Category/FrobeniusModuleCat/Matrix/InvariantLattice.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Category/FrobeniusModuleCat/Matrix/Reversal.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Category/FrobeniusModuleCat/Matrix/TimeTransport.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/FreeAbelianGroup/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Group/Action/TransportSquare.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/FieldTheory/RatFunc/Mobius.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Shimura/AutomorphicBundles/ClassicalForms/AutomorphyFactor/Functor.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Shimura/AutomorphicBundles/ClassicalForms/AutomorphyFactor/WordTransport.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/GroupTheory/FreeGroup/Abelianization/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/GroupTheory/FreeGroup/Abelianization/Finsupp.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/GroupTheory/FreeGroup/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/GroupTheory/FreeGroup/WordTransport.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/GroupTheory/PresentedGroup.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Topology/OpenPartialHomeomorph/Path/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Topology/OpenPartialHomeomorph/Path/Transport.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/Matrix/GeneralLinearGroup/Map.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Shimura/AutomorphicBundles/ClassicalForms/AutomorphyFactor/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Group/Action/End.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Group/Units/Hom.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Group/Units/Equiv.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory/Action.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/GroupTheory/Perm/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Group/End.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/Matrix/GeneralLinearGroup/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Data/Matrix/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Group/End.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Data/Matrix/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Data/Matrix/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Data/Matrix/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Ring/Equiv.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Data/Matrix/Mul.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Data/Matrix/Mul.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory/NatIso.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory/NatIso.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Group/Action/End.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Group/Action/End.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/GroupTheory/PresentedGroup.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/GroupTheory/PresentedGroup.lean",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 46,
+  "total_calls": 47,
+  "trace_truncated": true
+ },
+ "transcript_blob": "930f8e3dde9bf389d68858b8ea99cc4c4931d37663aed5e00dac8ed4c6b06c3f",
+ "usage": {
+  "cache_read_input_tokens": 3975591,
+  "input_tokens": 254138,
+  "output_tokens": 60435,
+  "reasoning_output_tokens": 55533
+ },
+ "verdict": "request_changes"
+}

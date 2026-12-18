@@ -1,0 +1,321 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 669.8,
+   "usage": {
+    "cache_read_input_tokens": 7200782,
+    "input_tokens": 355499,
+    "output_tokens": 88875,
+    "reasoning_output_tokens": 82064
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "1d6a8ac64b727b6ae196f7180bc4dad2759c9ebc",
+ "cli_dirty": false,
+ "cli_sha": "eeddcfde3c314377cd57a589244165f45d5cb51e",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|58589|d234bf9dc13af1731a9049df178bf8ab7fffd4f0|api-design|gemini-pro-orchestrator-neon|7e3055c7c3536d99|production|1",
+ "diff_blob": "f49fcdee2d889d4cd8b829b7d9a248a6843a87ad296dc9f23679e15ac3e2138f",
+ "diff_sha256": "f49fcdee2d889d4cd8b829b7d9a248a6843a87ad296dc9f23679e15ac3e2138f",
+ "duration_s": 669.8,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`Reversal.lean:147-151,183-221`: `Subtype.val` simplifies its non-dependent argument first, so `((reverseEquivalence \u03c3).unitIso.hom.app A).val` simplifies to `(reverseReverseIso \u03c3 A).inv.val` and then to `1` (and likewise for the other three).",
+   "file": "TauCeti/Algebra/Category/FrobeniusModuleCat/Matrix/Reversal.lean",
+   "fix": "Remove `@[simp]` from those four `_app_val` lemmas (or remove the four redundant lemmas altogether, matching `TauCeti/Algebra/Category/FrobeniusModuleCat/Reversal.lean:184-210`).",
+   "issue": "`reverseEquivalence_unitIso_hom_app_val` (line 203), `reverseEquivalence_unitIso_inv_app_val` (line 208), `reverseEquivalence_counitIso_hom_app_val` (line 213), and `reverseEquivalence_counitIso_inv_app_val` (line 218) are marked `@[simp]`, but their LHSes are not in simp normal form because `simp` already rewrites them to `1` via `reverseEquivalence_{unitIso,counitIso}_{hom,inv}_app` (lines 183\u2013201) followed by `reverseReverseIso_{hom,inv}_val` (lines 147\u2013151).",
+   "line": 203
+  },
+  {
+   "evidence": "`Reversal.lean:58-67,126-128`: `reverse_reverse_obj` cannot match `(reverse \u03c3).obj ((reverse \u03c3.symm).obj A)` in `simp` because the outer functor's shift is not syntactically `_.symm`.",
+   "file": "TauCeti/Algebra/Category/FrobeniusModuleCat/Matrix/Reversal.lean",
+   "fix": "Add `@[simp] theorem reverse_symm_reverse_obj (A : MatrixDifferenceSystem (\u03c3.symm : R \u2192+* R)) : (reverse \u03c3).obj ((reverse \u03c3.symm).obj A) = A := reverse_reverse_obj \u03c3.symm A`.",
+   "issue": "`reverse_reverse_obj` only covers `(reverse \u03c3.symm).obj ((reverse \u03c3).obj A) = A`, omitting the symmetric `@[simp]` involution lemma `(reverse \u03c3).obj ((reverse \u03c3.symm).obj A) = A`, even though the file develops both sides for `reverseMatrix` (`reverseMatrix_reverseMatrix` and `reverseMatrix_symm_reverseMatrix`).",
+   "line": 126
+  },
+  {
+   "evidence": "`TimeTransport.lean:282-306,319`; compare `Category.lean:164-176` (`gauge_one`, `gauge_gauge`) and `AutomorphyFactor/Basic.lean:250-257` (`changeFrame_one`, `changeFrame_changeFrame`).",
+   "file": "TauCeti/Algebra/Category/FrobeniusModuleCat/Matrix/TimeTransport.lean",
+   "fix": "Add `@[simp] theorem gaugeFamily_one : gaugeFamily \u03c3 1 A = A`, `@[simp] theorem gaugeFamily_gaugeFamily : gaugeFamily \u03c3 \u03b4 (gaugeFamily \u03c3 \u03b3 A) = gaugeFamily \u03c3 (\u03b4 * \u03b3) A`, and `theorem isTimeTransport_gauge_iff` (parallel to `isTimeTransport_reverse_iff` at line 319 and `transportSquare_gauge_iff`).",
+   "issue": "`gaugeFamily` lacks the action normal-form lemmas `gaugeFamily_one` and `gaugeFamily_gaugeFamily`, and `IsTimeTransport.gauge` (line 294) is only one-way instead of an `iff`, so cancelling a gauge via `h.gauge \u03b3\u207b\u00b9` does not simplify back to `A`.",
+   "line": 282
+  },
+  {
+   "evidence": "`TimeTransport.lean:308-350` defines `reverseFamily` via `reverseMatrix`, which provides both `@[simp]` involutions in `Reversal.lean:58-67`, but `reverseFamily` only exposes `reverseFamily_apply`, `reverseFamily_gaugeFamily`, and `reverseFamily_rescale`.",
+   "file": "TauCeti/Algebra/Category/FrobeniusModuleCat/Matrix/TimeTransport.lean",
+   "fix": "Add `@[simp] theorem reverseFamily_reverseFamily : reverseFamily \u03c3.symm (reverseFamily \u03c3 A) = A` and `@[simp] theorem reverseFamily_symm_reverseFamily : reverseFamily \u03c3 (reverseFamily \u03c3.symm A) = A`.",
+   "issue": "`reverseFamily` lacks the `@[simp]` involution lemmas `reverseFamily_reverseFamily` and `reverseFamily_symm_reverseFamily` parallel to `reverseMatrix_reverseMatrix` and `reverseMatrix_symm_reverseMatrix`.",
+   "line": 308
+  },
+  {
+   "evidence": "`Path/Basic.lean:30-103`: both equalities hold directly by induction using Mathlib's `OpenPartialHomeomorph.trans_refl`, `trans_assoc`, `refl_symm`, and `trans_symm_eq_symm_trans_symm` (`Mathlib/Topology/OpenPartialHomeomorph/Composition.lean:75,103,108`).",
+   "file": "TauCeti/Topology/OpenPartialHomeomorph/Path/Basic.lean",
+   "fix": "Add `pathOpenPartialHomeomorph_append : pathOpenPartialHomeomorph T (w\u2081 ++ w\u2082) = (pathOpenPartialHomeomorph T w\u2082).trans (pathOpenPartialHomeomorph T w\u2081)` and `pathOpenPartialHomeomorph_invRev : pathOpenPartialHomeomorph T (FreeGroup.invRev w) = (pathOpenPartialHomeomorph T w).symm`, and derive the existing projection lemmas from them.",
+   "issue": "`pathOpenPartialHomeomorph` returns an `OpenPartialHomeomorph X X`, yet the file omits the bundled interaction identities for `++` and `FreeGroup.invRev` and only provides componentwise projections (`_append_apply`, `mem_..._append_source`, `_invRev_source`, `_invRev_apply`), leaving `target`, `symm`, and `OpenPartialHomeomorph` equality uncharacterized.",
+   "line": 48
+  },
+  {
+   "evidence": "`Path/Transport.lean:253-286,301-322,391-404` and roadmap `QDifferenceIsomonodromy/README.md:1068-1070` (which calls for both presented-group relations and restricting each finite family of paths to a common domain).",
+   "file": "TauCeti/Topology/OpenPartialHomeomorph/Path/Transport.lean",
+   "fix": "Add `exists_commonPathDomain_presentedGroup_eq` (by applying `exists_commonPathDomain_rel_inter` to `exists_partialWordTransport_eq_of_presentedGroup`), matching `exists_commonPathDomain_wordDisp_eq`.",
+   "issue": "The file develops pairwise word independence for both `PresentedGroup` (`exists_partialWordTransport_eq_of_presentedGroup`, line 301) and `wordDisp` (`exists_partialWordTransport_eq_of_wordDisp`, line 373), but only exposes the finite-family common-domain theorem for `wordDisp` (`exists_commonPathDomain_wordDisp_eq`, line 391) while keeping the generic helper `exists_commonPathDomain_rel_inter` (line 253) `private`.",
+   "line": 301
+  },
+  {
+   "evidence": "`FreeAbelianGroup/Basic.lean:52-60`; compare `Mathlib/Algebra/FreeAbelianGroup/Finsupp.lean:44-48` (`toFinsupp_of`, `toFreeAddCommGroup_single`) and `TauCeti/GroupTheory/FreeGroup/Basic.lean:182-191`.",
+   "file": "TauCeti/Algebra/FreeAbelianGroup/Basic.lean",
+   "fix": "Add `@[simp] theorem freeCommEquivFinsupp_symm_ofAdd_single {\u03b9 : Type*} (i : \u03b9) (n : \u2124) : (freeCommEquivFinsupp \u03b9).symm (Multiplicative.ofAdd (Finsupp.single i n)) = FreeCommGroup.of i ^ n` (which also simplifies `n = 1` to `FreeCommGroup.of i` via `zpow_one`).",
+   "issue": "`freeCommEquivFinsupp : FreeCommGroup \u03b9 \u2243* Multiplicative (\u03b9 \u2192\u2080 \u2124)` has a forward generator evaluation lemma (`freeCommEquivFinsupp_of`, line 57) but no inverse evaluation lemma for `(freeCommEquivFinsupp \u03b9).symm`.",
+   "line": 52
+  },
+  {
+   "evidence": "`Abelianization/Basic.lean:138-149`; compare Mathlib's `Group.IsAbelianization.lift_comp` and `Group.IsAbelianization.lift_unique` (`Mathlib/GroupTheory/Abelianization/Defs.lean:333-350`).",
+   "file": "TauCeti/GroupTheory/FreeGroup/Abelianization/Basic.lean",
+   "fix": "Add `@[simp] theorem liftOfKerEqCommutator_comp : (liftOfKerEqCommutator q hq f hf).comp q = lift f` and `theorem liftOfKerEqCommutator_unique (\u03c6 : G \u2192* K) (h\u03c6 : \u2200 i, \u03c6 (q (of i)) = f i) : \u03c6 = liftOfKerEqCommutator q hq f hf`.",
+   "issue": "`FreeGroup.liftOfKerEqCommutator` defines a universal-property descent homomorphism out of an abelianization `q : FreeGroup \u03b9 \u2192* G`, but only exposes `liftOfKerEqCommutator_apply` (line 145) without its composition equation or uniqueness theorem.",
+   "line": 138
+  }
+ ],
+ "head_sha": "d234bf9dc13af1731a9049df178bf8ab7fffd4f0",
+ "merge_base_sha": "1d6a8ac64b727b6ae196f7180bc4dad2759c9ebc",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 58589,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "c4c20940fb1f46194f337894007fb8ab48c36bd4a31438e7a9921d1287a751eb",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "api-design",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "eeddcfde3c314377cd57a589244165f45d5cb51e",
+ "rubrics_version": "7e3055c7c3536d99",
+ "run_id": "r-20261218T200931Z-58589-api-design-cd62d2",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-18T20:09:31Z",
+ "submitted_by": "kim-em",
+ "summary": "The PR introduces four non-simp-normal-form `@[simp]` lemmas in `Reversal.lean` and leaves gaps in the characteristic and parallel API of `pathOpenPartialHomeomorph`, `gaugeFamily`, `reverseFamily`, `reverse`, `freeCommEquivFinsupp`, `FreeGroup.liftOfKerEqCommutator`, and presented-group common path domains.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Category/FrobeniusModuleCat/Matrix/Category.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/QDifferenceIsomonodromy/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/QDifferenceIsomonodromy/Suggested.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/QDifferenceIsomonodromy/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Shimura/AutomorphicBundles/ClassicalForms/AutomorphyFactor/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/FreeAbelianGroup/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/GroupTheory/FreeGroup/Abelianization/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/GroupTheory/FreeGroup/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/GroupTheory/PresentedGroup.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/FieldTheory/RatFunc/Mobius.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/Matrix/GeneralLinearGroup/Map.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Group/Action/End.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Category/FrobeniusModuleCat/Matrix/Reversal.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Category/FrobeniusModuleCat/Matrix/TimeTransport.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Group/Action/TransportSquare.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Shimura/AutomorphicBundles/ClassicalForms/AutomorphyFactor/Functor.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Shimura/AutomorphicBundles/ClassicalForms/AutomorphyFactor/WordTransport.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/GroupTheory/FreeGroup/Abelianization/Finsupp.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/GroupTheory/FreeGroup/WordTransport.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Topology/OpenPartialHomeomorph/Path/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Topology/OpenPartialHomeomorph/Path/Transport.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Category/FrobeniusModuleCat/Matrix/InvariantLattice.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory/Action.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/GroupTheory/PresentedGroup.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/GroupTheory/Abelianization/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/GroupTheory/Abelianization/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/FreeAbelianGroup/Finsupp.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Topology/OpenPartialHomeomorph/Composition.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Group/Action/End.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Category/FrobeniusModuleCat/Matrix/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory/Equivalence.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Category/FrobeniusModuleCat/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Category/FrobeniusModuleCat/Reversal.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory/Equivalence.lean",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 56,
+  "total_calls": 61,
+  "trace_truncated": true
+ },
+ "transcript_blob": "a5de287f31abc78d93006dbf6a9c2cd1d518dde298a279d390cc7a32e8562274",
+ "usage": {
+  "cache_read_input_tokens": 7200782,
+  "input_tokens": 355499,
+  "output_tokens": 88875,
+  "reasoning_output_tokens": 82064
+ },
+ "verdict": "request_changes"
+}
