@@ -1,0 +1,327 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 513.2,
+   "usage": {
+    "cache_read_input_tokens": 4314186,
+    "input_tokens": 329682,
+    "output_tokens": 73843,
+    "reasoning_output_tokens": 67794
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "1d6a8ac64b727b6ae196f7180bc4dad2759c9ebc",
+ "cli_dirty": false,
+ "cli_sha": "eeddcfde3c314377cd57a589244165f45d5cb51e",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|52849|70e7f1f600b52371dfdaca36e4c435e1debf9b80|generality|gemini-pro-orchestrator-neon|7e3055c7c3536d99|production|1",
+ "diff_blob": "98495ce49cb033ce8c6c0dce17c6dbf86832bf5da309223bc8b88047c4b3a653",
+ "diff_sha256": "98495ce49cb033ce8c6c0dce17c6dbf86832bf5da309223bc8b88047c4b3a653",
+ "duration_s": 513.2,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "Lines 131-134 of `VariableComass/Basic.lean` prove the upper bound using only `tsupport_applyFieldCLM_subset` and `hB'`, without forward-field smoothness or completeness.",
+   "file": "TauCeti/Analysis/Distribution/Mass/VariableComass/Basic.lean",
+   "fix": "Drop `[CompleteSpace G]` from `HasLocallyFiniteMass.comapLinearEquivField` and use the one-sided inequality `localMass (comapLinearEquivField B hB' T) K \u2264 localMassWithComass (fun x \u21a6 comassOfContinuousLinearMap (B x : F \u2192L[\u211d] G)) T K` (or `localMass_comp_le_of_enorm_apply_le`) instead of `localMass_comapLinearEquivField`.",
+   "issue": "`HasLocallyFiniteMass.comapLinearEquivField` assumes `[CompleteSpace G]`, which is unused for the one-sided mass upper bound.",
+   "line": 170
+  },
+  {
+   "evidence": "Only `TauCeti.contDiffOn_toContinuousLinearMap_of_contDiffOn_symm B hB'` on line 188 needs completeness (`[CompleteSpace G]`); independently, `B 0 : F \u2243L[\u211d] G` already transfers `CompleteSpace G` to `CompleteSpace F` via `ContinuousLinearMap.completeSpace_of_isInvertible`.",
+   "file": "TauCeti/Analysis/Distribution/Mass/VariableComass/Basic.lean",
+   "fix": "Drop `[CompleteSpace F]` from `hasLocallyFiniteMass_comapLinearEquivField_iff` (keeping only `[CompleteSpace G]`); once `[CompleteSpace G]` is dropped from `HasLocallyFiniteMass.comapLinearEquivField`, the same proof compiles without `[CompleteSpace F]`.",
+   "issue": "`hasLocallyFiniteMass_comapLinearEquivField_iff` assumes `[CompleteSpace F]` in addition to `[CompleteSpace G]`, contrary to the claim that both spaces are needed for the iff.",
+   "line": 182
+  },
+  {
+   "evidence": "The only call in the file that used `[CompleteSpace F]` is `hasLocallyFiniteMass_comapLinearEquivField_iff` on line 56, which only needs `[CompleteSpace G]`.",
+   "file": "TauCeti/Analysis/Distribution/Mass/VariableComass/MeasureConvergence.lean",
+   "fix": "Remove `[CompleteSpace F]` from the section variables at line 38 (keeping `[CompleteSpace G]`).",
+   "issue": "The section variable `[CompleteSpace F]` is unnecessary for both `restrict_massMeasureOfLinearEquivField_le_smul_and_restrict_massMeasure_le_smul` (line 125) and `tendsto_integral_massMeasureOfLinearEquivField_of_tendsto_massMeasure` (line 207).",
+   "line": 38
+  },
+  {
+   "evidence": "`V` with `[NormedAddCommGroup V]` is already a section variable at lines 41-43, and none of the proofs on lines 87-192 use `V = \u211d`.",
+   "file": "TauCeti/Analysis/Distribution/Mass/VariableComass/Basic.lean",
+   "fix": "Generalize `T : Test \u2192L[\u211d] \u211d` to `T : Test \u2192L[\u211d] V` with `[NormedSpace \u211d V]` across `comapLinearEquivField`, `_apply`, `_zero`, `_symm_comapLinearEquivField`, `localMass_comapLinearEquivField`, `HasLocallyFiniteMass.comapLinearEquivField`, and `hasLocallyFiniteMass_comapLinearEquivField_iff`, and generalize `exists_localMassWithComass_le_mul_localMass` (line 147) to `[NormedSpace \u211d V] {\ud835\udcd5 : Type*} [FunLike \ud835\udcd5 Test V] [LinearMapClass \ud835\udcd5 \u211d Test V]`.",
+   "issue": "`comapLinearEquivField` and its lemmas (lines 87-192) hardcode scalar-valued distributions `Test \u2192L[\u211d] \u211d`, contradicting `localMassWithComass_le_mul` (line 51) and `Mass/Basic.lean` which are polymorphic over normed targets `V`.",
+   "line": 87
+  },
+  {
+   "evidence": "Lines 69-77 and 113-121 treat the two inequalities symmetrically and independently, yet bundling them prevents separate upper/lower constants and doubles the helper proofs.",
+   "file": "TauCeti/Analysis/Distribution/Mass/VariableComass/MeasureConvergence.lean",
+   "fix": "Prove the one-sided theorem `restrict_massMeasureOfLinearEquivField_le_smul` under `(hcomp : \u2200 x \u2208 A, \u2200 v, \u2016v\u2016 \u2264 (c : \u211d) * \u2016B x v\u2016)`, derive `restrict_massMeasure_le_smul_massMeasureOfLinearEquivField` under `(hcomp : \u2200 x \u2208 A, \u2200 v, \u2016B x v\u2016 \u2264 (c : \u211d) * \u2016v\u2016)` by applying it to `fun x \u21a6 (B x).symm` and `comapLinearEquivField B hB' T` (using `B 0` to transfer `[CompleteSpace G]` to `CompleteSpace F`), and deduce any two-sided corollary as their conjunction.",
+   "issue": "`restrict_massMeasureOfLinearEquivField_le_smul_and_restrict_massMeasure_le_smul` forces a two-sided hypothesis with one shared constant `c`, and its helpers (lines 44-121) duplicate both directions in paired conjunctions.",
+   "line": 125
+  },
+  {
+   "evidence": "Lines 156-162 rewrite `c \u2022 \u03bd.restrict U` to `(c \u2022 \u03bd).restrict U` and only use `OuterRegular (c \u2022 \u03bd)`; line 145 (`OuterRegular.le_of_isOpen`) takes an arbitrary `[OuterRegular \u03bd]` using the section variables `\u03b1`, `\u03bc`, `\u03bd`.",
+   "file": "TauCeti/MeasureTheory/Measure/Regular.lean",
+   "fix": "Replace it with `OuterRegular.restrict_le_restrict_of_isOpen [OpensMeasurableSpace \u03b1] [OuterRegular \u03bd] {U : Set \u03b1} (hU : IsOpen U) (h : \u2200 V, IsOpen V \u2192 V \u2286 U \u2192 \u03bc V \u2264 \u03bd V) : \u03bc.restrict U \u2264 \u03bd.restrict U`, and apply it to `c \u2022 \u03bc` via `Measure.restrict_smul` and Mathlib's `OuterRegular.smul_nnreal` in `MeasureConvergence.lean:74`.",
+   "issue": "`Measure.restrict_le_smul_restrict_of_isOpen` hardcodes `{c : \u211d\u22650}` and `c \u2022 \u03bd`, under-generalizing the result compared to `OuterRegular.le_of_isOpen` directly above it.",
+   "line": 151
+  },
+  {
+   "evidence": "`Mathlib/MeasureTheory/Measure/Regular.lean:321` defines `class Regular (\u03bc : Measure \u03b1) : Prop extends IsFiniteMeasureOnCompacts \u03bc, OuterRegular \u03bc`, and `Mass/Measure.lean:307-322` already supplies `Regular` and `SigmaFinite` for `massMeasure`.",
+   "file": "TauCeti/Analysis/Distribution/Mass/VariableComass/Measure.lean",
+   "fix": "Replace both instances with `instance ... : (massMeasureOfLinearEquivField B hB' T).Regular` (and add `SigmaFinite`), mirroring `TauCeti/Analysis/Distribution/Mass/Measure.lean:307-322`.",
+   "issue": "Registers two weaker instances (`IsFiniteMeasureOnCompacts` and `OuterRegular`, lines 60-71) for `massMeasureOfLinearEquivField B hB' T` instead of the stronger `Measure.Regular` (and `SigmaFinite`) instances provided for `massMeasure`.",
+   "line": 60
+  },
+  {
+   "evidence": "The section variable `{\ud835\udcd5 : Type*} [FunLike \ud835\udcd5 \ud835\udcd3^{n}(\u03a9, F) \u211d] [LinearMapClass \ud835\udcd5 \u211d \ud835\udcd3^{n}(\u03a9, F) \u211d]` (line 86) is used by `massMeasure_eq_zero_iff` (line 287) and `massMeasure_eq_zero_of_not_finiteDimensional` (line 298), and line 294 already uses `FunLike.coe_zero`.",
+   "file": "TauCeti/Analysis/Distribution/Mass/Measure.lean",
+   "fix": "Generalize to `@[simp] theorem massMeasure_zero [Zero \ud835\udcd5] [IsZeroApply \ud835\udcd5] : massMeasure (0 : \ud835\udcd5) = 0`, matching `massMeasure` (line 235), `massMeasure_eq_zero_iff` (line 287), and `eq_zero_of_dsupport_subset_empty` in `Support.lean:264`.",
+   "issue": "`massMeasure_zero` restricts to `(0 : \ud835\udcd3^{n}(\u03a9, F) \u2192L[\u211d] \u211d)`, contradicting the surrounding `\ud835\udcd5`-polymorphic API in the same section.",
+   "line": 292
+  },
+  {
+   "evidence": "This PR removed `[FiniteDimensional \u211d E]` from `TestFunction.tsupport_smulLeftCLMOfContDiffOn_subset` (`TestFunction/SmulLeft.lean:383`), leaving `[FiniteDimensional \u211d E]` completely unused in `Support.lean:347-351`.",
+   "file": "TauCeti/Analysis/Distribution/SmulLeft.lean",
+   "fix": "Remove `[FiniteDimensional \u211d E]` from both `Distribution.dsupport_comp_smulLeftCLMOfContDiffOn_subset` in `TauCeti/Analysis/Distribution/Support.lean:347` and `Distribution.dsupport_smulLeftCLMOfContDiffOn_subset_inter` at line 189.",
+   "issue": "`dsupport_smulLeftCLMOfContDiffOn_subset_inter` adds an unnecessary `[FiniteDimensional \u211d E]` assumption.",
+   "line": 189
+  }
+ ],
+ "head_sha": "70e7f1f600b52371dfdaca36e4c435e1debf9b80",
+ "merge_base_sha": "1d6a8ac64b727b6ae196f7180bc4dad2759c9ebc",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 52849,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "reactivation",
+ "prompt_sha256": "0b0870a80f5fed2c26bdb76987502772eed4301084aa4e81238854a973334018",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "generality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "eeddcfde3c314377cd57a589244165f45d5cb51e",
+ "rubrics_version": "7e3055c7c3536d99",
+ "run_id": "r-20261218T212811Z-52849-generality-ffa8b5",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-18T21:28:11Z",
+ "submitted_by": "kim-em",
+ "summary": "Several new declarations carry unnecessary assumptions (`CompleteSpace`, `FiniteDimensional`), bundle independent one-sided bounds with a shared constant, or restrict target/measure types more narrowly than their proofs and neighboring APIs require.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Calculus/ContinuousLinearMapInverse.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Distribution/Mass/Measure.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Distribution/Mass/VariableComass/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Distribution/Mass/VariableComass/Measure.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Distribution/Mass/VariableComass/MeasureConvergence.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Calculus/ContinuousLinearMapInverse.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Distribution/SmulLeft.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Distribution/TestFunction/SmulLeft.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/MeasureTheory/Measure/Regular.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/MeasureTheory/Measure/Smul.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Distribution/Mass/Measure.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Distribution/Mass/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/GeometricCurrents/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Distribution/Support.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Distribution/TestFunction/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/Distribution/TestFunction.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/MeasureTheory/Measure/Regular.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/Distribution/TestFunction.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/MeasureTheory/Measure/CompleteLattice.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/Normed/Module/Seminorm/Norm.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Calculus/BumpFunction/FiniteDimension.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Topology/Algebra/Module/ContinuousLinearMap/Invertible.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/Normed/Operator/NormedSpace.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Data/FunLike/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Notation/Pi/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Group/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Notation/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/Normed/Operator/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Module/LinearMap/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Module/LinearMap/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Group/FunLike.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Module/LinearMap/Basic.lean",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 43,
+  "total_calls": 50,
+  "trace_truncated": true
+ },
+ "transcript_blob": "779d253bb239d2695c41e564306744c0a3c21698bb375c3503d6d239f09e62eb",
+ "usage": {
+  "cache_read_input_tokens": 4314186,
+  "input_tokens": 329682,
+  "output_tokens": 73843,
+  "reasoning_output_tokens": 67794
+ },
+ "verdict": "request_changes"
+}
