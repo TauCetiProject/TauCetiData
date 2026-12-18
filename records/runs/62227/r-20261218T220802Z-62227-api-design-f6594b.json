@@ -1,0 +1,230 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 449.5,
+   "usage": {
+    "cache_read_input_tokens": 1170192,
+    "input_tokens": 231724,
+    "output_tokens": 68418,
+    "reasoning_output_tokens": 64768
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "1d6a8ac64b727b6ae196f7180bc4dad2759c9ebc",
+ "cli_dirty": false,
+ "cli_sha": "eeddcfde3c314377cd57a589244165f45d5cb51e",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|62227|6ea955f6460e2783b57e3d0e628fe3367f6b69f0|api-design|gemini-pro-orchestrator-neon|7e3055c7c3536d99|production|1",
+ "diff_blob": "3a08a040902497f4e0261f80c106c6e378256794fed506cf21da7cfaa1ae87f4",
+ "diff_sha256": "3a08a040902497f4e0261f80c106c6e378256794fed506cf21da7cfaa1ae87f4",
+ "duration_s": 449.5,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`DevelopingMap.lean:166-170` defines `private theorem cast_mulVec` over Mathlib types only; `TauCeti/LinearAlgebra/Matrix/SpecialLinearGroup/Basic.lean` is the canonical home for `SpecialLinearGroup` base-change/vector-action lemmas (`vecMul_map_mul`, `vecMul_map_ne_intCast`, `map_intCast_coe`), and Mathlib already provides `RingHom.map_mulVec` (`Mathlib/Data/Matrix/Mul.lean:1345`) and `Matrix.SpecialLinearGroup.coe_matrix_coe` (`Mathlib/LinearAlgebra/Matrix/SpecialLinearGroup.lean:444`).",
+   "file": "TauCeti/Geometry/LogCalabiYau/Cycle/DevelopingMap.lean",
+   "fix": "Relocate and export it as a public lemma in `TauCeti/LinearAlgebra/Matrix/SpecialLinearGroup/Basic.lean`, generalized to any `[Fintype n] [DecidableEq n]` and proved via `RingHom.map_mulVec` and `Matrix.SpecialLinearGroup.coe_matrix_coe`.",
+   "issue": "`cast_mulVec` is declared `private` here even though its statement uses only Mathlib types (`SL(2, \u2124)`, `SL(2, R)`, `Matrix.mulVec`) and its proof does not depend on this file's subject.",
+   "line": 166
+  },
+  {
+   "evidence": "`DevelopingMap.lean` unfolds `devRayInt` internally at lines 57, 61, 67, 77, 86, and 175, yet exposes only `devRayInt_sub_one_eq`, `devRayInt_add_one_eq`, and `cast_devRayInt` (contrast `monodromy_def` in `Monodromy.lean:113`).",
+   "file": "TauCeti/Geometry/LogCalabiYau/Cycle/DevelopingMap.lean",
+   "fix": "Add `theorem devRayInt_def {n : \u2115} (d : ZMod n \u2192 \u2124) (z : \u2124) : devRayInt d z = (devMatrixInt d z : Matrix (Fin 2) (Fin 2) \u2124) *\u1d65 ![0, 1] := (rfl)`.",
+   "issue": "`devRayInt` is unexposed (no `@[expose]` in this `module`) but lacks a `devRayInt_def` lemma, so downstream users cannot rewrite `devRayInt d z` directly to `(devMatrixInt d z : Matrix (Fin 2) (Fin 2) \u2124) *\u1d65 ![0, 1]`.",
+   "line": 53
+  },
+  {
+   "evidence": "`DevelopingMap.lean:119-132` exposes `@[simp]` constructor rules for both `deck n` and `(deck n).symm` and `@[simp] proj_deck`, leaving `((deck n).symm p).proj n` unreduced by `simp` for variable `p`.",
+   "file": "TauCeti/Geometry/LogCalabiYau/Cycle/DevelopingMap.lean",
+   "fix": "Add `@[simp] theorem proj_deck_symm (n : \u2115) (p : LiftedConePoint R) : ((deck n).symm p).proj n = p.proj n := by cases p <;> simp`.",
+   "issue": "`LiftedConePoint.proj_deck` provides `@[simp]` normalization for `(deck n p).proj n`, but the symmetric lemma for `(deck n).symm` is missing even though `deck_symm_ray` and `deck_symm_interior` are already developed.",
+   "line": 131
+  },
+  {
+   "evidence": "`DevelopingMap.lean:56-72` marks `devRayInt_zero` and `devRayInt_one` (`by simpa using devRayInt_add_one_eq d 0`) as `@[simp]`, leaving `devRayInt d (-1)` unreduced by `simp` since `devRayInt` is unexposed.",
+   "file": "TauCeti/Geometry/LogCalabiYau/Cycle/DevelopingMap.lean",
+   "fix": "Add `@[simp] theorem devRayInt_neg_one {n : \u2115} (d : ZMod n \u2192 \u2124) : devRayInt d (-1) = ![1, 0] := by simpa using devRayInt_sub_one_eq d 0`.",
+   "issue": "`devRayInt` develops both `devRayInt_sub_one_eq` and `devRayInt_add_one_eq` and provides `@[simp] devRayInt_one` from the latter, but omits the symmetric `@[simp]` normal-form lemma `devRayInt_neg_one`.",
+   "line": 70
+  },
+  {
+   "evidence": "`DevelopingMap.lean:39-50` provides `@[simp\u2193]` rules `transitionMatrix_mulVec_e2`, `stepMatrix_mulVec_e2`, and `stepMatrix_mulVec_e1` to reduce basis actions before `coe_transitionMatrix`/`coe_stepMatrix` expand matrix entries, leaving `(transitionMatrix k : Matrix (Fin 2) (Fin 2) \u2124) *\u1d65 ![1, 0]` to expand via `coe_transitionMatrix`.",
+   "file": "TauCeti/Geometry/LogCalabiYau/Cycle/DevelopingMap.lean",
+   "fix": "Add `@[simp\u2193] theorem transitionMatrix_mulVec_e1 (k : \u2124) : (transitionMatrix k : Matrix (Fin 2) (Fin 2) \u2124) *\u1d65 ![1, 0] = ![-k, -1]`.",
+   "issue": "`stepMatrix` has `@[simp\u2193]` basis-action lemmas for both `![1, 0]` and `![0, 1]`, while `transitionMatrix` has only `transitionMatrix_mulVec_e2` and omits the `![1, 0]` companion.",
+   "line": 40
+  }
+ ],
+ "head_sha": "6ea955f6460e2783b57e3d0e628fe3367f6b69f0",
+ "merge_base_sha": "1d6a8ac64b727b6ae196f7180bc4dad2759c9ebc",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 62227,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "882d676c90069b0ad8c684bc9c09679213f685e96c5406f935da34bf9001b3ec",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "api-design",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "eeddcfde3c314377cd57a589244165f45d5cb51e",
+ "rubrics_version": "7e3055c7c3536d99",
+ "run_id": "r-20261218T220802Z-62227-api-design-f6594b",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-18T22:08:02Z",
+ "submitted_by": "kim-em",
+ "summary": "The renamed modules leave no compatibility surface and `devMatrixInt` is well-encapsulated, but `DevelopingMap.lean` hides general `SpecialLinearGroup` infrastructure (`cast_mulVec`) as `private`, omits the unfolding lemma `devRayInt_def` for the unexposed `devRayInt`, and misses three symmetric `@[simp]` normal-form lemmas.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/LogCalabiYau/Cycle/ConeComplex.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/LogCalabiYau/Cycle/Monodromy.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/LogCalabiYau/Cycle/DevelopingMap.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/NumberTheory/Modular/Transvection.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Data/ZMod/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/LogCalabiYauPairs/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/LogCalabiYauPairs/Suggested.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/LogCalabiYauPairs/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/LogCalabiYauPairs/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/Matrix/SpecialLinearGroup.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Data/Matrix/Mul.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Data/Matrix/Mul.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/Matrix/SpecialLinearGroup/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Data/Matrix/Mul.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/Matrix/SpecialLinearGroup/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Data/ZMod/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Data/ZMod/Basic.lean",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 20,
+  "total_calls": 26,
+  "trace_truncated": false
+ },
+ "transcript_blob": "e792798a3e36ae7bf1cd0db471e9050051e789d6d3ed3cff7c71a521e39fb1de",
+ "usage": {
+  "cache_read_input_tokens": 1170192,
+  "input_tokens": 231724,
+  "output_tokens": 68418,
+  "reasoning_output_tokens": 64768
+ },
+ "verdict": "request_changes"
+}
