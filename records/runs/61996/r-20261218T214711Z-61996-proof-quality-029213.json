@@ -1,0 +1,334 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 544.1,
+   "usage": {
+    "cache_read_input_tokens": 5889093,
+    "input_tokens": 254843,
+    "output_tokens": 74452,
+    "reasoning_output_tokens": 68143
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "3777c6a468d492b6097421881649945511866ae7",
+ "cli_dirty": false,
+ "cli_sha": "eeddcfde3c314377cd57a589244165f45d5cb51e",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|61996|94a9096b1a9bd703579860143ac13496a79e52e1|proof-quality|gemini-pro-orchestrator-neon|7e3055c7c3536d99|production|1",
+ "diff_blob": "cc7135bfa2587d7538173549c5d0f8296fd23234dc134039cded9914cb75c188",
+ "diff_sha256": "cc7135bfa2587d7538173549c5d0f8296fd23234dc134039cded9914cb75c188",
+ "duration_s": 544.1,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`Mathlib/LinearAlgebra/Matrix/ToLin.lean:300` defines `Matrix.coe_mulVecLin : (M.mulVecLin : _ \u2192 _) = M.mulVec`.",
+   "file": "TauCeti/LinearAlgebra/Matrix/Adjugate/Line.lean",
+   "fix": "Rewrite explicitly with `Matrix.coe_mulVecLin`: `have hsurj : Function.Surjective (adjugate A).mulVec := by rw [\u2190 coe_mulVecLin]; exact LinearMap.range_eq_top.mp hH`.",
+   "issue": "In `finrank_range_adjugate_mulVecLin`, `have hsurj` uses a 3-line `intro`/`obtain`/`exact` wrapper that relies on definitional equality between `mulVecLin` and `mulVec`.",
+   "line": 72
+  },
+  {
+   "evidence": "Lines 109\u2013110 and 114\u2013116 repeat `rw [..., mulVec_mulVec, mul_adjugate, hdet, zero_smul, zero_mulVec]`; line 115 explicitly rewrites `LinearMap.mem_ker, mulVecLin_apply` whereas line 127 relies on defeq.",
+   "file": "TauCeti/LinearAlgebra/Matrix/Adjugate/Line.lean",
+   "fix": "Factor out the submodule equality (e.g. `submodule_adjugateLine_eq_ker : (A.adjugateLine h0 hdet).submodule = LinearMap.ker A.mulVecLin`, or prove `heq` before eliminating `\u2194`) and prove `mem_submodule_adjugateLine_iff` by `rw [submodule_adjugateLine_eq_ker, LinearMap.mem_ker, mulVecLin_apply]`.",
+   "issue": "`mem_submodule_adjugateLine_iff` splits `\u2194` before proving `LinearMap.range (adjugate A).mulVecLin = LinearMap.ker A.mulVecLin`, duplicating the `A *\u1d65 (adj A *\u1d65 w) = 0` calculation across lines 109\u2013110 and 113\u2013116, hiding that reusable submodule equality inside the `.mpr` branch, and closing line 127 (`exact hv`) via undocumented defeq across `LinearMap.mem_ker` and `mulVecLin_apply`.",
+   "line": 105
+  },
+  {
+   "evidence": "`Mathlib/Tactic/Linter/FlexibleLinter.lean:311,362` includes `field_simp` in `stoppers` and `flexible` (so `linter.flexible` allows `simp` before it); `Int.coe_castRingHom` (`Mathlib/Data/Int/Cast/Lemmas.lean:94`), `Int.cast_mul`/`pow` (`Mathlib/Algebra/Ring/Int/Defs.lean:60,76`), and the `BinaryQuadraticForm` projection lemmas are already `@[simp]`.",
+   "file": "TauCeti/NumberTheory/BinaryQuadraticForm/NormalizedAction/Integrality.lean",
+   "fix": "Replace lines 74\u201378 with `simp [hdetinv, hinv, compAdjugate, eval_def, adjugate_fin_two, smul_eq_mul] <;> field_simp` (adding `; ring` if needed).",
+   "issue": "`smul_normalizedAction_inv` uses a 28-lemma `simp only` list pinning internal `VecNotation` lemmas (`cons_val'`, `empty_val'`, `cons_val_fin_one`) and standard `@[simp]` lemmas right before `field_simp`.",
+   "line": 74
+  },
+  {
+   "evidence": "`Mathlib/Tactic/Linter/FlexibleLinter.lean:354` includes `ring` in `flexible`, matching the `simp [...]; ring` pattern used in `DiagonalConjIndex.lean:267`.",
+   "file": "TauCeti/NumberTheory/BinaryQuadraticForm/NormalizedAction/Integrality.lean",
+   "fix": "Replace lines 90\u201393 with `simp [compAdjugate, eval_def, adjugate_fin_two, mulVec, dotProduct, Fin.sum_univ_two]` followed by `ring`.",
+   "issue": "`eval_compAdjugate_map` uses a 23-lemma `simp only` list pinning internal `VecNotation` (`cons_val'`, `empty_val'`, `cons_val_fin_one`) and `@[simp]` lemmas right before `ring`.",
+   "line": 90
+  },
+  {
+   "evidence": "Line 139 explicitly rewrites `mulVecLin_apply`; `LinearMap.mem_range_self` yields `(adjugate _).mulVecLin ![s, t] \u2208 LinearMap.range _` while the goal uses `adjugate _ *\u1d65 ![s, t]`.",
+   "file": "TauCeti/NumberTheory/BinaryQuadraticForm/NormalizedAction/Integrality.lean",
+   "fix": "Replace line 144 with `exact h _ \u27e8![s, t], mulVecLin_apply _ _\u27e9`.",
+   "issue": "In `exists_map_eq_normalizedAction_inv_iff`, `exact h _ (LinearMap.mem_range_self _ _)` relies on definitional equality between `mulVecLin` and `mulVec`, unlike line 139 which rewrites `mulVecLin_apply`.",
+   "line": 144
+  },
+  {
+   "evidence": "`upperCosetLine_mk` is defined at lines 302\u2013306 of `DiagonalConjIndex.lean`; `Subgroup.coe_mul` and `Subgroup.coe_inv` are in `Mathlib/Algebra/Group/Subgroup/Defs.lean:522,530`.",
+   "file": "TauCeti/NumberTheory/ModularForms/CongruenceSubgroups/DiagonalConjIndex.lean",
+   "fix": "Rewrite with `rw [upperCosetLine_mk (hv := coset_vec_ne_zero p _), upperCosetLine_mk (hv := coset_vec_ne_zero p _)] at h` and `rw [QuotientGroup.eq, Subgroup.mem_subgroupOf, Subgroup.coe_mul, Subgroup.coe_inv]` before applying `(mk_coset_vec_eq_iff p _ _).mp h`.",
+   "issue": "In `upperCosetLine_bijective`, `exact (mk_coset_vec_eq_iff p _ _).mp h` relies on undocumented definitional equality to unfold `upperCosetLine` on `QuotientGroup.mk` and to push the `\u0393 \u2192 SL(2, \u2124)` coercion through `\u03b3\u207b\u00b9 * \u03b3'`.",
+   "line": 318
+  },
+  {
+   "evidence": "`Mathlib/GroupTheory/Index.lean:360` provides `Subgroup.index_eq_card : H.index = Nat.card (G \u29f8 H)`.",
+   "file": "TauCeti/NumberTheory/ModularForms/CongruenceSubgroups/DiagonalConjIndex.lean",
+   "fix": "Rewrite with `Subgroup.index_eq_card`: `rw [Projectivization.card_of_finrank_two _ _ (by simp), Nat.card_zmod, \u2190 Subgroup.index_eq_card, index_upperGamma0_subgroupOf p hpN h\u0393]`.",
+   "issue": "In `upperCosetLine_bijective`, `exact le_rfl` closes `((upperGamma0 p).subgroupOf \u0393).index \u2264 Nat.card (\u0393 \u29f8 (upperGamma0 p).subgroupOf \u0393)` by undocumented definitional unfolding of `Subgroup.index`.",
+   "line": 323
+  },
+  {
+   "evidence": "`Mathlib/GroupTheory/Coset/Basic.lean:425` provides `Subgroup.quotientSubgroupOfMapOfLE_apply_mk`, already used at lines 365 and 414 of `DiagonalConjIndex.lean`.",
+   "file": "TauCeti/NumberTheory/ModularForms/CongruenceSubgroups/DiagonalConjIndex.lean",
+   "fix": "Rewrite explicitly with `Subgroup.quotientSubgroupOfMapOfLE_apply_mk`: `refine \u27e8\u03b3, ?_\u27e9; rw [diagCosetLine_eq_upperCosetLine, Subgroup.quotientSubgroupOfMapOfLE_apply_mk]`.",
+   "issue": "In `diagCosetLine_surjective`, `exact \u27e8\u03b3, diagCosetLine_eq_upperCosetLine _\u27e9` relies on undocumented definitional equality reducing `Subgroup.quotientSubgroupOfMapOfLE` on `QuotientGroup.mk \u03b3`.",
+   "line": 392
+  },
+  {
+   "evidence": "`Mathlib/Data/Quot.lean:704` (`Quotient.map'_mk''`) and `Mathlib/GroupTheory/Coset/Defs.lean:166` (`QuotientGroup.mk`); `Mathlib/GroupTheory/Coset/Basic.lean:379` uses `Quotient.map'_mk''` for the same reduction.",
+   "file": "TauCeti/NumberTheory/ModularForms/CongruenceSubgroups/DiagonalConjIndex.lean",
+   "fix": "Replace lines 413\u2013417 with `simp only [Set.mem_preimage, Set.mem_singleton_iff, diagCosetLine_eq_upperCosetLine, (upperCosetLine_bijective hpN h\u0393).1.eq_iff, Subgroup.quotientSubgroupOfMapOfLE_apply_mk, Subgroup.quotientEquivProdOfLE_apply, Quotient.map'_mk'', id_eq, iff_self]`.",
+   "issue": "In `natCard_diagCosetLine_preimage`, `exact Iff.rfl` reduces `Quotient.map' id` on `QuotientGroup.mk \u03b3` by definitional equality where explicit rewrite lemmas exist.",
+   "line": 417
+  },
+  {
+   "evidence": "`Mathlib/GroupTheory/Index.lean:66,360` (`Subgroup.relIndex`, `Subgroup.index_eq_card`); line 423 explicitly rewrites `\u2190 Subgroup.relIndex` on `s.index` while line 424 silently relies on defeq for `s.relIndex t`.",
+   "file": "TauCeti/NumberTheory/ModularForms/CongruenceSubgroups/DiagonalConjIndex.lean",
+   "fix": "Add `rw [\u2190 Subgroup.index_eq_card, \u2190 Subgroup.relIndex]` before `exact Nat.eq_of_mul_eq_mul_left (Nat.succ_pos p) hs`.",
+   "issue": "In `natCard_diagCosetLine_preimage`, `exact Nat.eq_of_mul_eq_mul_left (Nat.succ_pos p) hs` matches `s.relIndex t = ...` against the goal `Nat.card (t \u29f8 s.subgroupOf t) = ...` by undocumented definitional unfolding of both `Subgroup.relIndex` and `Subgroup.index`.",
+   "line": 424
+  }
+ ],
+ "head_sha": "94a9096b1a9bd703579860143ac13496a79e52e1",
+ "merge_base_sha": "3777c6a468d492b6097421881649945511866ae7",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 61996,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "324796ecd4abeadffb3b4ec22f6c649a64c69daa38465770cafe8d4be343b895",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "proof-quality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "eeddcfde3c314377cd57a589244165f45d5cb51e",
+ "rubrics_version": "7e3055c7c3536d99",
+ "run_id": "r-20261218T214711Z-61996-proof-quality-029213",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-18T21:47:11Z",
+ "submitted_by": "kim-em",
+ "summary": "Multiple proofs rely on undocumented definitional equality across subgroup, quotient, and linear-map wrappers where explicit rewrite lemmas exist, `Matrix.mem_submodule_adjugateLine_iff` duplicates its inclusion proof while hiding a reusable submodule equality inside a branch, and two proofs in `Integrality.lean` use brittle 23\u201328-lemma `simp only` chains before `field_simp`/`ring`.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/Matrix/Adjugate/Line.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/NumberTheory/BinaryQuadraticForm/NormalizedAction/Integrality.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/NumberTheory/BinaryQuadraticForm/ProjectiveZeros.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/NumberTheory/ModularForms/CongruenceSubgroups/DiagonalConjIndex.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/NumberTheory/BinaryQuadraticForm/NormalizedAction/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/NumberTheory/BinaryQuadraticForm/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/Projectivization/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/NumberTheory/ModularForms/CongruenceSubgroups/Index.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/GroupTheory/Index.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/GroupTheory/Coset/Card.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/GroupTheory/Coset/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/GroupTheory/Coset/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/Matrix/Adjugate.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/Matrix/Adjugate.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/Matrix/ToLin.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/FiniteDimensional/Lemmas.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/NumberTheory/BinaryQuadraticForm/QuadraticMap.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/Matrix/Notation.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/SetTheory/Cardinal/NatCard.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/SetTheory/Cardinal/Finite.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/SetTheory/Cardinal/Finite.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/GroupTheory/Index.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/lakefile.toml",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Tactic/Linter/FlexibleLinter.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Tactic/Linter/FlexibleLinter.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Tactic/Linter/FlexibleLinter.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Tactic/Linter/FlexibleLinter.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Group/Action/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Group/Action/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/Matrix/ToLin.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/Matrix/ToLin.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/GroupTheory/Coset/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/GroupTheory/Coset/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Data/Quot.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Data/Quot.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Data/Quot.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Data/Quot.lean",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 46,
+  "total_calls": 47,
+  "trace_truncated": true
+ },
+ "transcript_blob": "70c7ce442508da6d3a37307c57c839932778982f007ee9352503e566fe0640fb",
+ "usage": {
+  "cache_read_input_tokens": 5889093,
+  "input_tokens": 254843,
+  "output_tokens": 74452,
+  "reasoning_output_tokens": 68143
+ },
+ "verdict": "request_changes"
+}

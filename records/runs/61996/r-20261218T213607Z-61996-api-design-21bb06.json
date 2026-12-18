@@ -1,0 +1,282 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 443.0,
+   "usage": {
+    "cache_read_input_tokens": 2289087,
+    "input_tokens": 261160,
+    "output_tokens": 62662,
+    "reasoning_output_tokens": 58372
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "3777c6a468d492b6097421881649945511866ae7",
+ "cli_dirty": false,
+ "cli_sha": "eeddcfde3c314377cd57a589244165f45d5cb51e",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|61996|94a9096b1a9bd703579860143ac13496a79e52e1|api-design|gemini-pro-orchestrator-neon|7e3055c7c3536d99|production|1",
+ "diff_blob": "cc7135bfa2587d7538173549c5d0f8296fd23234dc134039cded9914cb75c188",
+ "diff_sha256": "cc7135bfa2587d7538173549c5d0f8296fd23234dc134039cded9914cb75c188",
+ "duration_s": 443.0,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`DiagonalConjIndex.lean:253-262` proves `![((\u03b3 1 1 : \u2124) : ZMod p), -((\u03b3 0 1 : \u2124) : ZMod p)] \u2260 0` solely from `det \u03b3 = 1`; `TauCeti/LinearAlgebra/Matrix/SpecialLinearGroup/Basic.lean:361` already houses `intCast_fin_two_mul_sub_mul_eq_one`.",
+   "file": "TauCeti/NumberTheory/ModularForms/CongruenceSubgroups/DiagonalConjIndex.lean",
+   "fix": "Move it as a public theorem to `TauCeti/LinearAlgebra/Matrix/SpecialLinearGroup/Basic.lean`, generalized to `\u03b3 : SL(2, R)` over `[CommRing R] [Nontrivial R]` (or `\u03b3 : SL(2, \u2124)` cast to `[NonAssocRing R] [Nontrivial R]` via `intCast_fin_two_mul_sub_mul_eq_one`).",
+   "issue": "`private theorem coset_vec_ne_zero` mentions only Mathlib types (`SL(2, \u2124)`, `ZMod p`) and does not depend on congruence subgroups or `diag(p, 1)`, yet is hidden as `private` and specialized to `ZMod p`.",
+   "line": 253
+  },
+  {
+   "evidence": "`DiagonalConjIndex.lean:265-268` states `(\u03b3\u207b\u00b9 * \u03b3') 0 1 = \u03b3 1 1 * \u03b3' 0 1 - \u03b3 0 1 * \u03b3' 1 1` using only Mathlib types; its twin `Matrix.SpecialLinearGroup.mul_inv_apply_one_zero` is already public over `[CommRing R]` at `TauCeti/LinearAlgebra/Matrix/SpecialLinearGroup/Basic.lean:519`.",
+   "file": "TauCeti/NumberTheory/ModularForms/CongruenceSubgroups/DiagonalConjIndex.lean",
+   "fix": "Relocate `inv_mul_apply_zero_one` as a public theorem over `[CommRing R]` to `TauCeti/LinearAlgebra/Matrix/SpecialLinearGroup/Basic.lean` next to `mul_inv_apply_one_zero`.",
+   "issue": "`private theorem inv_mul_apply_zero_one` is Mathlib-only `SL(2, -)` infrastructure hidden as `private` and specialized to `\u2124`.",
+   "line": 265
+  },
+  {
+   "evidence": "`DiagonalConjIndex.lean:302-306` requires `hv`, `coset_vec_ne_zero` at line 253 is `private`, and `upperCosetLine` is opaque (no `@[expose]`).",
+   "file": "TauCeti/NumberTheory/ModularForms/CongruenceSubgroups/DiagonalConjIndex.lean",
+   "fix": "Drop the `hv` parameter, supply the exported nonvanishing lemma directly in the RHS (matching any proof by proof irrelevance, like `LinearEquiv.mapProjectivization_mk`), and annotate `upperCosetLine_mk` with `@[simp]`.",
+   "issue": "`upperCosetLine_mk` takes an explicit hypothesis `hv : ![((\u03b3 1 1 : \u2124) : ZMod p), -((\u03b3 0 1 : \u2124) : ZMod p)] \u2260 0` not occurring on its LHS while the lemma proving `hv` (`coset_vec_ne_zero`) is `private`, forcing every downstream caller to reprove `hv` and blocking `@[simp]`.",
+   "line": 302
+  },
+  {
+   "evidence": "`DiagonalConjIndex.lean:361-366`; even the in-file caller `diagCosetLine_mk_eq_adjugateLine` at line 380 has to pass `(hv := coset_vec_ne_zero p (\u03b3 : SL(2, \u2124)))`, which is inaccessible downstream.",
+   "file": "TauCeti/NumberTheory/ModularForms/CongruenceSubgroups/DiagonalConjIndex.lean",
+   "fix": "Drop the `hv` parameter, use the exported nonvanishing lemma in the RHS, and annotate `diagCosetLine_mk` with `@[simp]`.",
+   "issue": "`diagCosetLine_mk` has the same defect as `upperCosetLine_mk`: it demands an explicit `hv` whose proof `coset_vec_ne_zero` is `private` and cannot be `@[simp]`.",
+   "line": 361
+  },
+  {
+   "evidence": "`DiagonalConjIndex.lean:313-318` proves `have hinj : Function.Injective (upperCosetLine p \u0393)` without using `hpN` or `h\u0393`, and `natCard_diagCosetLine_preimage` at line 414 relies on injectivity.",
+   "file": "TauCeti/NumberTheory/ModularForms/CongruenceSubgroups/DiagonalConjIndex.lean",
+   "fix": "Extract `hinj` as a public theorem `upperCosetLine_injective : Function.Injective (upperCosetLine p \u0393)` without `N`, `hpN`, or `h\u0393`, and use it in `upperCosetLine_bijective` and `natCard_diagCosetLine_preimage`.",
+   "issue": "`upperCosetLine_injective` is not exposed: `upperCosetLine p \u0393` is defined and injective for arbitrary `\u0393 : Subgroup SL(2, \u2124)`, yet injectivity is only reachable through `upperCosetLine_bijective` under `(hpN : p.Coprime N) (h\u0393 : Gamma N \u2264 \u0393)`.",
+   "line": 310
+  },
+  {
+   "evidence": "`Line.lean:94-96` has no side conditions absent from the LHS and `mem_submodule_adjugateLine_iff` (line 105) is not `@[simp]`; parallels `@[simp] Projectivization.submodule_mk''` (`Mathlib/LinearAlgebra/Projectivization/Basic.lean:199`) and `@[simp] Projectivization.submodule_map` (`TauCeti/LinearAlgebra/Projectivization/Basic.lean:329`).",
+   "file": "TauCeti/LinearAlgebra/Matrix/Adjugate/Line.lean",
+   "fix": "Annotate `Matrix.submodule_adjugateLine` with `@[simp]`.",
+   "issue": "`Matrix.submodule_adjugateLine` is the unconditional defining normal-form lemma for `(A.adjugateLine h0 hdet).submodule` on an opaque definition, but lacks `@[simp]`.",
+   "line": 94
+  }
+ ],
+ "head_sha": "94a9096b1a9bd703579860143ac13496a79e52e1",
+ "merge_base_sha": "3777c6a468d492b6097421881649945511866ae7",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 61996,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "3c7811791482ff62ad0a6b01b39bf15d82f3e37ed1d3351c6fcfa9c3173da40f",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "api-design",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "eeddcfde3c314377cd57a589244165f45d5cb51e",
+ "rubrics_version": "7e3055c7c3536d99",
+ "run_id": "r-20261218T213607Z-61996-api-design-21bb06",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-18T21:36:07Z",
+ "submitted_by": "kim-em",
+ "summary": "Two general SL(2, -) lemmas are hidden as private in DiagonalConjIndex.lean, leaving upperCosetLine_mk and diagCosetLine_mk requiring an explicit witness with no public proof and preventing them from being @[simp]. In addition, upperCosetLine_injective is buried inside upperCosetLine_bijective under unnecessary tame-level hypotheses, and Matrix.submodule_adjugateLine is missing @[simp].",
+ "tool_trace": [
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/Matrix/Adjugate/Line.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/AlgebraicModularFormsAndSerreWeightsPartII/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/AlgebraicModularFormsAndSerreWeightsPartII/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/AlgebraicModularFormsAndSerreWeightsPartII/Suggested.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/NumberTheory/ModularForms/CongruenceSubgroups/DiagonalConjIndex.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/NumberTheory/BinaryQuadraticForm/NormalizedAction/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/NumberTheory/BinaryQuadraticForm/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/Projectivization/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/NumberTheory/BinaryQuadraticForm/NormalizedAction/Integrality.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/NumberTheory/BinaryQuadraticForm/ProjectiveZeros.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/NumberTheory/ModularForms/CongruenceSubgroups/Index.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/NumberTheory/ModularForms/CongruenceSubgroups/LevelSubgroup.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/NumberTheory/BinaryQuadraticForm/PosSemidef.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/NumberTheory/ModularForms/Degeneracy/ConjScale.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/Projectivization/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/Matrix/Adjugate.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/Matrix/GeneralLinearGroup/Diagonal/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/Matrix/SpecialLinearGroup/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/Matrix/SpecialLinearGroup/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/GroupTheory/Coset/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/GroupTheory/Coset/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/GroupTheory/Coset/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 25,
+  "total_calls": 35,
+  "trace_truncated": false
+ },
+ "transcript_blob": "f0af5a13b42fc621103f450b810dd0fca2130db957bcf640c0d40efca0b4bb57",
+ "usage": {
+  "cache_read_input_tokens": 2289087,
+  "input_tokens": 261160,
+  "output_tokens": 62662,
+  "reasoning_output_tokens": 58372
+ },
+ "verdict": "request_changes"
+}
