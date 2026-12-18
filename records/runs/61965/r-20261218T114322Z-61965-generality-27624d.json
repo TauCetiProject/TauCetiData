@@ -1,0 +1,285 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 344.8,
+   "usage": {
+    "cache_read_input_tokens": 6281465,
+    "input_tokens": 366447,
+    "output_tokens": 41050,
+    "reasoning_output_tokens": 35279
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "3777c6a468d492b6097421881649945511866ae7",
+ "cli_dirty": false,
+ "cli_sha": "eeddcfde3c314377cd57a589244165f45d5cb51e",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|61965|95c909e456ce055420be84bf7289c66ca992e471|generality|gemini-pro-orchestrator-neon|7e3055c7c3536d99|production|1",
+ "diff_blob": "6b06bd2fbe166a5557a9f27221a7da1c35bdda578b3f492d9fbf1dc451bfb383",
+ "diff_sha256": "6b06bd2fbe166a5557a9f27221a7da1c35bdda578b3f492d9fbf1dc451bfb383",
+ "duration_s": 344.8,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "The reindexing and recurrence only need `nsmul_add` (`Mathlib/Algebra/Group/Basic.lean:231`) and `zero_nsmul`, `add_nsmul`, `mul_nsmul` (`Mathlib/Algebra/Group/Monoid.lean:429,469,477`); `nsmul_eq_mul` holds for `[NonAssocSemiring \u03b1]` (`Mathlib/Algebra/Ring/Defs.lean:177`), and sibling `TauCeti/Combinatorics/Enumerative/Stirling/Basic.lean:123,139,157,165,243,256` all drop `Comm`. The `[AddCommMonoid M]` form is directly needed to apply the identity to normed-space-valued functions `f : \ud835\udd5c \u2192 F`.",
+   "file": "TauCeti/Combinatorics/Enumerative/Stirling/Sum.lean",
+   "fix": "Prove `lemma sum_stirlingSecond_nsmul_add_shift {M : Type*} [AddCommMonoid M] (g : \u2115 \u2192 M) (j : \u2115) : (\u2211 l \u2208 Finset.range (j + 1), stirlingSecond j l \u2022 (l \u2022 g l + g (l + 1))) = \u2211 l \u2208 Finset.range (j + 2), stirlingSecond (j + 1) l \u2022 g l`, and if keeping `sum_stirlingSecond_mul_add_shift`, derive it over `[NonAssocSemiring R]` in one line via `nsmul_eq_mul`.",
+   "issue": "`Nat.sum_stirlingSecond_mul_add_shift` assumes `[CommSemiring R]`, although the identity is purely `\u2115`-linear (never multiplying values of `g`) and holds over every `[AddCommMonoid M]` via `\u2022`, while its multiplicative spelling needs only `[NonAssocSemiring R]`.",
+   "line": 24
+  },
+  {
+   "evidence": "Every underlying Mathlib API already works at this generality: `deriv` (`Mathlib/Analysis/Calculus/Deriv/Basic.lean:160`), `iteratedDeriv` (`Mathlib/Analysis/Calculus/IteratedDeriv/Defs.lean:58`), `AnalyticAt.deriv` (`Mathlib/Analysis/Calculus/FDeriv/Analytic.lean:480`), `AnalyticAt.smul` (`Mathlib/Analysis/Analytic/Constructions.lean:627`), `hasDerivAt_pow` (`Mathlib/Analysis/Calculus/Deriv/Pow.lean:129`), `HasDerivAt.smul` (`Mathlib/Analysis/Calculus/Deriv/Mul.lean:109`), and `iteratedDerivWithin_smul` (`Mathlib/Analysis/Calculus/IteratedDeriv/Lemmas.lean:233-236`).",
+   "file": "TauCeti/Analysis/ODE/Complex/EulerOperator.lean",
+   "fix": "Define `eulerDeriv {\ud835\udd5c F : Type*} [NontriviallyNormedField \ud835\udd5c] [AddCommGroup F] [Module \ud835\udd5c F] [TopologicalSpace F] (f : \ud835\udd5c \u2192 F) : \ud835\udd5c \u2192 F := fun q => q \u2022 deriv f q` (with matching `eulerDeriv_apply`), generalize `AnalyticAt.eulerDeriv` and `AnalyticAt.eulerDeriv_iterate` to `{\ud835\udd5c F : Type*} [NontriviallyNormedField \ud835\udd5c] [NormedAddCommGroup F] [NormedSpace \ud835\udd5c F] [CompleteSpace F]` using `analyticAt_id.smul hf.deriv`, and generalize `eulerDeriv_iterate_eq_stirling` to `{\ud835\udd5c F : Type*} [NontriviallyNormedField \ud835\udd5c] [NormedAddCommGroup F] [NormedSpace \ud835\udd5c F]` with `\u2211 l \u2208 Finset.range (j + 1), Nat.stirlingSecond j l \u2022 q ^ l \u2022 iteratedDeriv l f q`.",
+   "issue": "`TauCeti.eulerDeriv`, `TauCeti.eulerDeriv_apply` (line 30), `AnalyticAt.eulerDeriv` (line 38), `AnalyticAt.eulerDeriv_iterate` (line 43), and `TauCeti.eulerDeriv_iterate_eq_stirling` (line 75) are all restricted to `f : \u2102 \u2192 \u2102` when none of their definitions or proofs depend on `\u2102` or ring multiplication in the codomain.",
+   "line": 27
+  },
+  {
+   "evidence": "In the inductive step `j \u2192 j + 1`, `hf : ContDiffAt \ud835\udd5c (j + 1 : \u2115) f q` gives both the local IH via `(hf.of_le (Nat.cast_le.mpr (Nat.le_succ j))).eventually (by simp)` (`Mathlib/Analysis/Calculus/ContDiff/Defs.lean:1037`) and `DifferentiableAt \ud835\udd5c (iteratedDeriv l f) q` for `l < j + 1` via `ContDiffWithinAt.differentiableWithinAt_iteratedDerivWithin` (`Mathlib/Analysis/Calculus/IteratedDeriv/Defs.lean:155`) with `iteratedDeriv_succ` (`Defs.lean:307`), without `[CompleteSpace F]`. Mathlib's `iteratedDeriv_add`, `iteratedDeriv_mul`, and `iteratedDeriv_sum` (`Mathlib/Analysis/Calculus/IteratedDeriv/Lemmas.lean:290,385,471`) all assume `ContDiffAt \ud835\udd5c n f x`, and `AnalyticAt.contDiffAt` (`ContDiff/Defs.lean:987`) yields it from `AnalyticAt`.",
+   "file": "TauCeti/Analysis/ODE/Complex/EulerOperator.lean",
+   "fix": "Weaken the hypothesis to `{j : \u2115} (hf : ContDiffAt \ud835\udd5c j f q)`: `theorem eulerDeriv_iterate_eq_stirling {\ud835\udd5c F : Type*} [NontriviallyNormedField \ud835\udd5c] [NormedAddCommGroup F] [NormedSpace \ud835\udd5c F] {f : \ud835\udd5c \u2192 F} {q : \ud835\udd5c} {j : \u2115} (hf : ContDiffAt \ud835\udd5c j f q) : (eulerDeriv^[j]) f q = \u2211 l \u2208 Finset.range (j + 1), Nat.stirlingSecond j l \u2022 q ^ l \u2022 iteratedDeriv l f q`; analytic callers specialize via `hf.contDiffAt`.",
+   "issue": "`TauCeti.eulerDeriv_iterate_eq_stirling` assumes `AnalyticAt \u2102 f q`, which is far stronger than needed for the `j`-th iterate expansion (requiring `C^\u03c9` regularity and implicitly `[CompleteSpace F]`) and stricter than Mathlib's convention for `iteratedDeriv` identities.",
+   "line": 75
+  }
+ ],
+ "head_sha": "95c909e456ce055420be84bf7289c66ca992e471",
+ "merge_base_sha": "3777c6a468d492b6097421881649945511866ae7",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 61965,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "a9daa285a22eb816325f55d58ddb4b3b2d339c8b6c747c47abdc957216587907",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "generality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "eeddcfde3c314377cd57a589244165f45d5cb51e",
+ "rubrics_version": "7e3055c7c3536d99",
+ "run_id": "r-20261218T114322Z-61965-generality-27624d",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-18T11:43:22Z",
+ "submitted_by": "kim-em",
+ "summary": "Both files carry stronger assumptions than their proofs require or than Mathlib conventions use: the Stirling sum identity requires only `AddCommMonoid` (`NonAssocSemiring` in multiplicative form), and the Euler operator API is unnecessarily restricted to `\u2102 \u2192 \u2102` and `AnalyticAt` instead of `\ud835\udd5c \u2192 F` and `ContDiffAt`.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/ODE/Complex/EulerOperator.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Combinatorics/Enumerative/Stirling/Sum.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Combinatorics/Enumerative/Stirling/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Combinatorics/Enumerative/Stirling.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/Calculus/IteratedDeriv/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/Calculus/IteratedDeriv/Lemmas.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/Calculus/FDeriv/Analytic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/Polynomial/Pochhammer.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/StirlingLahAndBellNumbers/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/Calculus/ContDiff/Deriv.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/ModularCovariantDifferentialEquations/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/ModularCovariantDifferentialEquations/Suggested.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/ODE/Complex/RegularSingularPoint.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/ODE/Complex/LinearSystem.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/Calculus/Deriv/Pow.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/Calculus/Deriv/Mul.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/Calculus/Deriv/Add.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/Analytic/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/Analytic/Constructions.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/Calculus/ContDiff/Operations.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/Calculus/ContDiff/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/Analytic/CPolynomial.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/Analytic/Constructions.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/Calculus/ContDiff/Operations.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/Calculus/ContDiff/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/Analytic/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/Calculus/ContDiff/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/Analytic/Within.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/Analytic/Linear.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/Complex/CauchyIntegral.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/BigOperators/TriangularInversion.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/BigOperators/Ring/Finset.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Calculus/FDeriv/Analytic.lean",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 60,
+  "total_calls": 60,
+  "trace_truncated": true
+ },
+ "transcript_blob": "8cb62358e1b7575fa984b15cad3d621c82ed62a6b77c3fc192ff5bdf87c824a5",
+ "usage": {
+  "cache_read_input_tokens": 6281465,
+  "input_tokens": 366447,
+  "output_tokens": 41050,
+  "reasoning_output_tokens": 35279
+ },
+ "verdict": "request_changes"
+}

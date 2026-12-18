@@ -1,0 +1,291 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 348.2,
+   "usage": {
+    "cache_read_input_tokens": 4174250,
+    "input_tokens": 364604,
+    "output_tokens": 41840,
+    "reasoning_output_tokens": 36884
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "3777c6a468d492b6097421881649945511866ae7",
+ "cli_dirty": false,
+ "cli_sha": "eeddcfde3c314377cd57a589244165f45d5cb51e",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|61965|95c909e456ce055420be84bf7289c66ca992e471|api-design|gemini-pro-orchestrator-neon|7e3055c7c3536d99|production|1",
+ "diff_blob": "6b06bd2fbe166a5557a9f27221a7da1c35bdda578b3f492d9fbf1dc451bfb383",
+ "diff_sha256": "6b06bd2fbe166a5557a9f27221a7da1c35bdda578b3f492d9fbf1dc451bfb383",
+ "duration_s": 348.2,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "EulerOperator.lean lines 20-77 expose only eulerDeriv_apply and three analyticity/Stirling theorems; consumers (such as ModularCovariantDifferentialEquations \u00a73.5 expanding \u03b8^s + \u2211 u_j(q) \u03b8^j on a slit q-disc) need linearity, the product rule, monomial action, and local congruence, matching Mathlib/Analysis/Calculus/LogDeriv.lean and Mathlib/NumberTheory/ModularForms/Derivative.lean.",
+   "file": "TauCeti/Analysis/ODE/Complex/EulerOperator.lean",
+   "fix": "Add the characteristic API for eulerDeriv: function-level restatement eulerDeriv_def (using := (rfl)), constants/zero/origin (eulerDeriv_zero, eulerDeriv_const, eulerDeriv_apply_zero), linearity (eulerDeriv_neg, eulerDeriv_const_mul/eulerDeriv_smul, eulerDeriv_add, eulerDeriv_sub, eulerDeriv_sum), the Leibniz product rule (eulerDeriv_mul), coordinate/monomial eigenfunction laws (eulerDeriv_id, eulerDeriv_pow, and the iterated form (eulerDeriv^[j]) (fun z => z ^ n) q = (n : \u2102) ^ j * q ^ n), and germ congruence (Filter.EventuallyEq.eulerDeriv / eulerDeriv_eq and eulerDeriv_iterate_eq).",
+   "issue": "TauCeti.eulerDeriv is an unexposed definition (public noncomputable section without @[expose]) whose only exposed API is eulerDeriv_apply, AnalyticAt.eulerDeriv, AnalyticAt.eulerDeriv_iterate, and eulerDeriv_iterate_eq_stirling; it is missing its characteristic operator laws, forcing downstream consumers to abandon eulerDeriv via eulerDeriv_apply and re-derive basic rules from deriv.",
+   "line": 27
+  },
+  {
+   "evidence": "With @[simp] on eulerDeriv_apply, simp rewrites eulerDeriv (fun z => z ^ n) q to q * (n * q ^ (n - 1)) rather than n * q ^ n, and EulerOperator.lean itself never relies on @[simp] for eulerDeriv_apply (line 83 uses explicit rw [eulerDeriv_apply]). Mathlib's logDeriv_apply (Mathlib/Analysis/Calculus/LogDeriv.lean line 37) and TauCeti's iteratedDerivInr_apply (TauCeti/Analysis/Calculus/IteratedDeriv/Basic.lean line 167) omit @[simp] for this reason.",
+   "file": "TauCeti/Analysis/ODE/Complex/EulerOperator.lean",
+   "fix": "Remove @[simp] from eulerDeriv_apply and instead place @[simp] on the normal-form characteristic lemmas (eulerDeriv_zero, eulerDeriv_const, eulerDeriv_apply_zero, eulerDeriv_id, eulerDeriv_pow, eulerDeriv_neg, eulerDeriv_const_mul/eulerDeriv_smul).",
+   "issue": "Annotating eulerDeriv_apply (eulerDeriv f q = q * deriv f q) with @[simp] eagerly destroys the eulerDeriv abstraction on every simp call and prevents normal-form lemmas with eulerDeriv _ q on the LHS (such as eulerDeriv_pow, eulerDeriv_id, eulerDeriv_apply_zero, eulerDeriv_const_mul) from being marked @[simp] under simpNF.",
+   "line": 30
+  },
+  {
+   "evidence": "Mathlib marks the parallel theorem AnalyticAt.deriv with @[fun_prop] (Mathlib/Analysis/Calculus/FDeriv/Analytic.lean line 480), and AnalyticAt.eulerDeriv has the identical shape AnalyticAt \u2102 (TauCeti.eulerDeriv f) q.",
+   "file": "TauCeti/Analysis/ODE/Complex/EulerOperator.lean",
+   "fix": "Annotate AnalyticAt.eulerDeriv with @[fun_prop].",
+   "issue": "AnalyticAt.eulerDeriv is missing @[fun_prop]; because eulerDeriv has an unexposed body, fun_prop cannot unfold it downstream and fails on AnalyticAt, DifferentiableAt, and ContinuousAt goals involving eulerDeriv.",
+   "line": 38
+  },
+  {
+   "evidence": "Mathlib marks the parallel theorem AnalyticAt.iterated_deriv with @[fun_prop] (Mathlib/Analysis/Calculus/FDeriv/Analytic.lean line 485), matching the exact shape AnalyticAt \u2102 ((TauCeti.eulerDeriv^[j]) f) q.",
+   "file": "TauCeti/Analysis/ODE/Complex/EulerOperator.lean",
+   "fix": "Annotate AnalyticAt.eulerDeriv_iterate with @[fun_prop].",
+   "issue": "AnalyticAt.eulerDeriv_iterate is missing @[fun_prop], so fun_prop cannot discharge AnalyticAt, DifferentiableAt, or ContinuousAt goals involving (TauCeti.eulerDeriv^[j]) f downstream.",
+   "line": 43
+  }
+ ],
+ "head_sha": "95c909e456ce055420be84bf7289c66ca992e471",
+ "merge_base_sha": "3777c6a468d492b6097421881649945511866ae7",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 61965,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "e47bbefbca28196c2b0b254b2efc50f6ed57f203d25937ebd50dba0df9c49e89",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "api-design",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "eeddcfde3c314377cd57a589244165f45d5cb51e",
+ "rubrics_version": "7e3055c7c3536d99",
+ "run_id": "r-20261218T113733Z-61965-api-design-cb91bd",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-18T11:37:33Z",
+ "submitted_by": "kim-em",
+ "summary": "TauCeti.eulerDeriv has an unexposed body but lacks its characteristic derivation, monomial, and germ-congruence API, and its automation annotations are misconfigured. Remove @[simp] from eulerDeriv_apply in favor of normal-form lemmas and add @[fun_prop] to AnalyticAt.eulerDeriv and AnalyticAt.eulerDeriv_iterate.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/ODE/Complex/EulerOperator.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Combinatorics/Enumerative/Stirling/Sum.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Combinatorics/Enumerative/Stirling/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/ModularCovariantDifferentialEquations/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/ModularCovariantDifferentialEquations/Suggested.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/StirlingLahAndBellNumbers/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/StirlingLahAndBellNumbers/Suggested.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/AGENTS.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/ODE/Complex/RegularSingularPoint.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/ODE/Complex/LinearSystem.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Combinatorics/Enumerative/Stirling.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/NumberTheory/ModularForms/Derivative.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/Calculus/IteratedDeriv/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/Complex/CauchyIntegral.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Analytic/OfScalars.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Data/Nat/Choose/Sum.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/BigOperators/Ring/Finset.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Complex/Taylor/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Analytic/Constructions.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/Complex/CauchyIntegral.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/Analytic/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Complex/IteratedDeriv.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/Calculus/Deriv/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/Complex/CauchyIntegral.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Calculus/IteratedDeriv/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Calculus/IteratedDeriv/Leibniz.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/Calculus/FDeriv/Analytic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/Calculus/FDeriv/Analytic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/Calculus/Deriv/Pow.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/Calculus/FDeriv/Analytic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Analytic/TaylorSeries.lean",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 56,
+  "total_calls": 56,
+  "trace_truncated": true
+ },
+ "transcript_blob": "c6658fad0862801d5c7aee18e621f6f4570e71acbf4a3c1e7391f0631e3740cf",
+ "usage": {
+  "cache_read_input_tokens": 4174250,
+  "input_tokens": 364604,
+  "output_tokens": 41840,
+  "reasoning_output_tokens": 36884
+ },
+ "verdict": "request_changes"
+}

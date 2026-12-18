@@ -1,0 +1,277 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 508.9,
+   "usage": {
+    "cache_read_input_tokens": 8407139,
+    "input_tokens": 853134,
+    "output_tokens": 55796,
+    "reasoning_output_tokens": 37240
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "3777c6a468d492b6097421881649945511866ae7",
+ "cli_dirty": false,
+ "cli_sha": "eeddcfde3c314377cd57a589244165f45d5cb51e",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|61965|95c909e456ce055420be84bf7289c66ca992e471|reuse|gemini-pro-orchestrator-neon|7e3055c7c3536d99|production|1",
+ "diff_blob": "6b06bd2fbe166a5557a9f27221a7da1c35bdda578b3f492d9fbf1dc451bfb383",
+ "diff_sha256": "6b06bd2fbe166a5557a9f27221a7da1c35bdda578b3f492d9fbf1dc451bfb383",
+ "duration_s": 508.9,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`Finset.sum_range_succ_eq_sum_range_add` in `TauCeti/Algebra/BigOperators/Finset/Range.lean:142\u2013149` states `\u2211 k \u2208 range (n + 1), f k = (\u2211 k \u2208 range n, (g k + h k)) + g n` from `f 0 = g 0` and `\u2200 k < n, f (k + 1) = g (k + 1) + h k`; lines 27\u201336 (`hshift`) and 45\u201352 (`hfirst`) of `Sum.lean` prove the same equality up to associativity.",
+   "file": "TauCeti/Combinatorics/Enumerative/Stirling/Sum.lean",
+   "fix": "Add `import TauCeti.Algebra.BigOperators.Finset.Range` and replace lines 27\u201359 with `symm; simpa [mul_add, stirlingSecond_eq_zero_of_lt (Nat.lt_succ_self j)] using Finset.sum_range_succ_eq_sum_range_add (n := j + 1) (f := fun l => (stirlingSecond (j + 1) l : R) * g l) (g := fun l => (stirlingSecond j l : R) * ((l : R) * g l)) (h := fun l => (stirlingSecond j l : R) * g (l + 1)) (by simp) (fun k _ => by rw [stirlingSecond_succ_succ]; push_cast; ring)`.",
+   "issue": "The 33-line proof of `Nat.sum_stirlingSecond_mul_add_shift` re-derives the adjacent-term `Finset.range` regrouping already proved in `Finset.sum_range_succ_eq_sum_range_add`, and duplicates `hshift` (lines 27\u201336) verbatim as `hfirst` (lines 45\u201352) differing only in `mul_assoc`.",
+   "line": 24
+  },
+  {
+   "evidence": "`HasDerivAt.fun_sum` (`Mathlib/Analysis/Calculus/Deriv/Add.lean:212`), `hasDerivAt_pow` (`Mathlib/Analysis/Calculus/Deriv/Pow.lean:129`, already imported), `HasDerivAt.fun_mul` (`@[to_fun]` on `HasDerivAt.mul` in `Mathlib/Analysis/Calculus/Deriv/Mul.lean:231`), `HasDerivAt.congr_deriv` (`Mathlib/Analysis/Calculus/Deriv/Basic.lean:613`), and `iteratedDeriv_succ` (`Mathlib/Analysis/Calculus/IteratedDeriv/Defs.lean:307`) are all already in scope.",
+   "file": "TauCeti/Analysis/ODE/Complex/EulerOperator.lean",
+   "fix": "Change `deriv_stirling_term` to return `HasDerivAt` via `have hd : HasDerivAt (iteratedDeriv l f) (iteratedDeriv (l + 1) f q) q := by rw [iteratedDeriv_succ, iteratedDeriv_eq_iterate]; exact (hf.iterated_deriv l).differentiableAt.hasDerivAt` and `(((hasDerivAt_pow l q).const_mul (Nat.stirlingSecond j l : \u2102)).fun_mul hd).congr_deriv (by ring)`, then replace lines 90\u201391 and 105\u2013113 with `rw [(HasDerivAt.fun_sum (u := Finset.range (j + 1)) fun l _ => hasDerivAt_stirling_term hf j l).deriv]`.",
+   "issue": "`deriv_stirling_term` (lines 53\u201372) constructs a `HasDerivAt` proof for each summand and discards it via `.deriv`, forcing `eulerDeriv_iterate_eq_stirling` (lines 90, 105\u2013113) to call `deriv_fun_sum` and re-prove differentiability of the same summand; `deriv_stirling_term` also manually re-derives `hasDerivAt_pow`, `HasDerivAt.fun_mul`, and `iteratedDeriv_succ`.",
+   "line": 53
+  }
+ ],
+ "head_sha": "95c909e456ce055420be84bf7289c66ca992e471",
+ "merge_base_sha": "3777c6a468d492b6097421881649945511866ae7",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 61965,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "3c8373fcd2887fe613177a264e172e2cd37ab61ee3303e98b03173ed8a6b13a6",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "reuse",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "eeddcfde3c314377cd57a589244165f45d5cb51e",
+ "rubrics_version": "7e3055c7c3536d99",
+ "run_id": "r-20261218T112133Z-61965-reuse-b08b48",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-18T11:21:33Z",
+ "submitted_by": "kim-em",
+ "summary": "The six public declarations are genuinely new, with no direct replacement in Mathlib or TauCeti. However, both proofs re-derive existing TauCeti/Mathlib lemmas and duplicate intermediate steps (`hshift`/`hfirst` in `Sum.lean` and the summand differentiability proof in `EulerOperator.lean`).",
+ "tool_trace": [
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Combinatorics/Enumerative/Stirling/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/Polynomial/Pochhammer.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "code/TauCeti",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/lakefile.toml",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Combinatorics/Enumerative/Stirling/Sum.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/ODE/Complex/EulerOperator.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Combinatorics/Enumerative/Stirling.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/StirlingLahAndBellNumbers/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/NumberTheory/ModularForms/Derivative.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/ModularCovariantDifferentialEquations/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/StirlingLahAndBellNumbers/STATUS.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/StirlingLahAndBellNumbers/PROGRESS.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/ODE/Complex/RegularSingularPoint.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/ODE/Complex/LinearSystem.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/SpecialFunctionsGeneralizedHypergeometric/STATUS.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/SpecialFunctionsHypergeometric/STATUS.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/SpecialFunctions/GeneralizedHypergeometric/Derivative.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Analytic/OfScalars.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/HadamardProductsAndDFiniteSeries/STATUS.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Calculus/IteratedDeriv/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/SpecialFunctions/RegularizedHypergeometric/Derivative.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/SpecialFunctionsGeneralizedHypergeometric/PROGRESS.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/ModularFormsPartII/STATUS.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Calculus/IteratedDeriv/Leibniz.lean",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 138,
+  "total_calls": 162,
+  "trace_truncated": true
+ },
+ "transcript_blob": "a1f4a2284e02768c8833e088f6831eb3b95bb5b6abd1ea4a3e4374ae6200d86d",
+ "usage": {
+  "cache_read_input_tokens": 8407139,
+  "input_tokens": 853134,
+  "output_tokens": 55796,
+  "reasoning_output_tokens": 37240
+ },
+ "verdict": "request_changes"
+}
