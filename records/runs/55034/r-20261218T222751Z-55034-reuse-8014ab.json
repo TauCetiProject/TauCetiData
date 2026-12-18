@@ -1,0 +1,306 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 479.6,
+   "usage": {
+    "cache_read_input_tokens": 6024304,
+    "input_tokens": 1276528,
+    "output_tokens": 60618,
+    "reasoning_output_tokens": 40861
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "1d6a8ac64b727b6ae196f7180bc4dad2759c9ebc",
+ "cli_dirty": false,
+ "cli_sha": "eeddcfde3c314377cd57a589244165f45d5cb51e",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|55034|a6d9c37cd2ab8250d5ad49fc7bcfcce21af73011|reuse|gemini-pro-orchestrator-neon|7e3055c7c3536d99|production|1",
+ "diff_blob": "44969b308c48161b811e8dd09a610619a81d788be6eacbac835d1553b7f69aff",
+ "diff_sha256": "44969b308c48161b811e8dd09a610619a81d788be6eacbac835d1553b7f69aff",
+ "duration_s": 479.6,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "GlobalMaximalIdeal.lean:69 defines globalVanishingIdeal I X x := RingHom.ker (evalTopAlgHom I X x : _ \u2192+* \u2102); CodimensionOne.lean:51 already proves AlgHom.finrank_quotient_ker for this exact quotient.",
+   "file": "TauCeti/Geometry/Manifold/Complex/StructureSheaf/GlobalMaximalIdeal.lean",
+   "fix": "Prove finrank_quotient_globalVanishingIdeal directly as (evalTopAlgHom I X x).finrank_quotient_ker and derive bijective_algebraMap_quotient_globalVanishingIdeal as Algebra.finrank_eq_one_iff_bijective_algebraMap.mp (finrank_quotient_globalVanishingIdeal I X x).",
+   "issue": "finrank_quotient_globalVanishingIdeal performs a round-trip through bijective_algebraMap_quotient_globalVanishingIdeal (finrank_quotient_ker -> Bijective -> finrank = 1) instead of applying AlgHom.finrank_quotient_ker directly.",
+   "line": 126
+  },
+  {
+   "evidence": "Mathlib/RingTheory/Ideal/Quotient/Operations.lean:555 provides Ideal.quotientKerAlgEquivOfRightInverse (already used with \u03c6.commutes at CodimensionOne.lean:54), with Ideal.kerLiftAlg_mk (Operations.lean:540) and Ideal.Quotient.mk_algebraMap (Operations.lean:422) both rfl.",
+   "file": "TauCeti/Geometry/Manifold/Complex/StructureSheaf/GlobalMaximalIdeal.lean",
+   "fix": "Define quotientGlobalVanishingIdealAlgEquiv I X x := Ideal.quotientKerAlgEquivOfRightInverse (evalTopAlgHom I X x).commutes; quotientGlobalVanishingIdealAlgEquiv_symm_apply stays rfl and quotientGlobalVanishingIdealAlgEquiv_mk reduces to evalTopAlgHom_apply I X x s.",
+   "issue": "quotientGlobalVanishingIdealAlgEquiv rebuilds Mathlib's first-isomorphism combinator via (AlgEquiv.ofBijective (Algebra.ofId \u2102 _) ...).symm and then re-proves quotientGlobalVanishingIdealAlgEquiv_mk in 5 lines using .symm.injective.",
+   "line": 139
+  },
+  {
+   "evidence": "TauCeti/RingTheory/Ideal/IsAugmentation.lean:110 (imported at GlobalMaximalIdeal.lean:16) provides @[simp] theorem AlgHom.ker_inj : RingHom.ker (\u03c6 : A \u2192+* R) = RingHom.ker (\u03c8 : A \u2192+* R) \u2194 \u03c6 = \u03c8.",
+   "file": "TauCeti/Geometry/Manifold/Complex/StructureSheaf/GlobalMaximalIdeal.lean",
+   "fix": "Replace the proof with `rw [globalVanishingIdeal, AlgHom.ker_inj, AlgHom.ext_iff]; simp only [evalTopAlgHom_apply]`.",
+   "issue": "ker_eq_globalVanishingIdeal_iff re-derives augmentation-kernel injectivity from AlgHom.sub_algebraMap_apply_mem_ker and Ideal.ext instead of reusing AlgHom.ker_inj added in this PR.",
+   "line": 166
+  },
+  {
+   "evidence": "Mathlib/RingTheory/Jacobson/Radical.lean:140 provides Ring.jacobson_le_of_isMaximal, isMaximal_globalVanishingIdeal is an instance at line 133, and iInf_globalVanishingIdeal is at line 190.",
+   "file": "TauCeti/Geometry/Manifold/Complex/StructureSheaf/GlobalMaximalIdeal.lean",
+   "fix": "Prove ringJacobson_top as `le_bot_iff.mp <| (le_iInf fun x \u21a6 Ring.jacobson_le_of_isMaximal (globalVanishingIdeal I X x)).trans_eq (iInf_globalVanishingIdeal I X)` and drop `import TauCeti.RingTheory.Ideal.Primitive`.",
+   "issue": "ringJacobson_top imports TauCeti.RingTheory.Ideal.Primitive, routes through primitive ideals, and repeats the pointwise-vanishing argument already proved in iInf_globalVanishingIdeal 10 lines earlier.",
+   "line": 200
+  },
+  {
+   "evidence": "Mathlib/RingTheory/Jacobson/Ideal.lean:78 marks Ideal.jacobson_bot @[simp], GlobalMaximalIdeal.lean:199 marks ringJacobson_top @[simp], and line 216 is literally `Ideal.jacobson_bot.trans (ringJacobson_top I X)`.",
+   "file": "TauCeti/Geometry/Manifold/Complex/StructureSheaf/GlobalMaximalIdeal.lean",
+   "fix": "Delete jacobson_bot_top (callers can use `simp` or `Ideal.jacobson_bot.trans (ringJacobson_top I X)`) and narrow `public import Mathlib.RingTheory.Jacobson.Ideal` at line 8 to `public import Mathlib.RingTheory.Jacobson.Radical`.",
+   "issue": "jacobson_bot_top is a composite lemma `(\u22a5 : Ideal _).jacobson = \u22a5` already proved by its two component @[simp] lemmas Ideal.jacobson_bot and ringJacobson_top.",
+   "line": 214
+  },
+  {
+   "evidence": "TauCeti/RingTheory/Ideal/IsAugmentation.lean:116 provides AlgHom.ker_injective, already used on globalVanishingIdeal at GlobalMaximalIdeal.lean:226.",
+   "file": "TauCeti/Geometry/Manifold/Complex/StructureSheaf/GlobalMaximalIdeal.lean",
+   "fix": "Use `have heval : evalTopAlgHom I X x = evalTopAlgHom I X y := AlgHom.ker_injective _ _ hxy` and apply `congrArg` at `ofContMDiff (fun z : (\u22a4 : Opens X) \u21a6 f z.val) (hf.contMDiff.comp contMDiff_subtypeVal)` to contradict `hfne`.",
+   "issue": "globalVanishingIdeal_injective re-derives the reduction from equal kernels to equal point evaluations by shifting f by f y and transporting ideal membership, instead of reusing AlgHom.ker_injective as globalVanishingIdeal_modelSpace_injective does directly above.",
+   "line": 230
+  }
+ ],
+ "head_sha": "a6d9c37cd2ab8250d5ad49fc7bcfcce21af73011",
+ "merge_base_sha": "1d6a8ac64b727b6ae196f7180bc4dad2759c9ebc",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 55034,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "321168ce84d6654891dc8b793b11442f95de56baadeb506a12da32a6b3ee5576",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "reuse",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "eeddcfde3c314377cd57a589244165f45d5cb51e",
+ "rubrics_version": "7e3055c7c3536d99",
+ "run_id": "r-20261218T222751Z-55034-reuse-8014ab",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-18T22:27:51Z",
+ "submitted_by": "kim-em",
+ "summary": "The augmentation and codimension-one modules add new material cleanly, but GlobalMaximalIdeal.lean contains a redundant composite @[simp] lemma and five definitions/proofs that re-derive Mathlib combinators or theorems already established earlier in this PR. Reuse Ideal.quotientKerAlgEquivOfRightInverse, AlgHom.finrank_quotient_ker, AlgHom.ker_inj/ker_injective, and Ring.jacobson_le_of_isMaximal with iInf_globalVanishingIdeal, and delete jacobson_bot_top.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/Ideal/IsAugmentation.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Complex/StructureSheaf/Character.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Complex/StructureSheaf/Vanishing.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Complex/Stein/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Algebra/Hom.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/Ideal/Primitive.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/SpecialFunctions/Trigonometric/Deriv.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/SteinFunctionAlgebras/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Complex/StructureSheaf/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/Ideal/IsAugmentation.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/Ideal/Quotient/Operations.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/Jacobson/Ideal.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/Jacobson/Ring.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/Dimension/Finrank.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/FiniteDimensional/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/SteinFunctionAlgebras/Suggested.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Complex/StructureSheaf/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/Ideal/Quotient/Operations.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/Jacobson/Radical.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/Dimension/Finite.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/Dimension/FreeAndStrongRankCondition.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/Ideal/Maximal.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Algebra/Hom.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/TwoSidedIdeal/Operations.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/Ideal/Maps.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/Ideal/Quotient/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/Normed/Algebra/Spectrum.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/Dimension/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/Dimension/Constructions.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/Jacobson/Semiprimary.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Topology/Algebra/Module/Spaces/CharacterSpace.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Algebra/Subalgebra/Rank.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/Ideal/Maps.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/Dimension/RankNullity.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/Dimension/Free.lean",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 121,
+  "total_calls": 131,
+  "trace_truncated": true
+ },
+ "transcript_blob": "8f05160594c21b4a47e8ceed09acf78066d53d41af41e951d3ab79a6cc35afbf",
+ "usage": {
+  "cache_read_input_tokens": 6024304,
+  "input_tokens": 1276528,
+  "output_tokens": 60618,
+  "reasoning_output_tokens": 40861
+ },
+ "verdict": "request_changes"
+}

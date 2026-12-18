@@ -1,0 +1,214 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 431.9,
+   "usage": {
+    "cache_read_input_tokens": 1272758,
+    "input_tokens": 204139,
+    "output_tokens": 64753,
+    "reasoning_output_tokens": 61244
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "1d6a8ac64b727b6ae196f7180bc4dad2759c9ebc",
+ "cli_dirty": false,
+ "cli_sha": "eeddcfde3c314377cd57a589244165f45d5cb51e",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|55034|a6d9c37cd2ab8250d5ad49fc7bcfcce21af73011|api-design|gemini-pro-orchestrator-neon|7e3055c7c3536d99|production|1",
+ "diff_blob": "44969b308c48161b811e8dd09a610619a81d788be6eacbac835d1553b7f69aff",
+ "diff_sha256": "44969b308c48161b811e8dd09a610619a81d788be6eacbac835d1553b7f69aff",
+ "duration_s": 431.9,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`GlobalMaximalIdeal.lean:55,69-71` leaves `globalVanishingIdeal` opaque to importers, and no public theorem in the file mentions `evalTopAlgHom` in its type, while lines 119 (`unfold globalVanishingIdeal`) and 226 (`(AlgHom.ker_injective _ _).comp evalTopAlgHom_injective`) rely on internal transparency.",
+   "file": "TauCeti/Geometry/Manifold/Complex/StructureSheaf/GlobalMaximalIdeal.lean",
+   "fix": "Add `@[simp] theorem ker_evalTopAlgHom (x : X) : RingHom.ker (evalTopAlgHom I X x : _ \u2192+* \u2102) = globalVanishingIdeal I X x := (rfl)` (keeping `globalVanishingIdeal` as the simp normal form, matching `comap_germ_ker_eval`).",
+   "issue": "`globalVanishingIdeal` is defined in a non-`@[expose]` section as `RingHom.ker (evalTopAlgHom I X x : _ \u2192+* \u2102)`, but no public lemma states this defining equality, forcing downstream consumers to reprove ideal extensionality to relate `evalTopAlgHom` kernels to `globalVanishingIdeal`.",
+   "line": 69
+  },
+  {
+   "evidence": "`GlobalMaximalIdeal.lean:178-186` states `... s = s \u27e8x, trivial\u27e9`, whereas `Character.lean:133-155` and `Basic.lean:568` standardize on bundled `evalTopAlgHom I X x` with `@[simp] evalTopAlgHom_apply`.",
+   "file": "TauCeti/Geometry/Manifold/Complex/StructureSheaf/GlobalMaximalIdeal.lean",
+   "fix": "Add the unapplied `@[simp]` lemma `algHomEquivIdealFinrankQuotientEqOne_symm_globalVanishingIdeal (x : X) : (algHomEquivIdealFinrankQuotientEqOne \u2102 ((holomorphicStructureSheaf I X).obj.obj (op \u22a4))).symm \u27e8globalVanishingIdeal I X x, finrank_quotient_globalVanishingIdeal I X x\u27e9 = evalTopAlgHom I X x`, and drop `@[simp]` from (or remove) the applied form since `evalTopAlgHom_apply` already simplifies applications to `s \u27e8x, trivial\u27e9`.",
+   "issue": "`algHomEquivIdealFinrankQuotientEqOne_symm_globalVanishingIdeal_apply` only states the pointwise value on a section `s`, so `simp` cannot simplify the unapplied character `(algHomEquivIdealFinrankQuotientEqOne \u2102 _).symm \u27e8globalVanishingIdeal I X x, _\u27e9` to `evalTopAlgHom I X x`.",
+   "line": 179
+  },
+  {
+   "evidence": "`GlobalMaximalIdeal.lean:166-174` re-proves `AlgHom.ker_inj` inline and stops at `\u2200 s, \u03c6 s = s \u27e8x, trivial\u27e9`, whereas `Character.lean:135` (`existsUnique_eq_evalTopAlgHom`) and `IsAugmentation.lean:110` (`AlgHom.ker_inj`) work with bundled `AlgHom` equality.",
+   "file": "TauCeti/Geometry/Manifold/Complex/StructureSheaf/GlobalMaximalIdeal.lean",
+   "fix": "State `ker_eq_globalVanishingIdeal_iff` with RHS `\u03c6 = evalTopAlgHom I X x` and mark it `@[simp]` (matching `@[simp] AlgHom.ker_inj`; the pointwise form then follows immediately via `AlgHom.ext_iff` and `evalTopAlgHom_apply`).",
+   "issue": "`ker_eq_globalVanishingIdeal_iff` characterizes `RingHom.ker (\u03c6 : _ \u2192+* \u2102) = globalVanishingIdeal I X x` by `\u2200 s, \u03c6 s = s \u27e8x, trivial\u27e9` rather than the bundled equality `\u03c6 = evalTopAlgHom I X x`, forcing `AlgHom.ext` boilerplate when connecting to `Character.lean`'s `evalTopAlgHom` API.",
+   "line": 166
+  },
+  {
+   "evidence": "`CodimensionOne.lean:44,152-172` defines `algHomEquivIdealFinrankQuotientEqOne` without `@[expose]` and exports `algHomEquivIdealFinrankQuotientEqOne_apply_coe` and `ker_algHomEquivIdealFinrankQuotientEqOne_symm`, so `Equiv.symm_apply_apply` cannot match `\u27e8RingHom.ker (\u03c6 : A \u2192+* K), _\u27e9` downstream.",
+   "file": "TauCeti/RingTheory/Ideal/CodimensionOne.lean",
+   "fix": "Add `@[simp] theorem algHomEquivIdealFinrankQuotientEqOne_symm_ker {K A : Type*} [Field K] [Ring A] [Algebra K A] (\u03c6 : A \u2192\u2090[K] K) : (algHomEquivIdealFinrankQuotientEqOne K A).symm \u27e8RingHom.ker (\u03c6 : A \u2192+* K), \u03c6.finrank_quotient_ker\u27e9 = \u03c6`.",
+   "issue": "`algHomEquivIdealFinrankQuotientEqOne` is unexposed and provides the forward unpacked round-trip (`ker_algHomEquivIdealFinrankQuotientEqOne_symm`), but omits the symmetric backward unpacked round-trip cancelling `.symm` on an explicitly built kernel subtype `\u27e8RingHom.ker (\u03c6 : A \u2192+* K), _\u27e9`.",
+   "line": 152
+  },
+  {
+   "evidence": "`IsAugmentation.lean:95-113` marks `ker_inj` (`RingHom.ker (\u03c6 : A \u2192+* R) = RingHom.ker (\u03c8 : A \u2192+* R) \u2194 \u03c6 = \u03c8`) as `@[simp]` while leaving `ker_le_ker_iff` (same LHS subterms and same normal-form RHS `\u03c6 = \u03c8`) without `@[simp]`.",
+   "file": "TauCeti/RingTheory/Ideal/IsAugmentation.lean",
+   "fix": "Annotate `AlgHom.ker_le_ker_iff` with `@[simp]`.",
+   "issue": "`AlgHom.ker_le_ker_iff` is a normal-form lemma reducing `RingHom.ker (\u03c6 : A \u2192+* R) \u2264 RingHom.ker (\u03c8 : A \u2192+* R)` to `\u03c6 = \u03c8`, parallel to `@[simp] theorem ker_inj`, but lacks `@[simp]`.",
+   "line": 95
+  }
+ ],
+ "head_sha": "a6d9c37cd2ab8250d5ad49fc7bcfcce21af73011",
+ "merge_base_sha": "1d6a8ac64b727b6ae196f7180bc4dad2759c9ebc",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 55034,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "d296371bfce74c9b6fe8c03890f94af89b6e357f5c807a2ef3676ea1c995a352",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "api-design",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "eeddcfde3c314377cd57a589244165f45d5cb51e",
+ "rubrics_version": "7e3055c7c3536d99",
+ "run_id": "r-20261218T223551Z-55034-api-design-4e6f05",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-18T22:35:51Z",
+ "submitted_by": "kim-em",
+ "summary": "The unexposed definitions `globalVanishingIdeal` and `algHomEquivIdealFinrankQuotientEqOne` are missing key characteristic lemmas connecting them to `evalTopAlgHom` and `RingHom.ker`, and `AlgHom.ker_le_ker_iff` is missing `@[simp]`.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/SteinFunctionAlgebras/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/Ideal/IsAugmentation.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/Ideal/CodimensionOne.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Complex/StructureSheaf/GlobalMaximalIdeal.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/SteinFunctionAlgebras/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/SteinFunctionAlgebras/Suggested.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Complex/StructureSheaf/Character.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Complex/StructureSheaf/Vanishing.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Algebra/Hom.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Complex/StructureSheaf/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Complex/Stein/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/Ideal/Primitive.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/Jacobson/Ideal.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/Ideal/Quotient/Operations.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/Ideal/Maps.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/Ideal/Quotient/Operations.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/Dimension/Finrank.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Algebra/Hom.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/Ideal/Maps.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/Ideal/Quotient/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/Ideal/Quotient/Defs.lean",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 23,
+  "total_calls": 23,
+  "trace_truncated": false
+ },
+ "transcript_blob": "3485d6b2f0dcccc5022d3dfefeedc1866af04282ce49df889634d323b7dd7232",
+ "usage": {
+  "cache_read_input_tokens": 1272758,
+  "input_tokens": 204139,
+  "output_tokens": 64753,
+  "reasoning_output_tokens": 61244
+ },
+ "verdict": "request_changes"
+}
