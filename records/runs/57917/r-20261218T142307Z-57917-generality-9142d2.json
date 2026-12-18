@@ -1,0 +1,300 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 742.4,
+   "usage": {
+    "cache_read_input_tokens": 15406514,
+    "input_tokens": 820119,
+    "output_tokens": 84881,
+    "reasoning_output_tokens": 63275
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "ee9a02b7a01f6109b956246654c114c3b071e632",
+ "cli_dirty": false,
+ "cli_sha": "eeddcfde3c314377cd57a589244165f45d5cb51e",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|57917|83a249ffd6fac76703a8632ae8d02fe5c6178869|generality|gemini-pro-orchestrator-neon|7e3055c7c3536d99|production|1",
+ "diff_blob": "369745be406612827d46313f89253b687c3b88548305ab9142c2413e46e9f0d2",
+ "diff_sha256": "369745be406612827d46313f89253b687c3b88548305ab9142c2413e46e9f0d2",
+ "duration_s": 742.4,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`TauCeti/Analysis/Calculus/FDeriv/Inv.lean:56-59` (`Matrix.hasFDerivAt_inv`), `TauCeti/Analysis/Calculus/Deriv/Matrix.lean:87-92, 247-261` (`restrictScalars` pattern), and `Mathlib/Analysis/Calculus/FDeriv/Comp.lean:32, 72, 107` (`HasFDerivAt.comp` on a TVS).",
+   "file": "TauCeti/Analysis/Calculus/FDeriv/Matrix.lean",
+   "fix": "Switch to `Matrix.Norms.Operator` and compose `(Matrix.hasFDerivAt_inv (\ud835\udd5c := K) hdet.isUnit).restrictScalars \ud835\udd5c` with `hG` via `HasFDerivAt.comp`, weakening `[RCLike K]` to `[NontriviallyNormedField K]` and `E` to `[AddCommGroup E] [TopologicalSpace E] [Module \ud835\udd5c E] [ContinuousAdd E] [ContinuousSMul \ud835\udd5c E]`.",
+   "issue": "`HasFDerivAt.matrix_inv` opens `Matrix.Norms.Frobenius` and requires `[RCLike K]` and `[NormedAddCommGroup E] [NormedSpace \ud835\udd5c E]` because it goes through `HasFDerivAt.ringInverse`, whereas `Matrix.hasFDerivAt_inv` already holds under `Matrix.Norms.Operator` for any `[NontriviallyNormedField K]` without completeness.",
+   "line": 94
+  },
+  {
+   "evidence": "`TwoJet.lean:9, 38, 194-209`, `CoordinateDerivatives.lean:33, 106`, and `TauCeti/Analysis/Matrix/Normed.lean:242-245` (`Matrix.linftyOpTopologicalSpace_eq` holds by `rfl`).",
+   "file": "TauCeti/Geometry/Manifold/VectorBundle/CovariantDerivative/Curvature/Metric/TwoJet.lean",
+   "fix": "Remove `Matrix.Norms.Frobenius` from file scope (and `public import Mathlib.Analysis.Matrix.Normed`) so `fderiv_inv_apply_eq_inverseFirst` uses the default entrywise `Matrix.instTopologicalSpace`, opening `Matrix.Norms.Operator` only locally inside the proof (and locally at `CoordinateDerivatives.lean:106`).",
+   "issue": "File-level `open scoped Matrix.Norms.Frobenius` (line 38) binds the norm-free statement of `fderiv_inv_apply_eq_inverseFirst` to the Frobenius topology, forces `public import Mathlib.Analysis.Matrix.Normed` (line 9), and propagates `open scoped Matrix.Norms.Frobenius` into `TauCeti/Geometry/RicciFlow/DeTurck/CoordinateDerivatives.lean:33`.",
+   "line": 194
+  },
+  {
+   "evidence": "`ContinuousLinearMap.lean:586-590` (`differentiableAt_clm_apply\u2082`), `Mathlib/Topology/Algebra/Module/Spaces/ContinuousLinearMap.lean:626` (`ContinuousLinearMap.apply\u2097`), `Mathlib/Analysis/Calculus/FDeriv/Linear.lean:144` (`ContinuousLinearMap.comp_differentiableAt`), and `TauCeti/Topology/Algebra/Module/BilinearForm.lean:181`.",
+   "file": "TauCeti/Analysis/Calculus/FDeriv/ContinuousLinearMap.lean",
+   "fix": "Weaken `V` to `[AddCommGroup V] [Module \ud835\udd5c V] [TopologicalSpace V]` and `E` to `[AddCommGroup E] [Module \ud835\udd5c E] [TopologicalSpace E] [ContinuousSMul \ud835\udd5c E]`, proving the result via `ContinuousLinearMap.comp_differentiableAt` applied to `ContinuousLinearMap.pi` of compositions of `ContinuousLinearMap.apply\u2097`.",
+   "issue": "`DifferentiableAt.toMatrix\u2082Aux_toBilinForm` assumes `[NormedAddCommGroup V] [NormedSpace \ud835\udd5c V] [NormedAddCommGroup E] [NormedSpace \ud835\udd5c E]`, contradicting the immediately preceding `differentiableAt_clm_apply\u2082` (lines 586-590) which takes a TVS domain.",
+   "line": 594
+  },
+  {
+   "evidence": "`DeTurck/Chart.lean:41, 48-251` vs `TwoJet.lean:229`, `CoordinateDerivatives.lean:40`, `ChartGram/NondegenerateMetric.lean:33`, `DeTurck.lean:72`, `TauCeti/Analysis/InnerProductSpace/Trace/Basic.lean:164`, and `TauCeti/Geometry/Manifold/VectorBundle/CovariantDerivative/LocalFrame.lean:803`.",
+   "file": "TauCeti/Geometry/RicciFlow/DeTurck/Chart.lean",
+   "fix": "Parameterize `chartDeTurck*` by `{\u03b9 : Type*} (b : Module.Basis \u03b9 \u211d E)`, `chartRicciDeTurck*` by `[Fintype \u03b9] (b : Module.Basis \u03b9 \u211d E)`, and the comparison theorems by `[Fintype \u03b9] [DecidableEq \u03b9] (b : Module.Basis \u03b9 \u211d E)`, proving `chartDeTurck_eq_modelDeTurck` via `deTurckVectorField_eq_metricTrace`, `LinearMap.BilinMap.metricTrace_eq_sum_inv_gram`, `g.gram_basisAt_eq_chartMetric b hy`, and `TauCeti.Manifold.symmL_christoffelMap_sub_christoffelMap`.",
+   "issue": "All definitions and theorems (`chartDeTurck*`, `fderiv_chartDeTurck`, `chartRicciDeTurck*`, lines 48-251) hardcode `Module.finBasis \u211d E` (`Fin (Module.finrank \u211d E)`), dropping the arbitrary finite basis generality already built across `TwoJet.lean`, `Principal.lean`, `CoordinateDerivatives.lean`, and `ChartGram/NondegenerateMetric.lean`.",
+   "line": 41
+  },
+  {
+   "evidence": "`TauCeti/LinearAlgebra/Matrix/Symmetric.lean:266` (`IsSymm.mul_sum_sq_le` with `{O : Finset \u03b9}`) and `Symmetric.lean:631-635`.",
+   "file": "TauCeti/LinearAlgebra/Matrix/Symmetric.lean",
+   "fix": "Replace `[Fintype \u03b9]` with `{s : Finset \u03b9}` and state `(\u2211 k \u2208 s, \u2211 l \u2208 s, A k l * F l k) = \u2211 k \u2208 s, \u2211 l \u2208 s, A k l * F k l`.",
+   "issue": "`Matrix.IsSymm.sum_mul_swap` assumes `[Fintype \u03b9]` and fixes both sums to `Finset.univ`, even though its proof only uses `Finset.sum_comm` and `Finset.sum_congr` and nearby `IsSymm.mul_sum_sq_le` works over an arbitrary `Finset \u03b9`.",
+   "line": 631
+  }
+ ],
+ "head_sha": "83a249ffd6fac76703a8632ae8d02fe5c6178869",
+ "merge_base_sha": "ee9a02b7a01f6109b956246654c114c3b071e632",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 57917,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "1ee7d036b4452cfd756f3f989ed0843e8fed4ba1d1cb3052b86caf6865c416c3",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "generality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "eeddcfde3c314377cd57a589244165f45d5cb51e",
+ "rubrics_version": "7e3055c7c3536d99",
+ "run_id": "r-20261218T142307Z-57917-generality-9142d2",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-18T14:23:07Z",
+ "submitted_by": "kim-em",
+ "summary": "Several new APIs carry unnecessarily strong hypotheses or specialize prematurely: `HasFDerivAt.matrix_inv`, `DifferentiableAt.toMatrix\u2082Aux_toBilinForm`, and `Matrix.IsSymm.sum_mul_swap` are strictly stronger than nearby library lemmas, and `DeTurck/Chart.lean` hardcodes `Module.finBasis \u211d E` despite all lower layers supporting arbitrary finite bases. Generalizing these signatures and keeping the matrix norm out of `TwoJet.lean`'s public scope aligns the PR with existing Tau Ceti and Mathlib conventions.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/RicciFlow/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/RicciFlow/DeTurck.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/VectorBundle/Riemannian/ChartGram.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Calculus/FDeriv/ContinuousLinearMap.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Calculus/FDeriv/Matrix.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/ExtChartAt.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/Matrix/Symmetric.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/VectorBundle/CovariantDerivative/Curvature/Jet.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/VectorBundle/CovariantDerivative/Curvature/Metric/TwoJet.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/VectorBundle/CovariantDerivative/LeviCivita/Nondegenerate/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/VectorBundle/CovariantDerivative/LeviCivita/Nondegenerate/Christoffel.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/VectorBundle/NondegenerateMetric/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/VectorBundle/Riemannian/ChartGram/NondegenerateMetric.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/RicciFlow/DeTurck/Principal.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/RicciFlow/DeTurck/CoordinateDerivatives.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/RicciFlow/DeTurck/Chart.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Calculus/FDeriv/Mul.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Calculus/SecondDerivative.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/VectorBundle/CovariantDerivative/LeviCivita/Christoffel/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/Matrix/Normed.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/Matrix/Normed.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Matrix/Normed.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Topology/Algebra/Module/ContinuousLinearMap/Matrix.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/Calculus/FDeriv/Mul.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/VectorBundle/CovariantDerivative/Curvature/Metric/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/VectorBundle/CovariantDerivative/Curvature/Scalar/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/VectorBundle/CovariantDerivative/Curvature/Ricci.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/Matrix/SesquilinearForm.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Calculus/Deriv/Matrix.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Topology/Instances/Matrix.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Calculus/FDeriv/Inv.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/Curvature/Norm/Jet.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/Curvature/Operator/Jet.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/Matrix/Nonsingular/Inverse.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/Calculus/FDeriv/CompCLM.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/Calculus/FDeriv/Pi.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Topology/Algebra/Module/BilinearForm.lean",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 139,
+  "total_calls": 143,
+  "trace_truncated": true
+ },
+ "transcript_blob": "11ffbc1700193b55968f7c4cff85e788080b946c57782d392ed9a8e7612ac160",
+ "usage": {
+  "cache_read_input_tokens": 15406514,
+  "input_tokens": 820119,
+  "output_tokens": 84881,
+  "reasoning_output_tokens": 63275
+ },
+ "verdict": "request_changes"
+}
