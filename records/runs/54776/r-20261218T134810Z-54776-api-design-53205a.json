@@ -1,0 +1,341 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 491.6,
+   "usage": {
+    "cache_read_input_tokens": 2490353,
+    "input_tokens": 327502,
+    "output_tokens": 72326,
+    "reasoning_output_tokens": 65844
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "ee9a02b7a01f6109b956246654c114c3b071e632",
+ "cli_dirty": false,
+ "cli_sha": "eeddcfde3c314377cd57a589244165f45d5cb51e",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|54776|83d29c3046aa69f762b650b9159cd1fe0f93c471|api-design|gemini-pro-orchestrator-neon|7e3055c7c3536d99|production|1",
+ "diff_blob": "1545bcb8c3c648952725493a099a055df27ce0e75bb70d0eed372dcb15e08e59",
+ "diff_sha256": "1545bcb8c3c648952725493a099a055df27ce0e75bb70d0eed372dcb15e08e59",
+ "duration_s": 491.6,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`ModeQuotient/Basic.lean:140-173` proves `generator_translation_pow` in 4 lines from `generator_translation_pow_int` via `Int.cast_smul_eq_zsmul` and `TauCeti.Ring.choose_intCast`; the PR description explicitly states the old binomial formula was kept unchanged for compatibility.",
+   "file": "TauCeti/Algebra/Vertex/Module/ModeQuotient/Basic.lean",
+   "fix": "Delete `section BinomialTranslation` and its `[BinomialRing R]` wrapper, rename `generator_translation_pow_int` to `generator_translation_pow` over `[CommRing R]`, and update its single caller at `Skew/Expansion.lean:80`.",
+   "issue": "`generator_translation_pow` (under `[BinomialRing R]`) is a compatibility-only wrapper around `generator_translation_pow_int` (line 140) differing only by `Int.cast_smul_eq_zsmul` and `@[simp] TauCeti.Ring.choose_intCast`; neither declaration existed on `main`.",
+   "line": 164
+  },
+  {
+   "evidence": "`LoopBracket.lean:149-189`: `[BinomialRing \ud835\udd5c]` `rawBracket_single` has zero callers, `rawBracket_single_eq_sum` is documented as \"the existing binomial finite sum\", and every caller of `rawBracket_single_eq_sum_intCast` (`Derivative/Left.lean:63`, `Derivative/Right.lean:68`) immediately rewrites it with `Int.cast_smul_eq_zsmul`.",
+   "file": "TauCeti/Algebra/Vertex/Module/ModeQuotient/Lie/LoopBracket.lean",
+   "fix": "Replace all five with two canonical `[CommRing \ud835\udd5c]` theorems \u2014 `rawBracket_single` (`finsum`) and `rawBracket_single_eq_sum` (`Finset.range N`) \u2014 using `Ring.choose (R := \u2124) m i \u2022`, matching `Borcherds/Basic.lean:68` and `Module/Identities.lean:60`.",
+   "issue": "Five public theorems (`rawBracket_single_intCast`, `rawBracket_single_eq_sum_intCast`, `rawBracket_single_zsmul`, `rawBracket_single`, `rawBracket_single_eq_sum`) duplicate the same single-mode formula for `rawBracket` across cast and `[BinomialRing \ud835\udd5c]` compatibility wrappers.",
+   "line": 149
+  },
+  {
+   "evidence": "`Bracket.lean:27-67` (`omit [BinomialRing \ud835\udd5c] in theorem bracket_mk` confirms `bracket` needs no `BinomialRing`); `Action.lean:41-47` even has to undo `Ring.choose (m : \ud835\udd5c) i` back to `zsmul` via `Int.cast_smul_eq_zsmul` and `TauCeti.Ring.choose_intCast` to match `WeakModule.lie_ncoeff_field_eq_sum`.",
+   "file": "TauCeti/Algebra/Vertex/Module/ModeQuotient/Lie/Bracket.lean",
+   "fix": "Remove `[BinomialRing \ud835\udd5c]` from `Bracket.lean`, add `bracket_generator` (the `finsum` formula using `Ring.choose m i \u2022`), and restate `bracket_generator_eq_sum` over `[CommRing \ud835\udd5c]` with `Ring.choose m i \u2022`.",
+   "issue": "`bracket` itself is defined for any `[CommRing \ud835\udd5c]` without `[BinomialRing \ud835\udd5c]`, yet `Bracket.lean` lacks a cutoff-free `bracket_generator` (`finsum`) lemma and restricts `bracket_generator_eq_sum` to `[BinomialRing \ud835\udd5c]`, leaving `[CommRing \ud835\udd5c]` callers unable to evaluate `bracket` on `generator` without dropping back to `rawBracket`.",
+   "line": 58
+  },
+  {
+   "evidence": "`Lie/Basic.lean:42-45`; compare non-simp `TauCeti.GradedFormalVertexAxioms.lie_eq_weightOneZeroProduct` (`WeightOne.lean:156`) and `LieRing.of_associative_ring_bracket` (`Mathlib/Algebra/Lie/OfAssociative.lean:56`) alongside `@[simp]` `LieHom.map_lie`, `lie_skew`, `lie_lie` (`Mathlib/Algebra/Lie/Basic.lean:182, 230, 370`).",
+   "file": "TauCeti/Algebra/Vertex/Module/ModeQuotient/Lie/Basic.lean",
+   "fix": "Keep `lie_eq_bracket` as a public non-simp lemma (retaining the `:= (rfl)` API requested in the earlier round), removing only `@[simp]` so callers rewrite explicitly with `simp [lie_eq_bracket]`.",
+   "issue": "`@[simp]` on `lie_eq_bracket` (`\u2045q, r\u2046 = bracket A q r`) fires in post-order `simp` before outer Lie-algebra simp lemmas, breaking `LieHom.map_lie` on every `f : ModeQuotient A \u2192\u2097\u2045\ud835\udd5c\u2046 L` (including `UniversalEnvelopingAlgebra.\u03b9 \ud835\udd5c` and `actionLieHom A B`), `lie_skew`, and `lie_lie`.",
+   "line": 42
+  },
+  {
+   "evidence": "`Action.lean:50-51`; `action_generator` and `action_mk` in `ModeQuotient/Basic.lean:257-264` and `LieHom.map_lie` in `Mathlib/Algebra/Lie/Basic.lean:370` are `@[simp]`, and the RHS uses `Ring.bracket` on `Module.End \ud835\udd5c M`, so it cannot loop.",
+   "file": "TauCeti/Algebra/Vertex/Module/ModeQuotient/Lie/Action.lean",
+   "fix": "Annotate `action_bracket` with `@[simp]`.",
+   "issue": "`action_bracket` (`action A B (bracket A q r) = \u2045action A B q, action A B r\u2046`) is the bracket-preservation normal-form lemma for `action A B` and is missing `@[simp]`.",
+   "line": 50
+  },
+  {
+   "evidence": "`Derivative/Left.lean:78-79`; already passed explicitly to `simp` at `Bracket.lean:39` and parallels `@[simp] bracket_self` at `Alternating.lean:39`.",
+   "file": "TauCeti/Algebra/Vertex/Module/ModeQuotient/Lie/Derivative/Left.lean",
+   "fix": "Annotate `rawBracket_modeDerivation_left_eq_zero` with `@[simp]`.",
+   "issue": "`rawBracket_modeDerivation_left_eq_zero` (`rawBracket A (A.modeDerivation x) y = 0`) is an unconditional cancellation to `0` and is missing `@[simp]`.",
+   "line": 78
+  },
+  {
+   "evidence": "`Derivative/Left.lean:47-49` is literally `rawBracket_modeDerivation_left_eq_zero A (Finsupp.single m a) (Finsupp.single k b)` and has no callers outside line 86.",
+   "file": "TauCeti/Algebra/Vertex/Module/ModeQuotient/Lie/Derivative/Left.lean",
+   "fix": "Mark `rawBracket_modeDerivation_single_left_eq_zero` as `private`.",
+   "issue": "`rawBracket_modeDerivation_single_left_eq_zero` is an over-exposed internal proof step strictly subsumed by `rawBracket_modeDerivation_left_eq_zero` (line 78) in the same file.",
+   "line": 47
+  },
+  {
+   "evidence": "`Derivative/Right.lean:50-53` is literally `rawBracket_modeDerivation_right A (Finsupp.single m a) (Finsupp.single k b)` and has no callers outside line 89.",
+   "file": "TauCeti/Algebra/Vertex/Module/ModeQuotient/Lie/Derivative/Right.lean",
+   "fix": "Mark `rawBracket_single_modeDerivation_right` as `private`.",
+   "issue": "`rawBracket_single_modeDerivation_right` is an over-exposed internal proof step strictly subsumed by `rawBracket_modeDerivation_right` (line 79) in the same file.",
+   "line": 50
+  },
+  {
+   "evidence": "`Action.lean:34-37` is literally `action_bracket A B (generator A a m) (generator A b k)` without even simplifying via `action_generator`, and has no callers outside line 61.",
+   "file": "TauCeti/Algebra/Vertex/Module/ModeQuotient/Lie/Action.lean",
+   "fix": "Mark `action_bracket_generator` as `private`.",
+   "issue": "`action_bracket_generator` is an over-exposed internal proof step strictly subsumed by `action_bracket` (line 50) in the same file.",
+   "line": 34
+  },
+  {
+   "evidence": "`Skew/Basic.lean:74-76` is literally `bracket_skew A (generator A a m) (generator A b k)` and is only used at `Alternating.lean:35`.",
+   "file": "TauCeti/Algebra/Vertex/Module/ModeQuotient/Lie/Skew/Basic.lean",
+   "fix": "Move the 10-line `bracket_skew` extension into `Skew/Basic.lean` (or `bracket_generator_skew` into `Alternating.lean`) and make `bracket_generator_skew` `private`.",
+   "issue": "`bracket_generator_skew` is an over-exposed internal proof step strictly subsumed by `bracket_skew` (`Alternating.lean:27`).",
+   "line": 74
+  },
+  {
+   "evidence": "`Jacobi/Generator.lean:123-127` is literally `bracket_leibniz A (generator A a m) (generator A b k) (generator A c l)` and is only used at `Jacobi/Basic.lean:40`.",
+   "file": "TauCeti/Algebra/Vertex/Module/ModeQuotient/Lie/Jacobi/Generator.lean",
+   "fix": "Move the 18-line `bracket_leibniz` extension into `Jacobi/Generator.lean` (or merge with `Jacobi/Basic.lean`) and make `bracket_generator_leibniz` `private`.",
+   "issue": "`bracket_generator_leibniz` is an over-exposed internal proof step strictly subsumed by `bracket_leibniz` (`Jacobi/Basic.lean:26`).",
+   "line": 123
+  }
+ ],
+ "head_sha": "83d29c3046aa69f762b650b9159cd1fe0f93c471",
+ "merge_base_sha": "ee9a02b7a01f6109b956246654c114c3b071e632",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 54776,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "reactivation",
+ "prompt_sha256": "7e1cbe6fc02fd6d83be0e3290ec75a973a3e62da6707f2a1e33f4e89f8721e44",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "api-design",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "eeddcfde3c314377cd57a589244165f45d5cb51e",
+ "rubrics_version": "7e3055c7c3536d99",
+ "run_id": "r-20261218T134810Z-54776-api-design-53205a",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-18T13:48:10Z",
+ "submitted_by": "kim-em",
+ "summary": "The PR retains compatibility-only `[BinomialRing]` duplicate wrappers alongside new `[CommRing]` variants, leaves `bracket`'s generator API incomplete over `[CommRing]`, and over-exposes five strictly-subsumed generator/single proof steps. In addition, `@[simp]` on `lie_eq_bracket` breaks generic Lie-algebra `simp` lemmas, while normal-form lemmas `action_bracket` and `rawBracket_modeDerivation_left_eq_zero` lack `@[simp]`.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/AffineLieAlgebras/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Vertex/Module/ModeQuotient/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/AffineLieAlgebras/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/Binomial.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Vertex/Axioms.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Vertex/Borcherds/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Vertex/SkewSymmetry.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Vertex/Module/Identities.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Vertex/Module/Hom.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/CharP/Invertible.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/BigOperators/Finprod.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/BigOperators/Finset/Range.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/Binomial/PascalSum.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Vertex/Module/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Vertex/WeightOne.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Module/Rat.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Lie/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/Binomial.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Lie/OfAssociative.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Vertex/Hom.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/PowerSeries/Binomial/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Vertex/Module/ModeQuotient/Lie/LoopBracket.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Vertex/Module/ModeQuotient/Lie/Derivative/Left.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Vertex/Module/ModeQuotient/Lie/Derivative/Right.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Vertex/Module/ModeQuotient/Lie/Bracket.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Vertex/Module/ModeQuotient/Lie/Action.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Vertex/Module/ModeQuotient/Lie/Commutator.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Vertex/Module/ModeQuotient/Lie/Skew/Expansion.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Vertex/Module/ModeQuotient/Lie/Skew/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Vertex/Module/ModeQuotient/Lie/Alternating.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Vertex/Module/ModeQuotient/Lie/Jacobi/Expansion.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Vertex/Module/ModeQuotient/Lie/Jacobi/Depth.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Vertex/Module/ModeQuotient/Lie/Jacobi/Generator.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Vertex/Module/ModeQuotient/Lie/Jacobi/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Vertex/Module/ModeQuotient/Lie/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Vertex/Module/ModeQuotient/Lie/Representation.lean",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 48,
+  "total_calls": 49,
+  "trace_truncated": true
+ },
+ "transcript_blob": "d735758041858e5e8ce0d3665cabaa467f1a9d7b68346960d00a71c3c28169d2",
+ "usage": {
+  "cache_read_input_tokens": 2490353,
+  "input_tokens": 327502,
+  "output_tokens": 72326,
+  "reasoning_output_tokens": 65844
+ },
+ "verdict": "request_changes"
+}
