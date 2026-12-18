@@ -1,0 +1,321 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 715.1,
+   "usage": {
+    "cache_read_input_tokens": 9630015,
+    "input_tokens": 344573,
+    "output_tokens": 97103,
+    "reasoning_output_tokens": 88582
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "1d6a8ac64b727b6ae196f7180bc4dad2759c9ebc",
+ "cli_dirty": false,
+ "cli_sha": "eeddcfde3c314377cd57a589244165f45d5cb51e",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|58641|53d0d1a2abef4716fa75ece75912c3aab720d86b|proof-quality|gemini-pro-orchestrator-neon|7e3055c7c3536d99|production|1",
+ "diff_blob": "c8b1379f51f391e8a1e6c38189a7772f4ef282523450a2898680299dfd0efd5b",
+ "diff_sha256": "c8b1379f51f391e8a1e6c38189a7772f4ef282523450a2898680299dfd0efd5b",
+ "duration_s": 715.1,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`Zariski.lean:367,411,424,497,499` all use `simpa only [...] using!`; at L411 both goal and `stalkSubringOver_le_comp ... (S.next_center hV)` already share `(S.next hV).center`, yet `center, next_lift, nextLift` are unfolded.",
+   "file": "TauCeti/AlgebraicGeometry/Blowup/Tower/Zariski.lean",
+   "fix": "Add 1-line congruence lemmas `stalkSubringOver_congr` (in `Scheme/Stalk/FunctionField.lean`) and `fromBaseFunctionField_congr` (in `Morphisms/Dominant.lean`), plus `stalkSubringOver_zariskiStage_zero` in `Zariski.lean`, and rewrite with them directly instead of `using!` or the `hle0` detour.",
+   "issue": "Five proofs (`next` L367, `stalkSubringOver_le_next` L411, `exists_div_mem_stalkSubringOver_next` L424, and `hfrac_zariskiStage` L497, L499) rely on `simpa only [...] using!` to coerce across dependent instances of `stalkSubringOver`/`fromBaseFunctionField`; L411 needlessly unfolds `center`, `next_lift`, and the private `nextLift`, and `exists_zariskiStage_stalkSubringOver_eq` (L544-553) works around the missing stage-0 lemma with a 10-line `stalkSubringOver_le_comp (\ud835\udfd9 X)` detour.",
+   "line": 411
+  },
+  {
+   "evidence": "`DivisorialValuation.lean:60-61` relies on unfolding `IsDiscreteValuationRing.equivValuationSubring` (`Mathlib/RingTheory/Valuation/Discrete/IsDiscreteValuationRing.lean:148-152`) and `RingEquiv.restrict` (`Mathlib/Algebra/Ring/Subring/Basic.lean:979-989`) by defeq.",
+   "file": "TauCeti/AlgebraicGeometry/Scheme/Stalk/DivisorialValuation.lean",
+   "fix": "Add an explicit lemma `(IsDiscreteValuationRing.equivValuationSubring a : K) = algebraMap A K a` (via `RingEquiv.trans_apply` and `RingEquiv.coe_subringCongr_apply`) and prove `coe_stalkEquivDivisorialValuationSubring` by rewriting with `RingEquiv.trans_apply`, `RingEquiv.restrict`'s `@[simps!]` lemma, and `f.functionFieldEquiv_symm_apply`.",
+   "issue": "`coe_stalkEquivDivisorialValuationSubring` unfolds `stalkEquivDivisorialValuationSubring` and closes with `exact f.functionFieldEquiv_symm_apply _`, silently relying on undocumented definitional equality across `RingEquiv.trans`, `(RingEquiv.restrict ...).symm`, subtype coercion, and Mathlib's multi-layer `IsDiscreteValuationRing.equivValuationSubring`.",
+   "line": 60
+  },
+  {
+   "evidence": "`FunctionField.lean:162-164` rewrites `ConcreteCategory.comp_apply` three times and still leaves `CommRingCat.hom_ofHom`, `Algebra.algebraMap_ofSubsemiring_apply`, and `c w` vs `(Spec.map _ \u226b c) _` to defeq; L109-111 passes `stalkClosedPointTo_comp_of_specMap_eq_apply` directly to `Subtype.ext` without rewriting `stalkToBaseFunctionField_apply` or `Algebra.algebraMap_ofSubsemiring_apply`.",
+   "file": "TauCeti/AlgebraicGeometry/Scheme/Stalk/FunctionField.lean",
+   "fix": "Prove `hcomp` with `rw [\u2190 p'.stalkClosedPointTo_comp_of_specMap_eq _ _ hl', \u2190 Category.assoc, hm]`, simplify `hval` via `ConcreteCategory.congr_hom hcomp z` with explicit `ConcreteCategory.comp_apply`, `CommRingCat.hom_ofHom`, and `Algebra.algebraMap_ofSubsemiring_apply` rewrites, and rewrite with `Algebra.algebraMap_ofSubsemiring_apply` / `stalkToBaseFunctionField_apply` at L99-100 and L109-111.",
+   "issue": "`coe_ringHom_mem_stalkSubringOver_of_specMap_comp` (L147-164) relies on undocumented defeq across `Scheme.Hom.comp_apply` (`c w` vs `(Spec.map _ \u226b c) (closedPoint _)`), three `CommRingCat.hom_ofHom` layers, and `Algebra.algebraMap_ofSubsemiring_apply`, and writes `hcomp` (L155-160) as a nested `congrArg`/`trans` chain; similarly `stalkSubringOver_le_of_lift` (L99-100) and `inv_mem_stalkSubringOver_of_isUnit` (L109-111) rely on `Algebra.algebraMap_ofSubsemiring_apply` (and `stalkToBaseFunctionField_apply` at L111) by defeq.",
+   "line": 161
+  },
+  {
+   "evidence": "`Dominant.lean:572-573,588-589` and `Proper.lean:96-97` close goals across `CommRingCat.Hom` composition, `functionFieldEquiv.symm`, and `ValuationSubring.algebraMap_apply` without explicit rewrites.",
+   "file": "TauCeti/AlgebraicGeometry/Morphisms/Dominant.lean",
+   "fix": "Prove L572 with `simpa using ConcreteCategory.congr_hom (f.stalkClosedPointTo_comp_of_specMap_eq \u03c6 l hl) a`, rewrite `f.functionFieldEquiv_symm_apply` at L589, and rewrite `ValuationSubring.algebraMap_apply` in `Proper.lean:97`.",
+   "issue": "`stalkClosedPointTo_comp_of_specMap_eq_apply` (L572-573) applies `congrArg (fun g \u21a6 g a)` directly across `ConcreteCategory.comp_apply` and `CommRingCat.hom_ofHom`, `functionFieldEquiv_symm_algebraMap_stalk_mem_range_of_specMap_eq` (L588-589) relies on `f.functionFieldEquiv.symm` being defeq to `inv f.functionFieldMap` despite `functionFieldEquiv_symm_apply` at L492, and `TauCeti/AlgebraicGeometry/Scheme/Place/Proper.lean:97` relies on `ValuationSubring.algebraMap_apply` by defeq (whereas the deleted proof rewrote it).",
+   "line": 572
+  },
+  {
+   "evidence": "`Zariski.lean:260-261,402-403` apply `congrArg (fun g \u21a6 g (closedPoint _))` directly to a `Scheme` composition equality to obtain `S.center`; L514-519 and L558-560 pass `lift_fromBase` to `*_of_lift`/`inv_mem_stalkSubringOver_of_isUnit` relying on `center = lift (closedPoint _)`.",
+   "file": "TauCeti/AlgebraicGeometry/Blowup/Tower/Zariski.lean",
+   "fix": "Rewrite explicitly with `center_eq` and `Scheme.Hom.comp_apply` at L260-261 and L400-403, rewrite `ValuationSubring.algebraMap_apply` and `\u03c6` at L173-174, call `ZariskiStage.stalkSubringOver_le` at L514-515, and extract `ZariskiStage.inv_mem_stalkSubringOver_of_isUnit` for L517-519 and L558-560.",
+   "issue": "Multiple proofs rely on undocumented defeq across `Scheme.Hom.comp_apply`, `ZariskiStage.center`, and `ValuationSubring.algebraMap_apply`: `exists_affineOpen_mem_and_fg_ideal` (L173-174), `exists_div_mem_stalkSubringOver_aux` (L260-261), `next_center` (L400-403), `iSup_stalkSubringOver_zariskiStage` (L514-519), and `exists_zariskiStage_stalkSubringOver_eq` (L558-560); L514-515 also bypasses the existing `ZariskiStage.stalkSubringOver_le` (L117) and L517-519/L558-560 duplicate the `inv_mem_stalkSubringOver_of_isUnit` wrapper.",
+   "line": 402
+  },
+  {
+   "evidence": "`Mathlib/AlgebraicGeometry/AffineScheme.lean:822,835` defines `isLocalization_stalk` using `TopCat.Presheaf.algebra_section_stalk` (`Mathlib/Topology/Sheaves/CommRingCat.lean:281-288`), which comes with the `@[simp]` lemma `stalk_open_algebraMap`.",
+   "file": "TauCeti/AlgebraicGeometry/AffineScheme/Basic.lean",
+   "fix": "Use `let _ := X.presheaf.algebra_section_stalk \u27e8y, hy\u27e9` and rewrite `algebraMap` with `TopCat.Presheaf.stalk_open_algebraMap` in both places.",
+   "issue": "`IsAffineOpen.exists_mul_germ_eq_germ` (L181-182) and `TauCeti/AlgebraicGeometry/Blowup/Tower/Zariski.lean:176-177` bind `let _ := (X.presheaf.germ U y hy).hom.toAlgebra` before `have := hU.isLocalization_stalk \u27e8y, hy\u27e9`, relying on definitional equality with Mathlib's `TopCat.Presheaf.algebra_section_stalk` instance.",
+   "line": 181
+  },
+  {
+   "evidence": "`FunctionField.lean:78-80` and `128-131` both manually chain `\u2190 RingHom.comp_apply, \u2190 CommRingCat.hom_comp, IsIso.hom_inv_id, CommRingCat.hom_id, RingHom.id_apply`, whereas `TopCat.Presheaf.stalkSpecializes_refl` (`Mathlib/Topology/Sheaves/Stalks.lean:369`), `CommRingCat.hom_id`, `RingHom.id_apply`, and `Scheme.Hom.functionFieldEquiv_symm_apply` are `@[simp]`.",
+   "file": "TauCeti/AlgebraicGeometry/Scheme/Stalk/FunctionField.lean",
+   "fix": "Extract `stalkSubringOver_genericPoint : stalkSubringOver p (genericPoint Y) = \u22a4` (and optionally define `stalkToBaseFunctionField` via `p.functionFieldEquiv.symm` like `sectionToBaseFunctionField` at L176 so `simp [RingHom.algebraMap_toAlgebra]` and `functionFieldEquiv.symm_apply_apply` replace both chains), and simplify `fromBaseFunctionField_comp`/`fromBaseFunctionField_comp_hom` with `simp [fromBaseFunctionField, \u2190 Spec.map_comp_assoc]` and `Zariski.lean:505-506` with `simp [hab]`.",
+   "issue": "`ringKrullDim_pos_of_lift` (L124-131) uses a brittle 10-lemma `rw` chain while burying the reusable fact `stalkSubringOver p (genericPoint Y) = \u22a4`, and `stalkSubringOver_le_comp` (L78-80) uses a 7-lemma `rw` chain repeating the same 5-lemma manual cancellation of `(inv f).hom (f.hom _)`; related manual `rw`/`simp only` chains appear in `TauCeti/AlgebraicGeometry/Morphisms/Dominant.lean:525-526,535-536` and `TauCeti/AlgebraicGeometry/Blowup/Tower/Zariski.lean:505-506`.",
+   "line": 128
+  },
+  {
+   "evidence": "In `FunctionField.lean:197-200`, `U` does not appear in the conclusion (only at L212 in the proof); `Zariski.lean:161` is unused because `exists_ideal_ne_bot_of_lift` builds its own `Nonempty U` at L144; `Order.lean:106` and `Dominant.lean:449` synthesize `IsIso (f.stalkMap _)` directly; and `FunctionField.lean:69` uses `q \u226b p` without `haveI`.",
+   "file": "TauCeti/AlgebraicGeometry/Scheme/Stalk/FunctionField.lean",
+   "fix": "Move `have : Nonempty U` into the proof body of `exists_finset_closure_le_of_finiteType`, and delete the unused/redundant `have`/`haveI` bindings at `FunctionField.lean:145-146`, `Zariski.lean:161`, and `Dominant.lean:532-533`.",
+   "issue": "Proof-only or redundant local hypotheses/instances are present: `exists_finset_closure_le_of_finiteType` (L195) leaks `have : Nonempty U := \u27e8\u27e8f \u03b7, h\u03b7U\u27e9\u27e9` into its public theorem statement even though `U` does not occur in the conclusion; `coe_ringHom_mem_stalkSubringOver_of_specMap_comp` (L145-146) manually proves `IsIso (c.stalkMap w)` despite the existing typeclass instance; `TauCeti/AlgebraicGeometry/Blowup/Tower/Zariski.lean:161` has an unused `have : Nonempty U`; and `TauCeti/AlgebraicGeometry/Morphisms/Dominant.lean:532-533` puts redundant `haveI : ... := inferInstance` binders in the statement of `fromBaseFunctionField_comp_hom`.",
+   "line": 195
+  }
+ ],
+ "head_sha": "53d0d1a2abef4716fa75ece75912c3aab720d86b",
+ "merge_base_sha": "1d6a8ac64b727b6ae196f7180bc4dad2759c9ebc",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 58641,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "ef0db06d62442db794a4f0e5963f3e11d9ead89123612715ae612bf2ac821455",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "proof-quality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "eeddcfde3c314377cd57a589244165f45d5cb51e",
+ "rubrics_version": "7e3055c7c3536d99",
+ "run_id": "r-20261218T214115Z-58641-proof-quality-0e2e39",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-18T21:41:15Z",
+ "submitted_by": "kim-em",
+ "summary": "Several proofs rely on fragile `simpa only [...] using!` calls, undocumented multi-layer definitional equalities across wrappers and coercions, and long manual rewrite chains that also obscure reusable lemmas. Factor out congruence/generic-point lemmas, replace undocumented defeq steps with explicit rewrites, and remove redundant hypotheses and statement-leaked `have` binders.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Blowup/Tower/Zariski.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Scheme/Stalk/FunctionField.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Scheme/Stalk/DivisorialValuation.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/WeilDivisor/Scheme/DivisorialValuation.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/Valuation/Discrete/BlowupChain.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/AffineScheme/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Morphisms/Dominant.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Scheme/Place/Proper.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/WeilDivisor/Scheme/Order.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/Subring/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/Valuation/Discrete/IsDiscreteValuationRing.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/Valuation/Henselian.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/Valuation/Ideal/Map.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/Valuation/ValuationSubring.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Blowup/Tower/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Scheme/GenericPoint/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Scheme/Stalk/Specializes.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/Valuation/FinsetDvd.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/IdealSheaf/VanishingIdeal.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Blowup/Restriction.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Blowup/AffineCharts.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Morphisms/Dominant.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/IdealSheaf/Affine.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Blowup/Modification.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/Ideal/AffineBlowup/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/AlgebraicGeometry/AffineScheme.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/AlgebraicGeometry/AffineScheme.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/AlgebraicGeometry/AffineScheme.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Topology/Sheaves/CommRingCat.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Morphisms/ClosedImmersion/FinitePresentation.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/AlgebraicGeometry/FunctionField.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Tactic/Convert.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Tactic/Common.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Tactic/DefEqAbuse.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Tactic/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory/ConcreteCategory/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory/ConcreteCategory/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory/ConcreteCategory/Forget.lean",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 66,
+  "total_calls": 68,
+  "trace_truncated": true
+ },
+ "transcript_blob": "f302407ab80e41737e7bd77e8cb22045ee7504ff0743e8a0855aa2c332c0f3b9",
+ "usage": {
+  "cache_read_input_tokens": 9630015,
+  "input_tokens": 344573,
+  "output_tokens": 97103,
+  "reasoning_output_tokens": 88582
+ },
+ "verdict": "request_changes"
+}
