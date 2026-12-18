@@ -1,0 +1,328 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 940.8,
+   "usage": {
+    "cache_read_input_tokens": 7498920,
+    "input_tokens": 409430,
+    "output_tokens": 133736,
+    "reasoning_output_tokens": 126524
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "ee9a02b7a01f6109b956246654c114c3b071e632",
+ "cli_dirty": false,
+ "cli_sha": "eeddcfde3c314377cd57a589244165f45d5cb51e",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|56474|1df11e44d60dea228843a39535e23ab0b4957662|api-design|gemini-pro-orchestrator-neon|7e3055c7c3536d99|production|1",
+ "diff_blob": "6512aa534ae8164c062f01effc355214ae8acd54541d72caf5401a7a4b0ebe58",
+ "diff_sha256": "6512aa534ae8164c062f01effc355214ae8acd54541d72caf5401a7a4b0ebe58",
+ "duration_s": 940.8,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`TauCeti/AlgebraicGeometry/AffineSpace/Line.lean:270-299` exports only `affineLinePolynomialIso_hom_comp_algebraMap` (line 276) and bypasses the API via `(isPullback_SpecMap_polynomial R A).flip.isoPullback_inv_snd` at line 292.",
+   "file": "TauCeti/AlgebraicGeometry/AffineSpace/Line.lean",
+   "fix": "Export `@[reassoc (attr := simp)]` lemmas for `(affineLinePolynomialIso R A).hom \u226b Spec.map (CommRingCat.ofHom (Polynomial.mapRingHom (algebraMap R A))) = pullback.snd _ _` and `(affineLinePolynomialIso R A).inv \u226b pullback.{fst,snd} _ _`, matching `Over.pullbackLeftMapIso_{hom,inv}_{fst,snd}`.",
+   "issue": "`affineLinePolynomialIso` only exports the first projection of `.hom` (`affineLinePolynomialIso_hom_comp_algebraMap`), omitting the second projection of `.hom` and both pullback projections of `.inv`.",
+   "line": 270
+  },
+  {
+   "evidence": "`Scheme.Hom.comp_app` (`Mathlib/AlgebraicGeometry/Scheme.lean:384`) and `affineLineOverSpecIso_inv_left` (line 236) are `@[simp]`, rewriting the RHS of line 282; nothing in either LHS simplifies bottom-up (compare `@[simp] Spec.map_appTop_\u0393SpecIso_inv` at `TauCeti/AlgebraicGeometry/Scheme/SpecAlgHom.lean:55`).",
+   "file": "TauCeti/AlgebraicGeometry/AffineSpace/Line.lean",
+   "fix": "State `affineLinePolynomialIso_hom_appTop_X` with RHS `(pullback.snd (Spec.algebraMap R A) (Spec.algebraMap R R[X])).appTop ((Scheme.\u0393SpecIso (.of R[X])).inv Polynomial.X)`, and change both `affineLinePolynomialIso_hom_appTop_X` and `affineLineBaseChangeIsoSpec_hom_appTop_apply` from `@[simp\u2193]` to `@[simp]`.",
+   "issue": "`affineLinePolynomialIso_hom_appTop_X` has a non-`simp`-normal RHS that `simp` immediately reduces via `Scheme.Hom.comp_app` and `affineLineOverSpecIso_inv_left`, and both it and `affineLineBaseChangeIsoSpec_hom_appTop_apply` (line 190) are marked `@[simp\u2193]` needlessly, preventing post-order firing when arguments simplify.",
+   "line": 282
+  },
+  {
+   "evidence": "`TauCeti/AlgebraicGeometry/AffineSpace/Basic.lean:240,277-328`; callers in `AffineSpace/Line.lean:214` and `Hilbert/AffineSpace/Line.lean:307,387` must qualify `TauCeti.CommAlgCat.*`, and Mathlib's `AffineSpace.SpecIso` and `isoOfIsAffine` (`-isSimp` at `Mathlib/AlgebraicGeometry/AffineSpace.lean:167`) avoid `@[simp]` expansion of `.hom`/`.inv`.",
+   "file": "TauCeti/AlgebraicGeometry/AffineSpace/Basic.lean",
+   "fix": "Move `section LiftedCoordinates` to `AlgebraicGeometry.AffineSpace` (or `TauCeti.AlgebraicGeometry`), remove `@[simp]` from `specMvPolynomialIsoAffineSpaceULift_{hom,inv}_left`, and add plain `@[simp]` `specMvPolynomialIsoAffineSpaceULift_hom_left_appTop_coord` (from which the `specOverMap \u03c6`-precomposed formula follows by `simp`).",
+   "issue": "`@[simp]` on `specMvPolynomialIsoAffineSpaceULift_{hom,inv}_left` (lines 286, 299) expands `.hom.left`/`.inv.left` into composites of `Spec.map` and `AffineSpace.SpecIso`, `specMvPolynomialIsoAffineSpaceULift` lacks its direct coordinate lemma `_hom_left_appTop_coord`, and `section LiftedCoordinates` lives under `TauCeti.CommAlgCat` despite not mentioning `CommAlgCat` or `algSpec`.",
+   "line": 286
+  },
+  {
+   "evidence": "`TauCeti/AlgebraicGeometry/AffineSpace/Line.lean:218-266`; `Spec.map_comp` expands compositions so `.hom.left \u226b .inv.left` does not cancel under `simp`, and line 236 shadows line 253 whenever `.inv.left` appears in a composite.",
+   "file": "TauCeti/AlgebraicGeometry/AffineSpace/Line.lean",
+   "fix": "Remove `@[simp]` from `affineLineOverSpecIso_{hom,inv}_left` (matching `affineLineBaseChangeIsoSpec_hom` at line 153 and Mathlib's `AffineSpace.SpecIso`) and change `affineLineOverSpecIso_inv_left_appTop_coord` to plain `@[simp]`.",
+   "issue": "`@[simp]` on `affineLineOverSpecIso_{hom,inv}_left` (lines 218, 236) eagerly expands `.hom.left`/`.inv.left` into uncancelled `Spec.map`/`SpecIso` composites and forces `affineLineOverSpecIso_inv_left_appTop_coord` (line 253) to be `@[simp\u2193]`, so it fails to fire inside compositions like `(f \u226b (affineLineOverSpecIso R).inv.left).appTop (coord _ _)`.",
+   "line": 218
+  },
+  {
+   "evidence": "`TauCeti/AlgebraicGeometry/Hilbert/AffineSpace/Line.lean:351-354` has to manually chain `hilbertFunctorIsoOfOverIso_hom_app` and `hilbertFunctorObjEquivOfOverIso_val`; compare `@[simp\u2193] hilbertFunctorIsoRelativeEffectiveCartierDegreeSubfunctor_{hom,inv}_app_val` in `TauCeti/AlgebraicGeometry/Hilbert/RelativeDivisor.lean:108-121`.",
+   "file": "TauCeti/AlgebraicGeometry/Hilbert/Basic.lean",
+   "fix": "Export `@[simp\u2193]` `hilbertFunctorIsoOfOverIso_hom_app_val` and `hilbertFunctorIsoOfOverIso_inv_app_val` computing `.val` directly as `I.val.comap (Over.pullbackLeftMapIso e.symm T).{hom,inv}`.",
+   "issue": "Because `hilbertFunctorIsoOfOverIso_{hom,inv}_app` (lines 329, 337) and `hilbertFunctorObjEquivOfOverIso_{val,symm_apply_val}` (lines 293, 302) are all `@[simp\u2193]` (pre-only), `simp` cannot reduce `((hilbertFunctorIsoOfOverIso e d).{hom,inv}.app (Opposite.op T) I).val` to `I.val.comap ...`.",
+   "line": 329
+  },
+  {
+   "evidence": "`TauCeti/AlgebraicGeometry/Hilbert/AffineSpace/Line.lean:302-413` only states `affineLineRepresentableBy` lemmas under `variable (A : Type u) [CommRing A] [Algebra R A]` (line 309), even though lines 404 and 412 are just `Equiv.apply_symm_apply _ _` and `Equiv.symm_apply_apply _ _`.",
+   "file": "TauCeti/AlgebraicGeometry/Hilbert/AffineSpace/Line.lean",
+   "fix": "Add general-`T` `affineLineRepresentableBy_homEquiv_apply` and `affineLineRepresentableBy_homEquiv_id` (parallel to `section Relative` lines 195 and 285), and generalize `affineLineRepresentableBy_homEquiv_{apply_symm,symm_apply}_apply` to arbitrary `T : Over (Spec (.of R))`.",
+   "issue": "`affineLineRepresentableBy` lacks a formula for `(affineLineRepresentableBy R d).homEquiv a` on an arbitrary test scheme `T : Over (Spec (.of R))` and a universal-family lemma `(affineLineRepresentableBy R d).homEquiv (\ud835\udfd9 _)`, and its round-trip lemmas (lines 399\u2013412) are unnecessarily restricted to `Over.mk (Spec.algebraMap R A)`.",
+   "line": 302
+  },
+  {
+   "evidence": "`TauCeti/AlgebraicGeometry/Hilbert/AffineSpace/Line.lean:133-140,218-222,415-428` only provide forward pullback laws (`map_affineLineFamilyOfSections`, `map_affineLineCoefficientsEquiv`); pre-order `@[simp\u2193]` on line 218 cannot fire in post-order after line 133 rewrites the inner argument.",
+   "file": "TauCeti/AlgebraicGeometry/Hilbert/AffineSpace/Line.lean",
+   "fix": "Export `@[simp\u2193]` lemmas for `(affineLineSectionsEquiv W d).symm ((hilbertFunctor (\ud835\udd38\u00b9 \u2198 S) d).map a.op I) = fun i \u21a6 a.left.appTop ((affineLineSectionsEquiv T d).symm I i)` and `(affineLineCoefficientsEquiv R B d).symm ((hilbertFunctor (Spec.algebraMap R R[X]) d).map (specOverMap \u03c6).op I) = fun i \u21a6 \u03c6 ((affineLineCoefficientsEquiv R A d).symm I i)`.",
+   "issue": "Inverse naturality under pullback is missing for both `affineLineSectionsEquiv` and `affineLineCoefficientsEquiv`, and because `affineLineSectionsEquiv_symm_apply_affineLineFamilyOfSections` (line 218) is `@[simp\u2193]` (pre-only), `simp` leaves `(affineLineSectionsEquiv W d).symm ((hilbertFunctor (\ud835\udd38\u00b9 \u2198 S) d).map a.op (affineLineFamilyOfSections T c))` unsimplified.",
+   "line": 218
+  },
+  {
+   "evidence": "`TauCeti/AlgebraicGeometry/IdealSheaf/OfIdealTop.lean:219-221` marks `comap_ofIdealTop` as `@[simp]`, while `Polynomial.zeroIdealSheaf` is already publicly imported at `TauCeti/AlgebraicGeometry/Hilbert/AffineSpace/Line.lean:9` and `zeroIdealSheaf_eq_ofIdealTop` is not `@[simp]`.",
+   "file": "TauCeti/AlgebraicGeometry/Hilbert/AffineSpace/Line.lean",
+   "fix": "State the RHS of `affineLineCoefficientsEquiv_val` (and `affineLineCoefficientsEquiv_symm_apply_eq_iff` at line 364) as `(TauCeti.Polynomial.monicOfCoeff c).zeroIdealSheaf.comap (affineLinePolynomialIso R A).hom`, matching `TauCeti.Polynomial.coeffEquivAffineLineDivisor_apply`.",
+   "issue": "`affineLineCoefficientsEquiv_val` has RHS `(Scheme.IdealSheafData.ofIdealTop ...).comap (affineLinePolynomialIso R A).hom`, which is not in `simp`-normal form once `IdealSheaf.OfIdealTop` is imported because `@[simp] Scheme.IdealSheafData.comap_ofIdealTop` rewrites `(ofIdealTop _).comap _`.",
+   "line": 342
+  },
+  {
+   "evidence": "`TauCeti/Algebra/MvPolynomial/Equiv.lean:210-211` simplifies `(renameEquiv R e).trans (uniqueAlgEquiv R \u03c4)` to `uniqueAlgEquiv R \u03c3`, directly parallel to Mathlib's `@[simp] MvPolynomial.renameEquiv_trans` (`Mathlib/Algebra/MvPolynomial/Rename.lean:228-231`).",
+   "file": "TauCeti/Algebra/MvPolynomial/Equiv.lean",
+   "fix": "Annotate `renameEquiv_trans_uniqueAlgEquiv` with `@[simp]`.",
+   "issue": "`MvPolynomial.renameEquiv_trans_uniqueAlgEquiv` is a normal-form simplification lemma missing `@[simp]`.",
+   "line": 210
+  }
+ ],
+ "head_sha": "1df11e44d60dea228843a39535e23ab0b4957662",
+ "merge_base_sha": "ee9a02b7a01f6109b956246654c114c3b071e632",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 56474,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "928dac92444cfcae0d2b4364eb25da063f07b17c2b46344519ab8931b70452ec",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "api-design",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "eeddcfde3c314377cd57a589244165f45d5cb51e",
+ "rubrics_version": "7e3055c7c3536d99",
+ "run_id": "r-20261218T134934Z-56474-api-design-05c042",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-18T13:49:34Z",
+ "submitted_by": "kim-em",
+ "summary": "Several new definitions lack characteristic API laws (`affineLinePolynomialIso`, `specMvPolynomialIsoAffineSpaceULift`, `affineLineRepresentableBy`, and `hilbertFunctorIsoOfOverIso`), and several `@[simp]`/`@[simp\u2193]` annotations either expand abstractions, leave non-normal-form right-hand sides, or fail to compose in post-order.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/JacobianChallenge/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Hilbert/AffineSpace/Line.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/AffineSpace/Line.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Hilbert/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/AffineSpace/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/AffineSpace/Ring.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Cover/Open.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Sites/Big/LocallyBijective.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Hilbert/RelativeDivisor.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Pullback/SpecMap.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Comma/Over/Pullback.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/EffectiveCartierDivisor/AffineLine.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/AffineSpace/BaseChange.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Scheme/SpecAlgHom.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/MvPolynomial/Equiv.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/MvPolynomial/Polynomial.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/FunctorOfPoints/Comparison/PointsFunctor/Examples.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Hilbert/Sheaf.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Yoneda.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Scheme/SpecOver.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/EffectiveCartierDivisor/Degree/Universal.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Hilbert/AffineSpace/Line.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/Polynomial/Monic/Ideal.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/MvPolynomial/Equiv.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/MvPolynomial/Equiv.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/MvPolynomial/Equiv.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/MvPolynomial/Rename.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Polynomial/Eval/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Polynomial/Eval/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Scheme/SpecOver.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Logic/Equiv/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory/Subfunctor/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/AlgebraicGeometry/AffineSpace.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/AlgebraicGeometry/AffineSpace.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory/Yoneda.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory/Limits/FunctorCategory/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/EffectiveCartierDivisor/Degree/Basic.lean",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 55,
+  "total_calls": 58,
+  "trace_truncated": true
+ },
+ "transcript_blob": "c573a3c615e14534510960065f59919dfe100a9137b2025f5b50a36513f3d8a2",
+ "usage": {
+  "cache_read_input_tokens": 7498920,
+  "input_tokens": 409430,
+  "output_tokens": 133736,
+  "reasoning_output_tokens": 126524
+ },
+ "verdict": "request_changes"
+}
