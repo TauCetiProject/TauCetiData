@@ -1,0 +1,299 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 369.2,
+   "usage": {
+    "cache_read_input_tokens": 4817791,
+    "input_tokens": 357772,
+    "output_tokens": 45365,
+    "reasoning_output_tokens": 39664
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "7c1dc625ec854d7320fc94edbe033635cfcdffe3",
+ "cli_dirty": false,
+ "cli_sha": "eeddcfde3c314377cd57a589244165f45d5cb51e",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|59011|1167237826025aa24978e9767dc1e8afa451e9a7|naming|gemini-pro-orchestrator-neon|7e3055c7c3536d99|production|1",
+ "diff_blob": "34881655ae68c5b309d6d84bb58d97cf73cc5a79ad9c675104d742c6d1096fca",
+ "diff_sha256": "34881655ae68c5b309d6d84bb58d97cf73cc5a79ad9c675104d742c6d1096fca",
+ "duration_s": 369.2,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`SmoothAbs.lean:47-191` defines `TauCeti.smoothAbs` and all 17 of its lemmas in `namespace TauCeti` (as `CosSqrt.lean:48-120` does for `TauCeti.cosSqrt`), and `smoothPosPart_pos` (L207), `contDiff_smoothPosPart` (L214), `hasDerivAt_smoothPosPart` (L219), and `deriv_smoothPosPart` (L224) take a `Prop` hypothesis as their first explicit argument so cannot serve as `Real` dot notation.",
+   "file": "TauCeti/Analysis/SpecialFunctions/SmoothAbs.lean",
+   "fix": "Move `smoothPosPart` and its lemmas inside `namespace TauCeti` (before `end TauCeti`), drop the `namespace Real` / `open TauCeti (...)` wrapper, and update references in the module docstring and `Collapse.lean`.",
+   "issue": "`smoothPosPart` and all eight of its lemmas (`smoothPosPart_apply`, `smoothPosPart_pos`, `contDiff_smoothPosPart`, `hasDerivAt_smoothPosPart`, `deriv_smoothPosPart`, `smoothPosPart_zero_left`, `abs_deriv_smoothPosPart_le_one`, `continuous_smoothPosPart_param`) are placed in `namespace Real` instead of `namespace TauCeti`, despite defining a Tau Ceti function built on `TauCeti.smoothAbs` rather than dot notation on `\u211d`.",
+   "line": 193
+  },
+  {
+   "evidence": "`SmoothAbs.lean:57,62,230` use `_left`/`_right` for the two arguments (`smoothAbs_zero_left`, `smoothAbs_zero_right`, `smoothPosPart_zero_left`), matching the `left`/`right` convention in `references/naming-conventions.md`.",
+   "file": "TauCeti/Analysis/SpecialFunctions/SmoothAbs.lean",
+   "fix": "Rename `continuous_smoothPosPart_param` to `continuous_smoothPosPart_left` (in `namespace TauCeti`).",
+   "issue": "`continuous_smoothPosPart_param` uses the nonstandard suffix `_param` for continuity in the first argument, inconsistent with Mathlib's `left`/`right` convention and with the file's own argument-position names.",
+   "line": 248
+  },
+  {
+   "evidence": "All six sibling files in `TauCeti/Geometry/RicciFlow/StandardCap/` (`Profile.lean:104`, `PuncturedMetric.lean:40`, `Metric.lean:87`, `Complete.lean:56`, `Volume.lean:40`, `CylindricalEnd.lean:102`) place every `hf : IsStandardCapProfile f` declaration in `TauCeti.IsStandardCapProfile` so `hf.*` elaborates.",
+   "file": "TauCeti/Geometry/RicciFlow/StandardCap/Collapse.lean",
+   "fix": "Keep the profile-independent `collapse` / `collapseDiffeomorph` API in `TauCeti.StandardCap`, and place `section PositiveRadius` and `section Approximation` in `namespace TauCeti.IsStandardCapProfile` (mirroring `CylindricalEnd.lean`).",
+   "issue": "The six public declarations taking `(hf : IsStandardCapProfile f)` as their first explicit argument (`inner_mfderiv_collapse_self` L314, `collapseWithMetric` L389, `ofWithMetric_collapseWithMetric` L394, `lipschitzWith_collapseWithMetric` L400, `eVariationOn_collapseWithMetric_le` L440, `hausdorffMeasure_collapseWithMetric_image_le` L456) are in `namespace TauCeti.StandardCap` instead of `namespace TauCeti.IsStandardCapProfile`, breaking `hf.*` dot notation.",
+   "line": 314
+  },
+  {
+   "evidence": "`Collapse.lean:72-80,101` (`collapse_of_lt`, `collapse_of_le`, `collapse_eq_zero_iff`); `Mathlib/Algebra/Order/Sub/Basic.lean:37-40` (`tsub_eq_zero_iff_le`, `tsub_eq_zero_of_le`); `references/naming-conventions.md` (name from conclusion outward, and Lattices rule 1 on `le`/`lt` vs `ge`/`gt` when argument order swaps).",
+   "file": "TauCeti/Geometry/RicciFlow/StandardCap/Collapse.lean",
+   "fix": "Rename `collapse_of_le` to `collapse_eq_zero_of_le`.",
+   "issue": "`collapse_of_le` (`(p.1 : \u211d) \u2264 A \u2192 collapse A p = 0`) omits the `= 0` conclusion and uses `le` with the inequality arguments swapped relative to the immediately preceding `collapse_of_lt` (`A < (p.1 : \u211d) \u2192 collapse A p = ((p.1 : \u211d) - A) \u2022 (p.2 : V)`), reading like a non-strict form of `collapse_of_lt` rather than the vanishing branch.",
+   "line": 78
+  },
+  {
+   "evidence": "`Metric.lean:237,283,309` consistently prefix `(hf.metric V).inner` lemmas with `metric_inner_` (notably `metric_inner_mfderiv_coneParametrization` and `metric_inner_smul_self`), whereas `Cone.lean:296` (`inner_mvfderiv_parametrization`) and `Cylinder.lean:329` (`inner_mvfderiv_smul_coe_sphere`) use bare `inner_` for ambient `Inner.inner \u211d`.",
+   "file": "TauCeti/Geometry/RicciFlow/StandardCap/Collapse.lean",
+   "fix": "Rename `inner_mfderiv_collapse_self` to `metric_inner_mfderiv_collapse_self` (in `namespace TauCeti.IsStandardCapProfile`).",
+   "issue": "`inner_mfderiv_collapse_self` omits `metric_` even though its LHS is `(hf.metric V).inner`, making it look like an ambient Euclidean `Inner.inner \u211d` identity and breaking consistency with `StandardCap/Metric.lean`.",
+   "line": 314
+  }
+ ],
+ "head_sha": "1167237826025aa24978e9767dc1e8afa451e9a7",
+ "merge_base_sha": "ee9a02b7a01f6109b956246654c114c3b071e632",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 59011,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "8dae8ef0205f59a348764f1ac10111ff7d3a550de47bef3698dc1d1be944fae1",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "naming",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "eeddcfde3c314377cd57a589244165f45d5cb51e",
+ "rubrics_version": "7e3055c7c3536d99",
+ "run_id": "r-20261218T161214Z-59011-naming-caf0e9",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-18T16:12:14Z",
+ "submitted_by": "kim-em",
+ "summary": "Two namespace placements break Tau Ceti's conventions and sibling dot-notation APIs (`Real.smoothPosPart*` instead of `TauCeti`, and `TauCeti.StandardCap` instead of `TauCeti.IsStandardCapProfile` for `hf`-indexed declarations). Three theorem names (`continuous_smoothPosPart_param`, `collapse_of_le`, and `inner_mfderiv_collapse_self`) depart from Mathlib or adjacent StandardCap naming.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/SpecialFunctions/SmoothAbs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Cone.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/Restriction/Real.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/WithMetric/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/RicciFlow/StandardCap/CylindricalEnd.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/RicciFlow/StandardCap/Collapse.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/RicciFlow/StandardCap/Metric.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/SpecialFunctions/Sqrt.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Real/Sqrt.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/Restriction/NormedSpace.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Instances/Cylinder.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/Cone.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/RicciFlow/StandardCap/PuncturedMetric.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/Distance.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/Restriction/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/Poincare3D/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/RicciFlow/StandardCap/Profile.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Topology/EMetricSpace/BoundedVariation.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/MeasureTheory/Measure/Hausdorff.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Topology/EMetricSpace/BoundedVariation.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/MeasureTheory/Measure/Hausdorff.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/WithMetric/Isometry.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/Sphere/Radius.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Topology/EMetricSpace/BoundedVariation.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/ContMDiff/Subtype.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/MFDeriv/Prod.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/VectorBundle/Tangent/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Topology/EMetricSpace/BoundedVariation.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Order/Group/PosPart.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/WithMetric/Curvature.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/SpecialFunctions/Trigonometric/CosSqrt.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/SpecialFunctions/SmoothTransition.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Real/Sqrt.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Topology/Algebra/MulAction.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Topology/Algebra/ConstMulAction.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Topology/Algebra/Monoid/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/SpecialFunctions/Pow/Continuity.lean",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 52,
+  "total_calls": 58,
+  "trace_truncated": true
+ },
+ "transcript_blob": "a98bf59c0a64ea5b1c8a41a9799e1468a3a9197635ec275a6fdc921bf0c20f6e",
+ "usage": {
+  "cache_read_input_tokens": 4817791,
+  "input_tokens": 357772,
+  "output_tokens": 45365,
+  "reasoning_output_tokens": 39664
+ },
+ "verdict": "request_changes"
+}
