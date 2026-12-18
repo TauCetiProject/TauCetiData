@@ -1,0 +1,307 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 417.6,
+   "usage": {
+    "cache_read_input_tokens": 4118376,
+    "input_tokens": 429812,
+    "output_tokens": 55764,
+    "reasoning_output_tokens": 50629
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "1d6a8ac64b727b6ae196f7180bc4dad2759c9ebc",
+ "cli_dirty": false,
+ "cli_sha": "eeddcfde3c314377cd57a589244165f45d5cb51e",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|62245|95bddeae4fe3f923f0de80f041e6c6945fa7c4dd|api-design|gemini-pro-orchestrator-neon|7e3055c7c3536d99|production|1",
+ "diff_blob": "b9e5ef12e73cded62ac06d851782250a96edb43ec2fd3e06fe0594b9556cc38c",
+ "diff_sha256": "b9e5ef12e73cded62ac06d851782250a96edb43ec2fd3e06fe0594b9556cc38c",
+ "duration_s": 417.6,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`RTransform.lean:111-115` uses only Mathlib's `isCompact_closedBall`, `isClosed_support`, `support_subset_of_isClosed`, and `Metric.isClosed_closedBall`; neither `TauCeti/MeasureTheory/Measure/Support.lean` nor `Mathlib/MeasureTheory/Measure/Support.lean` exports it.",
+   "file": "TauCeti/Probability/FreeProbability/Law/RTransform.lean",
+   "fix": "Relocate `isCompact_support_of_ae_abs_le` (and its converse `IsCompact \u03c1.support \u2192 \u2203 r, \u2200\u1d50 x \u2202\u03c1, |x| \u2264 r`, or the `ProperSpace` norm form) as public theorems in `TauCeti/MeasureTheory/Measure/Support.lean` and call it here.",
+   "issue": "`private theorem isCompact_support_of_ae_abs_le` states a purely Mathlib-level measure-support lemma (`(\u2200\u1d50 x \u2202\u03c1, |x| \u2264 r) \u2192 IsCompact \u03c1.support`) whose proof does not depend on free probability or `rTransform`.",
+   "line": 111
+  },
+  {
+   "evidence": "`RTransform.lean:118-123` uses only Mathlib's `norm_integral_le_of_norm_le_const` and `pow_le_pow_left\u2080`; neither `TauCeti/Probability/Moments/Basic.lean` nor `TauCeti/MeasureTheory/Integral/Bochner/Basic.lean` exports this bound.",
+   "file": "TauCeti/Probability/FreeProbability/Law/RTransform.lean",
+   "fix": "Move `abs_integral_pow_le` as a public theorem to `TauCeti/Probability/Moments/Basic.lean` (or `TauCeti/MeasureTheory/Integral/Bochner/Basic.lean`, alongside `TauCeti.integral_norm_sq_le_of_ae_bound`) and call it here.",
+   "issue": "`private theorem abs_integral_pow_le` states a general probability-moment bound (`|\u222b x, x ^ k \u2202\u03bc| \u2264 r ^ k` from `\u2200\u1d50 x \u2202\u03bc, |x| \u2264 r`) using only Mathlib types and lemmas.",
+   "line": 118
+  },
+  {
+   "evidence": "`RTransform.lean:389-396`; `TauCeti/MeasureTheory/Measure/ResolventTransform/Expansion.lean` exports `hasSum_resolventTransform_of_ae_norm_le` (line 87) and `tendsto_mul_I_mul_resolventTransform` (line 223), but not the `cobounded \u2102` limit to `0`.",
+   "file": "TauCeti/Probability/FreeProbability/Law/RTransform.lean",
+   "fix": "Export `Tendsto (resolventTransform \u03bc) (Bornology.cobounded \u2102) (\ud835\udcdd 0)` (proved directly for any `[IsFiniteMeasure \u03bc]` with `\u2200\u1d50 x \u2202\u03bc, |x| \u2264 r` via `\u2016resolventTransform \u03bc \u03b6\u2016 \u2264 (\u2016\u03b6\u2016 - r)\u207b\u00b9 * \u03bc.real Set.univ` for `r < \u2016\u03b6\u2016`) publicly in `TauCeti/MeasureTheory/Measure/ResolventTransform/Expansion.lean`, and use `.neg` in `RTransform.lean`.",
+   "issue": "`private theorem tendsto_neg_resolventTransform` (`Tendsto (fun \u03b6 \u21a6 -resolventTransform \u03bc \u03b6) (Bornology.cobounded \u2102) (\ud835\udcdd 0)`) mentions only Mathlib types and is general resolvent-transform asymptotics independent of `rTransform`.",
+   "line": 389
+  },
+  {
+   "evidence": "`RTransform.lean:96-108` exposes only `rTransform_eq_tsum`; compare `PowerSeries.evalAt_def` (`EvalAt.lean:147`), `@[simp] PowerSeries.evalAt_at_zero` (`EvalAt.lean:193`), `@[simp] MeasureTheory.resolventTransform_zero_measure` (`Mathlib/MeasureTheory/Measure/ResolventTransform.lean:121`), and `MeasureTheory.Measure.coeff_freeCumulantSeries_eq_freeCumulant` (`Law/Cumulant.lean:89`).",
+   "file": "TauCeti/Probability/FreeProbability/Law/RTransform.lean",
+   "fix": "Add `theorem rTransform_def (\u03bc : Measure \u211d) (w : \u2102) : \u03bc.rTransform w = (rSeries (fun p : \u211d[X] => \u222b x, p.eval x \u2202\u03bc) X).evalAt w := (rfl)`, `@[simp] theorem rTransform_zero`, and `@[simp] theorem rTransform_zero_measure`; also export `coeff_rSeries_eq` (line 100) alongside `coeff_freeCumulantSeries_eq_freeCumulant` in `Law/Cumulant.lean`.",
+   "issue": "`rTransform` is unexposed (`public section` without `@[expose]`) but lacks `rTransform_def`, `rTransform_zero` (`\u03bc.rTransform 0 = (\u222b x, x \u2202\u03bc : \u2102)`), and `rTransform_zero_measure` (`(0 : Measure \u211d).rTransform w = 0`), preventing downstream consumers from linking `rTransform` to `rSeries` or simplifying basic values without expanding `rTransform_eq_tsum`.",
+   "line": 96
+  },
+  {
+   "evidence": "`RTransform.lean:195-221, 401-403` vs. `rTransform_freeConvPow` (`RTransform.lean:453`), `ext_of_forall_freeCumulant_eq` (`Law/Cumulant.lean:133-135`), `freeCumulant_freeConv` (`Law/Cumulant.lean:223-224`), and `isCompact_support_law` (`Law/Basic.lean:173`). `RTransform.lean` itself constructs `HasFPowerSeriesAt` with `\u03c1 := (16 * r + 1)\u207b\u00b9` twice (lines 198-200, 208-217).",
+   "file": "TauCeti/Probability/FreeProbability/Law/RTransform.lean",
+   "fix": "Restate `analyticAt_rTransform`, `ext_of_rTransform_eventuallyEq`, and `eventually_neg_resolventTransform_inv_add_rTransform` in terms of `IsCompact \u03bc.support` (and `IsCompact \u03bd.support`), and add `hasFPowerSeriesAt_rTransform` and `rTransform_freeConv_eventuallyEq` on `IsCompact _.support`.",
+   "issue": "`analyticAt_rTransform` (line 195), `ext_of_rTransform_eventuallyEq` (line 204), and `eventually_neg_resolventTransform_inv_add_rTransform` (line 401) do not mention `r` in their conclusions yet require `\u2200\u1d50 x \u2202\u03bc, |x| \u2264 r` (with `ext_of_rTransform_eventuallyEq` even forcing a shared `r` for `\u03bc` and `\u03bd`), preventing direct composition with the `IsCompact _.support` API of `FreeProbability/Law/`; radius-free `hasFPowerSeriesAt_rTransform` and `rTransform_freeConv_eventuallyEq` are also missing.",
+   "line": 195
+  },
+  {
+   "evidence": "`RTransform.lean:514-515` has no side conditions and strictly eliminates `Measure.map (c * \u00b7)`, matching `@[simp] MeasureTheory.Measure.freeCumulant_map_const_mul` (`TauCeti/Probability/FreeProbability/Law/Cumulant.lean:171-173`).",
+   "file": "TauCeti/Probability/FreeProbability/Law/RTransform.lean",
+   "fix": "Annotate `rTransform_map_const_mul` with `@[simp]`.",
+   "issue": "`rTransform_map_const_mul` (`(\u03bc.map (c * \u00b7)).rTransform w = c * \u03bc.rTransform (c * w)`) is an unconditional normal-form simplification lemma but lacks `@[simp]`.",
+   "line": 514
+  }
+ ],
+ "head_sha": "95bddeae4fe3f923f0de80f041e6c6945fa7c4dd",
+ "merge_base_sha": "1d6a8ac64b727b6ae196f7180bc4dad2759c9ebc",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 62245,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "be688c5e36fe1852293065283222db247a531389649f86962e508374b72d1140",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "api-design",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "eeddcfde3c314377cd57a589244165f45d5cb51e",
+ "rubrics_version": "7e3055c7c3536d99",
+ "run_id": "r-20261218T221633Z-62245-api-design-3853ad",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-18T22:16:33Z",
+ "submitted_by": "kim-em",
+ "summary": "The additions to `EvalAt.lean` are clean and properly exposed, but `RTransform.lean` hides three general Mathlib-level infrastructure lemmas as `private`, omits core characteristic lemmas and a `@[simp]` annotation for `rTransform`, and exposes radius-free theorems with `\u2200\u1d50 x \u2202\u03bc, |x| \u2264 r` instead of the library's `IsCompact \u03bc.support` interface.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/FreeProbability/Law/RTransform.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/RandomMatrices/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/RandomMatrices/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/RandomMatrices/Suggested.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/FreeProbability/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/FreeProbability/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/PowerSeries/EvalAt.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/FreeProbability/Law/Cumulant.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/FreeProbability/Cumulant/Exponential.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/FreeProbability/FreePoisson/Law.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/MeasureTheory/Measure/ResolventTransform/Expansion.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/MeasureTheory/Function/EssSup/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/FreeProbability/Law/AdditiveConvolution.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/MeasureTheory/Measure/ResolventTransform/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/FreeProbability/Cumulant/Series.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/Moments/CompactDeterminacy.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/Moments/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/PowerSeries/Substitution.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/MeasureTheory/Measure/Support.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/FreeProbability/Law/Realization.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/MeasureTheory/Measure/Support.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/MeasureTheory/Measure/Dirac.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/FreeProbability/Law/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/FreeProbability/Semicircular/Law.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/Distributions/FreePoisson/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/Distributions/MarchenkoPastur/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/Moments/Determinacy.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/MeasureTheory/Integral/Bochner/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/FreeProbability/Cumulant/Bounds.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/FreeProbability/Cumulant/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/MeasureTheory/Measure/ResolventTransform/Atoms.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/MeasureTheory/Measure/ResolventTransform/Inversion.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/MeasureTheory/Measure/ResolventTransform.lean",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 43,
+  "total_calls": 47,
+  "trace_truncated": true
+ },
+ "transcript_blob": "d50d9851e7fc95ef4248d85790a76d2b936b502e8484510280184c1741a49424",
+ "usage": {
+  "cache_read_input_tokens": 4118376,
+  "input_tokens": 429812,
+  "output_tokens": 55764,
+  "reasoning_output_tokens": 50629
+ },
+ "verdict": "request_changes"
+}

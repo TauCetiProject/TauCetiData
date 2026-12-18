@@ -1,0 +1,299 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 540.6,
+   "usage": {
+    "cache_read_input_tokens": 6412056,
+    "input_tokens": 264434,
+    "output_tokens": 73417,
+    "reasoning_output_tokens": 68304
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "1d6a8ac64b727b6ae196f7180bc4dad2759c9ebc",
+ "cli_dirty": false,
+ "cli_sha": "eeddcfde3c314377cd57a589244165f45d5cb51e",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|62245|95bddeae4fe3f923f0de80f041e6c6945fa7c4dd|proof-quality|gemini-pro-orchestrator-neon|7e3055c7c3536d99|production|1",
+ "diff_blob": "b9e5ef12e73cded62ac06d851782250a96edb43ec2fd3e06fe0594b9556cc38c",
+ "diff_sha256": "b9e5ef12e73cded62ac06d851782250a96edb43ec2fd3e06fe0594b9556cc38c",
+ "duration_s": 540.6,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "Lines 666\u2013713: `tsum_norm_coeff_pow_smul_pow_le` (line 685) is the sole use of `[NormOneClass A]`, mirroring `summable_norm_smul_pow_of_norm_smul_le` (lines 526\u2013530); `norm_smul_le`, `IsBoundedSMul.continuousSMul` (`Mathlib/Topology/MetricSpace/Algebra.lean:153`), `Summable.of_norm_bounded` (`Mathlib/Analysis/Normed/Group/InfiniteSum.lean:114`), and `coeff_subst_eq_sum_range` only need `[SeminormedCommRing R]`.",
+   "file": "TauCeti/RingTheory/PowerSeries/EvalAt.lean",
+   "fix": "Add the `0 < k` power bound without `[NormOneClass A]` (induction from `k = 1` via `pow_one`), peel off `k = 0` in `hFn` with `rw [\u2190 summable_nat_add_iff 1]`, drop `[NormOneClass A]`, and weaken `[NormedCommRing R]` to `[SeminormedCommRing R]`.",
+   "issue": "`[NormOneClass A]` and `[NormedCommRing R]` on `hasSum_coeff_subst_smul_pow` (line 673) and `evalAt_subst` (line 709) are redundant; `[NormOneClass A]` is only used via `tsum_norm_coeff_pow_smul_pow_le` at `k = 0`.",
+   "line": 666
+  },
+  {
+   "evidence": "Lines 594\u2013606: the proof only calls `Polynomial.coeff_coe` (`Mathlib/RingTheory/PowerSeries/Basic.lean:783`, `[Semiring R]`), `Polynomial.coeff_eq_zero_of_natDegree_lt` (`Mathlib/Algebra/Polynomial/Degree/Operations.lean:88`, `[Semiring R]`), `zero_smul`, and `norm_zero` (compare `summable_norm_smul_pow_of_summable_norm_mul_pow` at line 534).",
+   "file": "TauCeti/RingTheory/PowerSeries/EvalAt.lean",
+   "fix": "Move `summable_norm_coeff_coe_smul_pow` out of `[NormedRing A]`/`[Algebra R A]` scope and state it with `[Semiring R] [SeminormedRing A] [SMulZeroClass R A]`.",
+   "issue": "`summable_norm_coeff_coe_smul_pow` inherits `[NormedRing A]`, `[CommSemiring R]`, and `[Algebra R A]` from `section Subst`, though its proof uses none of them.",
+   "line": 602
+  },
+  {
+   "evidence": "Lines 312\u2013363: callers only project `.1` (line 414), `.2.1` (line 396), and `.2.2.2` (line 371), leaving `.2.2.1` unused; `huS` (line 344) needs only `hasSum_coeff_X_mul_momentSeries_smul_pow` and `tsum_norm_coeff_X_mul_momentSeries_smul_pow_le`; lines 357\u2013361 rewrite with `\u2190 hudef` and immediately undo it via `hudef \u25b8`.",
+   "file": "TauCeti/Probability/FreeProbability/Law/RTransform.lean",
+   "fix": "Factor out the decay bound `\u2016resolventTransform \u03bc \u03b6\u2016 \u2264 17 / 16 * \u2016\u03b6\u2016\u207b\u00b9` (or `\u2264 2 * \u2016\u03b6\u2016\u207b\u00b9`) before the substitution step so `tendsto_neg_resolventTransform` does not depend on `evalAt_subst`, prove `inv_neg_resolventTransform_add_rTransform` directly (passing `hMz` directly to `inv_add_eq_of_eq_inv_mul`), and deduce `resolventTransform \u03bc \u03b6 \u2260 0` from `inv_neg_resolventTransform_add_rTransform` and `norm_rTransform_le` at `w = 0`.",
+   "issue": "`resolventTransform_spec` (52 lines) bundles an unused 3rd conjunct (`16 * r * \u2016resolventTransform \u03bc \u03b6\u2016 < 1`), hides the standalone decay bound `\u2016resolventTransform \u03bc \u03b6\u2016 \u2264 2 * \u2016\u03b6\u2016\u207b\u00b9` behind the R-transform substitution proof, and introduces redundant `obtain \u27e8u, hudef\u27e9` boilerplate at lines 357\u2013361.",
+   "line": 312
+  },
+  {
+   "evidence": "Lines 197\u2013200 and 207\u2013217 repeat `have hr := nonneg_of_ae_abs_le h\u03bc` and `16 * r * (16 * r + 1)\u207b\u00b9 < 1` solely to call `(hasFPowerSeriesOnBall_rTransform ...).hasFPowerSeriesAt` / `.analyticAt`.",
+   "file": "TauCeti/Probability/FreeProbability/Law/RTransform.lean",
+   "fix": "Factor out `hasFPowerSeriesAt_rTransform` (`HasFPowerSeriesAt \u03bc.rTransform (FormalMultilinearSeries.ofScalars \u2102 fun n \u21a6 (\u03bc.freeCumulant (n + 1) : \u2102)) 0`), reducing `analyticAt_rTransform` to `(hasFPowerSeriesAt_rTransform h\u03bc).analyticAt` and simplifying `ext_of_rTransform_eventuallyEq`.",
+   "issue": "`analyticAt_rTransform` (lines 195\u2013200) and `ext_of_rTransform_eventuallyEq` (lines 204\u2013217) duplicate the `\u03c1 := (16 * r + 1)\u207b\u00b9` radius check to obtain `HasFPowerSeriesAt` at `0`.",
+   "line": 195
+  },
+  {
+   "evidence": "Lines 408\u2013418: `self_mem_nhdsWithin` gives `hw0 : w \u2208 ({0}\u1d9c : Set \u2102)` (`EvalAt.lean:732,762` use `Set.mem_compl_singleton_iff.mp`), and `Tendsto.eventually_mem` (`Mathlib/Order/Filter/Tendsto.lean:45`) preserves `\u2208 Metric.closedBall 0 1` without defeq unfolding.",
+   "file": "TauCeti/Probability/FreeProbability/Law/RTransform.lean",
+   "fix": "Replace line 418 with `have hw0' := Set.mem_compl_singleton_iff.mp hw0`, and use `hu.eventually_mem (Metric.closedBall_mem_nhds 0 one_pos)` on line 410 with `Metric.mem_closedBall` in the `simp only` on line 413 (matching `Metric.mem_ball` on line 427).",
+   "issue": "`have hw0' : w \u2260 0 := hw0` relies on undocumented definitional equality between `w \u2208 ({0}\u1d9c : Set \u2102)` and `w \u2260 0`, and line 410 (`hu.eventually (Metric.closedBall_mem_nhds 0 one_pos)`) unfolds `Metric.closedBall` by defeq so line 413 rewrites `dist_zero_right` without `Metric.mem_closedBall`.",
+   "line": 418
+  }
+ ],
+ "head_sha": "95bddeae4fe3f923f0de80f041e6c6945fa7c4dd",
+ "merge_base_sha": "1d6a8ac64b727b6ae196f7180bc4dad2759c9ebc",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 62245,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "199a94512a5ea093432ba6f3d35dc49f426dda3c5afa2b1a6a8e1f0edd221cbb",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "proof-quality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "eeddcfde3c314377cd57a589244165f45d5cb51e",
+ "rubrics_version": "7e3055c7c3536d99",
+ "run_id": "r-20261218T224808Z-62245-proof-quality-c6c42d",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-18T22:48:08Z",
+ "submitted_by": "kim-em",
+ "summary": "Several proofs need cleanup: `section Subst` in `EvalAt.lean` carries redundant hypotheses (`[NormOneClass A]`, `[NormedCommRing R]`, and over-strong section variables on `summable_norm_coeff_coe_smul_pow`), and `RTransform.lean` hides reusable lemmas inside a 52-line private 4-tuple with an unused conjunct, duplicates the power-series-at-zero radius setup, and relies on undocumented definitional equality for set membership in `eventually_neg_resolventTransform_inv_add_rTransform`.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/FreeProbability/Law/RTransform.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/PowerSeries/EvalAt.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/PowerSeries/EvalAt.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/FreeProbability/Law/Cumulant.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/FreeProbability/Cumulant/Exponential.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/MeasureTheory/Measure/ResolventTransform/Expansion.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/FreeProbability/FreePoisson/Law.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/MeasureTheory/Function/EssSup/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/FreeProbability/Cumulant/Series.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/PowerSeries/Substitution.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/PowerSeries/EvalAt.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Topology/MetricSpace/Pseudo/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Topology/MetricSpace/Pseudo/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/Normed/Ring/InfiniteSum.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/Normed/Module/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/Normed/MulAction.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Order/Filter/Tendsto.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Topology/MetricSpace/Pseudo/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Topology/MetricSpace/Pseudo/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/PowerSeries/EvalAt.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Topology/MetricSpace/Algebra.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Topology/NhdsWithin.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Topology/NhdsWithin.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Topology/NhdsWithin.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/Normed/Group/InfiniteSum.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Topology/MetricSpace/Algebra.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/PowerSeries/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/PowerSeries/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Polynomial/Degree/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Polynomial/Degree/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Polynomial/Degree/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Polynomial/Degree/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Polynomial/Degree/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Polynomial/Degree/Lemmas.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Polynomial/Degree/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Polynomial/Degree/Defs.lean",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 41,
+  "total_calls": 43,
+  "trace_truncated": true
+ },
+ "transcript_blob": "97b4310db4eb6f4bd9d0ef0f6f2b61c5ee4f203ceae04365704381f4234a6ed2",
+ "usage": {
+  "cache_read_input_tokens": 6412056,
+  "input_tokens": 264434,
+  "output_tokens": 73417,
+  "reasoning_output_tokens": 68304
+ },
+ "verdict": "request_changes"
+}
