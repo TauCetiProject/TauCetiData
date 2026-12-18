@@ -1,0 +1,161 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 279.8,
+   "usage": {
+    "cache_read_input_tokens": 486596,
+    "input_tokens": 73854,
+    "output_tokens": 39654,
+    "reasoning_output_tokens": 36996
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "1d6a8ac64b727b6ae196f7180bc4dad2759c9ebc",
+ "cli_dirty": false,
+ "cli_sha": "eeddcfde3c314377cd57a589244165f45d5cb51e",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|62243|e892b926fc9ea8feebce8f88f1d7af64f07e3941|proof-quality|gemini-pro-orchestrator-neon|7e3055c7c3536d99|production|1",
+ "diff_blob": "b1a2ae13b22c9aa5e31ca2c14d71df9e81c4ef05f681222455212bc7a3257a28",
+ "diff_sha256": "b1a2ae13b22c9aa5e31ca2c14d71df9e81c4ef05f681222455212bc7a3257a28",
+ "duration_s": 279.8,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "Lines 61-66 define `quot_mk_inl : Quot.mk (Pushout.Rel ...) (.inl qr) = mk X qr.1 qr.2` and `quot_mk_inr : Quot.mk (Pushout.Rel ...) (.inr u) = apex X`, while lines 191-197 apply `Sum.elim (fun _ \u21a6 apex X) (fun qr \u21a6 mk X qr.1 qr.2)` directly to `Sum.inl PUnit.unit` and `Sum.inr (q, r)`.",
+   "file": "TauCeti/Topology/Constructions/OpenCone.lean",
+   "fix": "Replace both terms with `rfl`: `| ha => exact \u27e8Sum.inl PUnit.unit, rfl\u27e9` and `| hm q r => exact \u27e8Sum.inr (q, r), rfl\u27e9`.",
+   "issue": "In `isQuotientMap_sumElim_apex_mk`, the `surjective` branches pass `quot_mk_inr X PUnit.unit` and `quot_mk_inl X (q, r)` to prove `Sum.elim ... (Sum.inl PUnit.unit) = apex X` and `Sum.elim ... (Sum.inr (q, r)) = mk X q r`, obscuring the proof with swapped `inl`/`inr` names and relying on definitional unfolding of `apex`/`mk` through `Pushout.inr`/`Pushout.inl` and `TypeCat.ofHom` down to `Quot.mk`.",
+   "line": 196
+  },
+  {
+   "evidence": "`continuous_iff` (line 201) requires `Continuous (fun qr \u21a6 lift X z\u2080 (fun q r \u21a6 g (q, r)) hg (mk X qr.1 qr.2))`; lines 207-209 (`continuous_height`) and 221-223 (`mapContinuousMap`) rewrite with `height_mk`/`map_mk`, whereas line 241 skips `lift_mk` (line 100).",
+   "file": "TauCeti/Topology/Constructions/OpenCone.lean",
+   "fix": "Rewrite explicitly using `lift_mk` and `Prod.mk.eta`, matching `continuous_height` and `mapContinuousMap`: `by rw [continuous_iff]; simp only [lift_mk, Prod.mk.eta]; exact g.continuous`.",
+   "issue": "`liftContinuousMap.continuous_toFun` passes `g.continuous` directly to `(continuous_iff X).mpr`, relying on definitional reduction of `OpenCone.lift`, `OpenCone.mk`, `Pushout.inl`, `TypeCat.ofHom`, `Quot.lift`, `Sum.elim`, and `Prod` eta instead of rewriting with `lift_mk`.",
+   "line": 241
+  },
+  {
+   "evidence": "`Pushout.quot_mk_eq_iff` (`Mathlib/CategoryTheory/Limits/Types/Pushouts.lean:187-188`) is stated for `Quot.mk _ a = Quot.mk _ b`; lines 75 and 103 already use `quot_mk_inl` to cross this boundary, and `rel_inl_iff` is only referenced on line 126.",
+   "file": "TauCeti/Topology/Constructions/OpenCone.lean",
+   "fix": "Inline `rel_inl_iff` and rewrite with `quot_mk_inl`: `by rw [\u2190 quot_mk_inl X (q, r), \u2190 quot_mk_inl X (q', r'), Pushout.quot_mk_eq_iff, Pushout.inl_rel'_inl_iff]; simp [openConeApexMap, or_comm]`.",
+   "issue": "`mk_eq_mk_iff` applies `Pushout.quot_mk_eq_iff` directly to `mk X q r = mk X q' r'` via definitional unfolding of `mk` through `Pushout.inl` and `TypeCat.ofHom` instead of using `quot_mk_inl`, and splits out the two-line single-use private lemma `rel_inl_iff` (lines 115-119).",
+   "line": 124
+  }
+ ],
+ "head_sha": "e892b926fc9ea8feebce8f88f1d7af64f07e3941",
+ "merge_base_sha": "1d6a8ac64b727b6ae196f7180bc4dad2759c9ebc",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 62243,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "1fd3edbbbe267ab2faafdd8a74482304211c7ad41633a7f57e8d94076fdc8562",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "proof-quality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "eeddcfde3c314377cd57a589244165f45d5cb51e",
+ "rubrics_version": "7e3055c7c3536d99",
+ "run_id": "r-20261218T233051Z-62243-proof-quality-e3d964",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-18T23:30:51Z",
+ "submitted_by": "kim-em",
+ "summary": "Three proofs rely on undocumented definitional unfolding of `OpenCone.mk`, `OpenCone.apex`, and `OpenCone.lift` through `Pushout`/`Quot` internals instead of `rfl` or the explicit lemmas already defined in the file. In `isQuotientMap_sumElim_apex_mk`, this also pairs `Sum.inl`/`Sum.inr` with swapped `quot_mk_inr`/`quot_mk_inl` terms, obscuring why the proof works.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti/Topology/Constructions/OpenCone.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory/Limits/Types/Pushouts.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory/Types/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Topology/Constructions.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Topology/Maps/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Topology/ContinuousMap/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Topology/Maps/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Topology/Constructions/SumProd.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Topology/Maps/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Topology/Constructions/SumProd.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Topology/Constructions/SumProd.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Topology/Constructions/SumProd.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Topology/ContinuousMap/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Data/Prod/Basic.lean",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 15,
+  "total_calls": 15,
+  "trace_truncated": false
+ },
+ "transcript_blob": "21443c90edfe835b1a4816ae80ddb18eee1f856ce30c12f5adf1da8e8ce2faa5",
+ "usage": {
+  "cache_read_input_tokens": 486596,
+  "input_tokens": 73854,
+  "output_tokens": 39654,
+  "reasoning_output_tokens": 36996
+ },
+ "verdict": "request_changes"
+}
