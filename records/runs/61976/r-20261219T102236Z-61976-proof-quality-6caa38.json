@@ -1,0 +1,306 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 699.1,
+   "usage": {
+    "cache_read_input_tokens": 8688964,
+    "input_tokens": 582842,
+    "output_tokens": 82931,
+    "reasoning_output_tokens": 76100
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "9c8134debbbd9deaa4c9e0b0bf056a122a438d8a",
+ "cli_dirty": false,
+ "cli_sha": "f1e86290fd58ccb21ec5aee5436b954f071c8b54",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|61976|7243c9231e7c334b2ee6f956446abfa072bc226d|proof-quality|gemini-pro-orchestrator-neon|fdab551b32ad593e|production|1",
+ "diff_blob": "05f41df22115a4c2e74e0506ec637364b004530c7ab3196177cab60d5eb900bd",
+ "diff_sha256": "05f41df22115a4c2e74e0506ec637364b004530c7ab3196177cab60d5eb900bd",
+ "duration_s": 699.1,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`ha'` comes from `TensorProduct.Algebra.exists_of_fg` (`Mathlib/RingTheory/TensorProduct/DirectLimitFG.lean:245`), giving `(D i).val.toLinearMap.rTensor S (a' i) = a i`, while `AlgHom.rTensor_toLinearMap_apply` (`TauCeti/RingTheory/TensorProduct/Maps.lean:242`) proves equality with `Algebra.TensorProduct.map` by induction.",
+   "file": "TauCeti/RingTheory/TensorProduct/FiniteStage.lean",
+   "fix": "Rewrite with `\u2190 AlgHom.rTensor_toLinearMap_apply` (as on lines 79 and 85 of the same file) before `exact ha' i`, or add it to the `simp only` on line 64.",
+   "issue": "`exact ha' i` in `exists_fg_mem_map_over_one` relies on undocumented definitional equality between `Algebra.TensorProduct.rTensor S (D i).val` and `(D i).val.toLinearMap.rTensor S`.",
+   "line": 65
+  },
+  {
+   "evidence": "`Ideal.submodule_span_eq` (`Mathlib/RingTheory/Ideal/Span.lean:51`), `Ideal.span_eq` (`Span.lean:80`), and `Ideal.map_span` (`Mathlib/RingTheory/Ideal/Maps.lean:190`) reach the goal directly without `change`.",
+   "file": "TauCeti/RingTheory/TensorProduct/FiniteStage.lean",
+   "fix": "State `h1` using `Ideal.span (f.toRingHom '' (J : Set _))` (or rewrite with `Ideal.submodule_span_eq`, `\u2190 AlgHom.coe_toRingHom`, `\u2190 AlgHom.toRingHom_eq_coe`) and prove it by `rw [\u2190 Ideal.map_span, Ideal.span_eq, hJ]; exact Submodule.mem_top`.",
+   "issue": "`change (1 : B \u2297[R] S) \u2208 J.map f.toRingHom` is avoidable and silently equates `\u21d1f` with `\u21d1f.toRingHom` alongside `Submodule.span` with `Ideal.map`.",
+   "line": 42
+  },
+  {
+   "evidence": "`Ideal.lTensor_injective_localizedModule_tensor_of_comap` expects `IsScalarTower.toAlgHom R A B` (`def` at `Mathlib/Algebra/Algebra/Hom.lean:404`), whereas `h` uses `f`; `IsScalarTower.toAlgHom_apply` (`Hom.lean:408`) and `RingHom.algebraMap_toAlgebra` (`Mathlib/Algebra/Algebra/Defs.lean:203`) give the explicit equality.",
+   "file": "TauCeti/RingTheory/Flat/Localization.lean",
+   "fix": "Prove `have hf : IsScalarTower.toAlgHom R A B = f := AlgHom.ext fun a \u21a6 by simp [IsScalarTower.toAlgHom_apply, RingHom.algebraMap_toAlgebra]` and `rw [hf]` before `exact`.",
+   "issue": "`exact h.lTensor_preserves_injective_linearMap _ Subtype.val_injective` in `baseChange_localizedModule_of_flat_comap` relies on undocumented definitional equality equating `IsScalarTower.toAlgHom R A B` with `f` through `RingHom.toAlgebra` and `AlgHom` eta.",
+   "line": 130
+  },
+  {
+   "evidence": "`Module.algebraMap_end_apply` (`Mathlib/Algebra/Algebra/Basic.lean:217`) explicitly rewrites `algebraMap S (Module.End S Mq) x m = x \u2022 m` without `convert` or hidden defeq.",
+   "file": "TauCeti/RingTheory/Flat/CoefficientDescent.lean",
+   "fix": "Replace lines 112\u2013114 with `have hfun : (fun m : Mq \u21a6 r \u2022 m) = algebraMap S (Module.End S Mq) (algebraMap R S r) := funext fun m \u21a6 by rw [Module.algebraMap_end_apply, algebraMap_smul]; rwa [hfun]`.",
+   "issue": "`hbij` in `Ideal.flat_localizedModule_tensor_of_ker_le` uses `convert hUnit using 1` followed by `ext m; exact (algebraMap_smul S r m).symm`, relying on definitional equality across `algebraMap S (Module.End S Mq)`.",
+   "line": 112
+  },
+  {
+   "evidence": "`hG : Submodule.span S (\u2191G : Set (M \u2297[R] p)) = ker f`, so `Submodule.span_le` directly proves `ker f \u2264 ker (...)` from the generators without `eqOn_span`, `simpa`, or hidden defeq.",
+   "file": "TauCeti/RingTheory/Flat/CoefficientDescent.lean",
+   "fix": "Replace lines 184\u2013191 with `rw [hq, \u2190 hG, Submodule.span_le]`, `intro y hy`, `rw [SetLike.mem_coe, mem_ker, AlgebraTensorModule.coe_lTensor]`, and `exact hs y hy A (subset_trans (Finset.subset_biUnion_of_mem s hy) Algebra.subset_adjoin)`.",
+   "issue": "`Ideal.exists_fg_flat_localizedModule_tensor` proves the kernel inclusion via `LinearMap.eqOn_span` with `g := 0` and `simpa`, relying on definitional equality across `AlgebraTensorModule.coe_lTensor` and `LinearMap.zero_apply` inside `fun y hy \u21a6 hs y hy A ...`.",
+   "line": 188
+  },
+  {
+   "evidence": "`IsLocalization.smul_mk'_self` (`Mathlib/RingTheory/Localization/Defs.lean:432`), `AlgebraTensorModule.rid_tmul` (`Mathlib/LinearAlgebra/TensorProduct/Tower.lean:379`), and `Algebra.linearMap_apply` (`Mathlib/Algebra/Algebra/Defs.lean:373`) are `@[simp]` lemmas that close the goal once `Submonoid.smul_def` is supplied.",
+   "file": "TauCeti/RingTheory/Localization/Module/TensorProduct.lean",
+   "fix": "Replace lines 62\u201364 with `simp [Submonoid.smul_def]`.",
+   "issue": "`LocalizedModule.ridEquiv_mk_tmul` closes the `iso_symm_apply'` subgoal with a brittle 7-lemma `rw` chain.",
+   "line": 62
+  }
+ ],
+ "head_sha": "7243c9231e7c334b2ee6f956446abfa072bc226d",
+ "merge_base_sha": "9c8134debbbd9deaa4c9e0b0bf056a122a438d8a",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 61976,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "ebf3dcf5afdfa1fe7f87edbb3ec1f6faec68ea38042cdbc62c4639d349bc4b8d",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "proof-quality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "f1e86290fd58ccb21ec5aee5436b954f071c8b54",
+ "rubrics_version": "fdab551b32ad593e",
+ "run_id": "r-20261219T102236Z-61976-proof-quality-6caa38",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-19T10:22:36Z",
+ "submitted_by": "kim-em",
+ "summary": "Several proofs rely on undocumented definitional equality across wrappers (`AlgHom`/`LinearMap` tensor maps, `IsScalarTower.toAlgHom`, `Module.End`, and `AlgebraTensorModule.lTensor`) or use avoidable `change`/`convert` steps. One localization proof also uses a 7-lemma `rw` chain where `simp` closes the goal directly.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Algebra/Subalgebra/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/TensorProduct/ScalarExtension.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/Flat/CoefficientDescent.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/Flat/Localization.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/Localization/Module/TensorProduct.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/TensorProduct/FiniteStage.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/TensorProduct/IsBaseChange.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/TensorProduct/Maps.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/TensorProduct/ScalarExtension.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/Flat/LocalCriterion.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/Flat/TensorProduct.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/Ideal/TensorProduct.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Module/LocalizedModule/Submodule.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/TensorProduct/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/TensorProduct/DirectLimitFG.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/TensorProduct/DirectLimitFG.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/Flat/TensorProduct.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/Flat/Locus.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Module/LocalizedModule/IsLocalization.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Module/LocalizedModule/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Module/LocalizedModule/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Module/LocalizedModule/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Module/LinearMap/End.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Module/LinearMap/End.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Module/LinearMap/End.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Algebra/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/Localization/Module.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/Localization/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/TensorProduct/ScalarExtension.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/TensorProduct/Tower.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/TensorProduct/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/TensorProduct/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/TensorProduct/Tower.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/TensorProduct/Tower.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/TensorProduct/Maps.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/TensorProduct/Maps.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/TensorProduct/Maps.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/TensorProduct/Maps.lean",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 65,
+  "total_calls": 65,
+  "trace_truncated": true
+ },
+ "transcript_blob": "94a381cfdce8f66f5716efd41881838ff84c13ad60740fd32852eba3db49c0a0",
+ "usage": {
+  "cache_read_input_tokens": 8688964,
+  "input_tokens": 582842,
+  "output_tokens": 82931,
+  "reasoning_output_tokens": 76100
+ },
+ "verdict": "request_changes"
+}
