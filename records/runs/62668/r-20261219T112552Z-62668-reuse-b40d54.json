@@ -1,0 +1,291 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 517.1,
+   "usage": {
+    "cache_read_input_tokens": 7229938,
+    "input_tokens": 787287,
+    "output_tokens": 60771,
+    "reasoning_output_tokens": 40664
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "9c8134debbbd9deaa4c9e0b0bf056a122a438d8a",
+ "cli_dirty": false,
+ "cli_sha": "f1e86290fd58ccb21ec5aee5436b954f071c8b54",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|62668|fcfe571fd7033cfdb639c958ae96a5b49ed602ec|reuse|gemini-pro-orchestrator-neon|fdab551b32ad593e|production|1",
+ "diff_blob": "f347414b0e72fd932afdaf653f4c32973aa467530ef094f012f173e6fcd9b900",
+ "diff_sha256": "f347414b0e72fd932afdaf653f4c32973aa467530ef094f012f173e6fcd9b900",
+ "duration_s": 517.1,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`TauCeti/Topology/Frontier.lean:147`: `theorem _root_.IsPreconnected.subset_interior_or_subset_compl_closure (hS : IsPreconnected S) (h : Disjoint S (frontier V)) : S \u2286 interior V \u2228 S \u2286 (closure V)\u1d9c`.",
+   "file": "TauCeti/Analysis/Sobolev/LipschitzDomain/C2Domain/NormalEstimate.lean",
+   "fix": "Import `TauCeti.Topology.Frontier`, replace `hcover`/`hdisj` with `have hdisj (\u03c3 : \u211d) (h\u03c3 : |\u03c3| = 1) : Disjoint (ball (x + (\u03c3 * R) \u2022 n) R) (frontier \u03a9) := Set.disjoint_left.2 fun _ hz \u21a6 notMem_frontier_of_mem_ball hn.norm_eq_one hL hRr hRL h\u03c3 hz`, and close the two branches via `((convex_ball _ R).isPreconnected.subset_interior_or_subset_compl_closure (hdisj (-1) h\u03c3neg)).resolve_right fun h \u21a6 h (hdist _ h\u03c3neg) (subset_closure (hneg t \u25b8 htin))` and `((convex_ball _ R).isPreconnected.subset_interior_or_subset_compl_closure (by simpa only [one_mul] using hdisj 1 abs_one)).resolve_left fun h \u21a6 htout (interior_subset_closure (h (by simpa only [one_mul] using hdist 1 abs_one)))`.",
+   "issue": "`Set.IsOuterUnitNormalAt.exists_ball_subset_of_abs_inner_le` (lines 241\u2013248 and 261\u2013271) re-derives `IsPreconnected.subset_interior_or_subset_compl_closure` by building `hcover : ball ... \u2286 interior \u03a9 \u222a (closure \u03a9)\u1d9c`, `hdisj : Disjoint (interior \u03a9) (closure \u03a9)\u1d9c`, and calling `subset_left_of_subset_union` / `subset_right_of_subset_union`.",
+   "line": 241
+  },
+  {
+   "evidence": "`TauCeti/Analysis/InnerProductSpace/Laplacian/StrongMaximumPrinciple.lean:368` (imported on line 11): `theorem eqOn_const_of_harmonicOnNhd_of_isMaxOn_of_isOpen (h\u03a9open : IsOpen \u03a9) (ha : a \u2208 \u03a9) (h\u03a9conn : IsPreconnected \u03a9) (hf : HarmonicOnNhd f \u03a9) (hmax : IsMaxOn f \u03a9 a) : EqOn f (const E (f a)) \u03a9`.",
+   "file": "TauCeti/NumericalAnalysis/BoundaryElement/NeumannUniqueness.lean",
+   "fix": "Use `have h := eqOn_const_of_harmonicOnNhd_of_isMaxOn_of_isOpen h\u03a9.isOpen hb\u03a9 hc hu (isMaxOn_iff.2 fun x hx \u21a6 hba \u25b8 hmax (subset_closure hx))` (and update the reference on line 41 of the module docstring).",
+   "issue": "`exists_eqOn_const_of_harmonicOnNhd_of_tendsto_fderiv` (lines 109\u2013111) calls `eqOn_const_of_laplacian_nonneg_of_isMaxOn` and manually unpacks `HarmonicOnNhd` into `(fun x hx \u21a6 (hu x hx).1)` and `(fun x hx \u21a6 ((hu x hx).2.self_of_nhds).ge)`, duplicating the already-imported harmonic specialization.",
+   "line": 109
+  },
+  {
+   "evidence": "`TauCeti/Analysis/InnerProductSpace/Laplacian/StrongMaximumPrinciple.lean:368`: `TauCeti.eqOn_const_of_harmonicOnNhd_of_isMaxOn_of_isOpen`.",
+   "file": "TauCeti/NumericalAnalysis/BoundaryElement/NeumannUniqueness.lean",
+   "fix": "Replace lines 142\u2013144 with `have h := eqOn_const_of_harmonicOnNhd_of_isMaxOn_of_isOpen isClosed_closure.isOpen_compl hbD hc hu (isMaxOn_iff.2 fun x hx \u21a6 hba \u25b8 hmax (hD\u03a9 hx))`.",
+   "issue": "`le_zero_of_harmonicOnNhd_of_tendsto_fderiv` (lines 142\u2013144) likewise calls `eqOn_const_of_laplacian_nonneg_of_isMaxOn` and manually unpacks `HarmonicOnNhd` instead of using `eqOn_const_of_harmonicOnNhd_of_isMaxOn_of_isOpen`.",
+   "line": 142
+  },
+  {
+   "evidence": "`Mathlib/Topology/MetricSpace/Bounded.lean:206`: `theorem Metric.cobounded_le_cocompact : cobounded \u03b1 \u2264 cocompact \u03b1`, together with `Filter.inf_principal_eq_bot` (`Mathlib/Order/Filter/Basic.lean:617`) and `Bornology.isBounded_def` (`Mathlib/Topology/Bornology/Basic.lean:108`).",
+   "file": "TauCeti/NumericalAnalysis/BoundaryElement/NeumannUniqueness.lean",
+   "fix": "Replace lines 145\u2013148 with `have hne : (cocompact _ \u2293 \ud835\udcdf (closure \u03a9)\u1d9c).NeBot := neBot_iff.2 fun h \u21a6 hb (cobounded_le_cocompact (inf_principal_eq_bot.1 h))`.",
+   "issue": "The proof of `hne : (cocompact _ \u2293 \ud835\udcdf (closure \u03a9)\u1d9c).NeBot` (lines 145\u2013148) unfolds `mem_cocompact'` and applies `IsCompact.isBounded.subset`, re-deriving `Metric.cobounded_le_cocompact`.",
+   "line": 145
+  }
+ ],
+ "head_sha": "fcfe571fd7033cfdb639c958ae96a5b49ed602ec",
+ "merge_base_sha": "1d6a8ac64b727b6ae196f7180bc4dad2759c9ebc",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 62668,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "dfab78a233d985e0df708166a20acaf848f477820dd11cd42d11043d24ba3421",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "reuse",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "f1e86290fd58ccb21ec5aee5436b954f071c8b54",
+ "rubrics_version": "fdab551b32ad593e",
+ "run_id": "r-20261219T112552Z-62668-reuse-b40d54",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-19T11:25:52Z",
+ "submitted_by": "kim-em",
+ "summary": "The new declarations are genuinely new, but proofs in `NormalEstimate.lean` and `NeumannUniqueness.lean` re-derive existing TauCeti and Mathlib lemmas. Replace these steps with `IsPreconnected.subset_interior_or_subset_compl_closure`, `TauCeti.eqOn_const_of_harmonicOnNhd_of_isMaxOn_of_isOpen`, and `Metric.cobounded_le_cocompact`.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/InnerProductSpace/Laplacian/HopfLemma.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Sobolev/LipschitzDomain/C2Domain/NormalEstimate.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/NumericalAnalysis/BoundaryElement/NeumannUniqueness.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/InnerProductSpace/Laplacian/HopfLemma.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/InnerProductSpace/Laplacian/StrongMaximumPrinciple.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/PDE/MaximumPrinciple/HopfLemma.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Sobolev/LipschitzDomain/C2Domain/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Normed/Module/Ball.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Normed/Module/Ball/Touching.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/InnerProductSpace/OuterUnitNormal.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Calculus/DerivativeTest.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/BoundaryIntegralEquationsAndBoundaryElements/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/BoundaryIntegralEquationsAndBoundaryElements/Suggested.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/InnerProductSpace/Laplacian/WeakMaximumPrinciple.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/InnerProductSpace/Laplacian/LowerOrderMaximumPrinciple.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Convex/StrictConvexBetween.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Topology/MetricSpace/Pseudo/Lemmas.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/InnerProductSpace/Laplacian/Comparison.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/PDE/Perron/Barrier.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Sobolev/LipschitzDomain/ContDiff.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Calculus/Gradient/GraphNormal.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/InnerProductSpace/Graph/OuterUnitNormal.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Topology/MetricSpace/Bounded.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 105,
+  "total_calls": 145,
+  "trace_truncated": true
+ },
+ "transcript_blob": "38236a744c11a6c0b2d1d15b6dcf9d71ea266ec99f515a56d2ca9780694d5903",
+ "usage": {
+  "cache_read_input_tokens": 7229938,
+  "input_tokens": 787287,
+  "output_tokens": 60771,
+  "reasoning_output_tokens": 40664
+ },
+ "verdict": "request_changes"
+}
