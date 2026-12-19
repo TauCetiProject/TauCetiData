@@ -1,0 +1,278 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 539.5,
+   "usage": {
+    "cache_read_input_tokens": 5532205,
+    "input_tokens": 496295,
+    "output_tokens": 70385,
+    "reasoning_output_tokens": 64162
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "d6f86fda4faa5b89d51de5fc5e0f0cd4a8d9fe1f",
+ "cli_dirty": false,
+ "cli_sha": "f1e86290fd58ccb21ec5aee5436b954f071c8b54",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|58589|ed84801d589faac6ff96352092467380b6a9e7d1|reuse|gemini-pro-orchestrator-neon|fdab551b32ad593e|production|1",
+ "diff_blob": "ecd1873a4a0b3cb7b58ed1d951f0f5c4c1da8ae73628aee406ad7a87f817bc93",
+ "diff_sha256": "ecd1873a4a0b3cb7b58ed1d951f0f5c4c1da8ae73628aee406ad7a87f817bc93",
+ "duration_s": 539.5,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`Mathlib/CategoryTheory/Action.lean:153,180,199` defines `ActionCategory.curry`/`uncurry` for `[Group G] [Group H]` with `(curry B.toFunctor g).left b = B g (g\u207b\u00b9 \u2022 b)` by `rfl`; `TauCeti/Algebra/Group/AutomorphyFactor/Functor.lean:15` mentions `ActionCategory.uncurry_curry` only in its docstring, and no file in the PR imports `TauCeti/CategoryTheory/Groupoid/ActionCategory/Curry.lean`.",
+   "file": "TauCeti/Algebra/Group/AutomorphyFactor/Functor.lean",
+   "fix": "Import `TauCeti.CategoryTheory.Groupoid.ActionCategory.Curry` here and add group-case bridge lemmas giving `(ActionCategory.curry B.toFunctor g).left x = B g (g\u207b\u00b9 \u2022 x)` (by `rfl`) and `ActionCategory.uncurry (ActionCategory.curry B.toFunctor) (ActionCategory.curry_apply_right _) = B.toFunctor`.",
+   "issue": "Although `toFunctor` validly generalizes beyond Mathlib's group-only `ActionCategory.uncurry` to `[Monoid G] [Monoid H]`, this module never connects `toFunctor` to `ActionCategory.curry`/`uncurry` in the group case; `TauCeti/CategoryTheory/Groupoid/ActionCategory/Curry.lean` proves only the generic `ActionCategory.uncurry_curry` and is not imported anywhere in the PR.",
+   "line": 28
+  },
+  {
+   "evidence": "`Mathlib/CategoryTheory/Action.lean:180` (`ActionCategory.curry`), `Mathlib/GroupTheory/SemidirectProduct.lean:258` (`SemidirectProduct.map`), `Mathlib/Algebra/Group/Action/End.lean:181` (`MulAction.toPermHom`), and `Mathlib/GroupTheory/FreeGroup/Basic.lean:626` (`FreeGroup.ext_hom`) assemble the semidirect-product homomorphism from `C.toFunctor` directly without `FreeGroup.induction_on`.",
+   "file": "TauCeti/Algebra/Group/AutomorphyFactor/WordTransport.lean",
+   "fix": "Push `ActionCategory.curry C.toFunctor : G \u2192* (X \u2192 H) \u22ca[mulAutArrow] G` along `SemidirectProduct.map (MonoidHom.id (X \u2192 H)) (MulAction.toPermHom G X) (fun _ \u21a6 by ext f a; rfl)` composed with `q`, identify it with `generatorSemidirectHom T B` via `FreeGroup.ext_hom` to get `apply_eq_freeWordTransport` and the `\u2192` kernel inclusion, and connect the constructed `C` in `existsUnique_automorphyFactor_iff_of_surjective` to `ActionCategory.uncurry`.",
+   "issue": "Despite already assuming `[Group G] [MulAction G X] [Group H]` (line 27), `apply_eq_freeWordTransport` (lines 30\u201344) re-proves by `FreeGroup.induction_on` the correspondence between `C : AutomorphyFactor G X H` and `generatorSemidirectHom`, and `existsUnique_automorphyFactor_iff_of_surjective` (lines 68\u201393) builds `C` from `\u03c8` parallel to `ActionCategory.uncurry` without using `ActionCategory.curry`/`uncurry`.",
+   "line": 30
+  }
+ ],
+ "head_sha": "ed84801d589faac6ff96352092467380b6a9e7d1",
+ "merge_base_sha": "d6f86fda4faa5b89d51de5fc5e0f0cd4a8d9fe1f",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 58589,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "reactivation",
+ "prompt_sha256": "8b6a2ac1c32ec86fb9f7605244fe2b5e08e7285c557acc56cafd6057afd68712",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "reuse",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "f1e86290fd58ccb21ec5aee5436b954f071c8b54",
+ "rubrics_version": "fdab551b32ad593e",
+ "run_id": "r-20261219T082825Z-58589-reuse-9118c6",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-19T08:28:25Z",
+ "submitted_by": "kim-em",
+ "summary": "The `GeneralLinearGroup.map` finding is withdrawn because Mathlib's `Matrix.GeneralLinearGroup.map` requires `[CommRing R] [CommRing S]`, and the `gaugeFamily`/`gaugeIso` and `ker_expSumFinsupp` findings are resolved. However, the `ActionCategory.curry`/`uncurry` finding still stands in part: `AutomorphyFactor/Functor.lean` never bridges `toFunctor` to `curry`/`uncurry` (leaving `Curry.lean` unimported), and `AutomorphyFactor/WordTransport.lean` still re-derives the group-case semidirect-product correspondence by hand.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Category/FrobeniusModuleCat/Matrix/Reversal.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/Matrix/GeneralLinearGroup/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory/Action.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Group/AutomorphyFactor/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/GroupTheory/FreeGroup/Abelianization/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/FreeAbelianGroup/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/Matrix/GeneralLinearGroup/Map.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Category/FrobeniusModuleCat/Matrix/Category.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Group/Action/End.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/GroupTheory/Commutator/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/GroupTheory/PresentedGroup.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/GroupTheory/FreeGroup/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Group/Units/Hom.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Group/Units/Equiv.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Data/Matrix/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/FreeAbelianGroup/Finsupp.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/GroupTheory/Abelianization/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/GroupTheory/PresentedGroup.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/GroupTheory/FreeAbelianGroup.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/GroupTheory/SemidirectProduct.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/GroupTheory/FreeGroup/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Topology/OpenPartialHomeomorph/Composition.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/GroupTheory/FreeGroup/IsFreeGroup.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/GroupTheory/Commutator/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/GroupTheory/QuotientGroup/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/GroupTheory/QuotientGroup/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Group/Subgroup/Ker.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Group/Action/End.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory/SingleObj.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory/Elements.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Group/Pi/Lemmas.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/BigOperators/Finsupp/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/GroupTheory/Congruence/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 68,
+  "total_calls": 76,
+  "trace_truncated": true
+ },
+ "transcript_blob": "1cae3ff91055a0e013dec94dc158f60fa0908945728466e41c439e354ffee7df",
+ "usage": {
+  "cache_read_input_tokens": 5532205,
+  "input_tokens": 496295,
+  "output_tokens": 70385,
+  "reasoning_output_tokens": 64162
+ },
+ "verdict": "request_changes"
+}
