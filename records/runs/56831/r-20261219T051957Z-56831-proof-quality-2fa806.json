@@ -1,0 +1,291 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 716.4,
+   "usage": {
+    "cache_read_input_tokens": 2481074,
+    "input_tokens": 227100,
+    "output_tokens": 103803,
+    "reasoning_output_tokens": 98988
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "bc7cb2e1eadb2c76f818a520eb6957b25df51b1f",
+ "cli_dirty": false,
+ "cli_sha": "eeddcfde3c314377cd57a589244165f45d5cb51e",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|56831|c8b152fbd2ef9928b9649b70ef6a623c68a123aa|proof-quality|gemini-pro-orchestrator-neon|7e3055c7c3536d99|production|1",
+ "diff_blob": "684d93b5335ddde6f9578e3e6cb4fc71fac209cba0c4a790c78973471e989c2f",
+ "diff_sha256": "684d93b5335ddde6f9578e3e6cb4fc71fac209cba0c4a790c78973471e989c2f",
+ "duration_s": 716.4,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`Mathlib/CategoryTheory/Linear/LinearFunctor.lean:93` generates `@[simp] Functor.mapLinearMap_apply`, which this file already uses at line 270; `TauCeti/Algebra/Category/ModuleCat/SpanSingleton.lean:63` exports `ModuleCat.ofHom_toSpanSingleton_comp`.",
+   "file": "TauCeti/CategoryTheory/Enriched/Linear.lean",
+   "fix": "Drop the `show` and fold `Functor.mapLinearMap_apply` and `F.map_id` into the preceding `simp only` (or replace lines 212-217 with `rw [ModuleCat.ofHom_toSpanSingleton_comp, ModuleCat.ofHom_apply, F.mapLinearMap_apply, F.map_id]`).",
+   "issue": "Undocumented `show` in `moduleCatEnriched.map_id` manually derives `(F.mapLinearMap R) (\ud835\udfd9 X) = F.map (\ud835\udfd9 X)` via `congrFun (F.coe_mapLinearMap R) (\ud835\udfd9 X)` instead of rewriting with `Functor.mapLinearMap_apply`.",
+   "line": 216
+  },
+  {
+   "evidence": "`Mathlib/Algebra/Category/ModuleCat/Monoidal/Basic.lean:431` (`ModuleCat.MonoidalCategory.tensor_ext`), `Mathlib/Algebra/Category/ModuleCat/Basic.lean:169` (`ModuleCat.hom_ofHom`), and `Mathlib/CategoryTheory/Linear/LinearFunctor.lean:93` (`Functor.mapLinearMap_apply`).",
+   "file": "TauCeti/CategoryTheory/Enriched/Linear.lean",
+   "fix": "Use `ModuleCat.MonoidalCategory.tensor_ext` on the `ModuleCat.of R (X \u27f6 Y) \u2297 ModuleCat.of R (Y \u27f6 Z) \u27f6 ModuleCat.of R (F.obj X \u27f6 F.obj Z)` equality and rewrite with `CategoryTheory.comp_apply`, `ModuleCat.MonoidalCategory.tensorHom_tmul`, `ModuleCat.hom_ofHom`, `Functor.mapLinearMap_apply`, the factored `ofHom` tensor helper, `CategoryTheory.Linear.lift_comp_tmul`, and `F.map_comp`.",
+   "issue": "In `moduleCatEnriched.map_comp`, the comment at lines 219-220 claims `mapLinearMap_apply` is used, but `map_comp` never calls it and instead silently unfolds `ModuleCat.ofHom (F.mapLinearMap R)` to `F.map` inside `change` at lines 231-232 and 239-242.",
+   "line": 231
+  },
+  {
+   "evidence": "Structure fields `Hom`, `id`, and `comp` are already substituted in `moduleCatEnrichedCategory` (lines 37-92 contain no `EnrichedCategory.Hom`); `CategoryTheory.id_apply` and `CategoryTheory.comp_apply` are `@[simp]` in `Mathlib/CategoryTheory/ConcreteCategory/Basic.lean:150-156`.",
+   "file": "TauCeti/CategoryTheory/Enriched/Linear.lean",
+   "fix": "Replace lines 46-48 and 59-62 with `simp only [CategoryTheory.comp_apply, CategoryTheory.id_apply]`, lines 74-82 with `simp only [CategoryTheory.comp_apply]`, and in `homEquiv_comp` keep the equality typed over `\ud835\udfd9_ (ModuleCat.{u} R)` so `CategoryTheory.comp_apply` expands the RHS directly.",
+   "issue": "Avoidable `change` blocks in `id_comp` (lines 46-48), `comp_id` (lines 59-62), `assoc` (lines 74-82), and `homEquiv_comp` (lines 150-154) claim a dependent enriched-hom/carrier boundary when they only expand categorical composition and identity on elements.",
+   "line": 46
+  },
+  {
+   "evidence": "`Mathlib/Algebra/Module/Equiv/Defs.lean:289-290` provides `@[simp] theorem LinearEquiv.coe_symm_toEquiv : \u21d1e.toEquiv.symm = e.symm := rfl`, and `TauCeti/Algebra/Category/ModuleCat/SpanSingleton.lean:54-56` marks `homSelfLinearEquiv_symm_apply` as `@[simp]`.",
+   "file": "TauCeti/CategoryTheory/Enriched/Linear.lean",
+   "fix": "Rewrite with `simp only [LinearEquiv.coe_symm_toEquiv, ModuleCat.homSelfLinearEquiv_symm_apply]` in both proofs, and if `eComp` is unfolded in `homEquiv_comp`, comment only that unfolding.",
+   "issue": "Comments in `homEquiv_id` (lines 126-128) and `homEquiv_comp` (lines 133-145) falsely state that `LinearEquiv.toEquiv.symm` cannot be rewritten directly; line 135 also silently unfolds `eComp` while claiming to expose only `toEquiv.symm`, and lines 140-145 repeat `ModuleCat.homSelfLinearEquiv_symm_apply` three times with manual `(S := R) (M := ...)` arguments.",
+   "line": 128
+  },
+  {
+   "evidence": "Lines 52-53, 66-67, 88-91, 158-161, and 239-242 duplicate the same `ModuleCat.ofHom` coercion elimination over `ModuleCat.MonoidalCategory.instMonoidalCategoryStruct` (`Mathlib/Algebra/Category/ModuleCat/Monoidal/Basic.lean:301-311`).",
+   "file": "TauCeti/CategoryTheory/Enriched/Linear.lean",
+   "fix": "Factor two small private helper lemmas \u2014 `(ModuleCat.ofHom \u03c6 : ModuleCat.of R M \u2297 ModuleCat.of R N \u27f6 ModuleCat.of R P) (m \u2297\u209c[R] n) = \u03c6 (m \u2297\u209c[R] n)` and `(ModuleCat.ofHom \u03c6 : \ud835\udfd9_ (ModuleCat.{u} R) \u27f6 ModuleCat.of R M) 1 = \u03c6 1` (proved by `rfl`) \u2014 and rewrite with them across all five proofs.",
+   "issue": "Five proofs repeat manual `change` blocks to strip `ModuleCat.ofHom` across the `tensorObj`/`tensorUnit` boundary (`id_comp` lines 52-53, `comp_id` lines 66-67, `assoc` lines 88-91, `homEquiv_comp` lines 158-161, and `map_comp` lines 239-242).",
+   "line": 52
+  },
+  {
+   "evidence": "Each `exact` term (`lift_comp_tmul (S := R) f g`, `ModuleCat.homSelfLinearEquiv_symm_apply ...`, `F.mapLinearMap_apply R f`) is fully instantiated and relies on the exact same definitional equality as `change`; lines 170-171 and 180-181 already omit `change` in the identical pattern.",
+   "file": "TauCeti/CategoryTheory/Enriched/Linear.lean",
+   "fix": "Remove these `change` lines and close directly with `exact` (or `rw [LinearEquiv.coe_symm_toEquiv, ModuleCat.homSelfLinearEquiv_symm_apply]; rfl` in `homEquiv_id`), matching lines 170-171 and 180-181.",
+   "issue": "Redundant `change` immediately before `exact` in `moduleCatEnrichedCategory_eComp_hom_tmul` (line 115), `homEquiv_id` (line 128), and `moduleCatEnriched_map_hom_apply` (line 269).",
+   "line": 115
+  }
+ ],
+ "head_sha": "c8b152fbd2ef9928b9649b70ef6a623c68a123aa",
+ "merge_base_sha": "bc7cb2e1eadb2c76f818a520eb6957b25df51b1f",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 56831,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "reactivation",
+ "prompt_sha256": "d2de194e4643dd1b31e9e70abb0a9690da5c27ab50ee8d10bf09f2a552b3f13e",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "proof-quality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "eeddcfde3c314377cd57a589244165f45d5cb51e",
+ "rubrics_version": "7e3055c7c3536d99",
+ "run_id": "r-20261219T051957Z-56831-proof-quality-2fa806",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-19T05:19:57Z",
+ "submitted_by": "kim-em",
+ "summary": "TauCeti/CategoryTheory/Enriched/Linear.lean retains an undocumented `show`, multiple avoidable `change` blocks with inaccurate justifications (including silent definitional unfolding of `F.mapLinearMap` and `eComp`), and five unfactored repetitions of the same `ModuleCat.ofHom` coercion boundary. Factoring two small `ofHom` evaluation helpers and using existing Mathlib rewrite lemmas eliminates nearly all `change`/`show` blocks.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Enriched/Linear.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Linear/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Category/ModuleCat/SpanSingleton.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Category/ModuleCat/Monoidal/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory/Enriched/Ordinary/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory/Linear/LinearFunctor.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory/Enriched/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Category/ModuleCat/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory/Linear/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory/Enriched/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Category/ModuleCat/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory/ConcreteCategory/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Module/Equiv/SpanSingleton.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/TensorProduct/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/TensorProduct/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Category/ModuleCat/Monoidal/Symmetric.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Category/ModuleCat/Monoidal/Closed.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory/Enriched/Ordinary/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "mathlib/Mathlib/Algebra/Category/ModuleCat/Monoidal/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/AlgebraicTopology/SimplicialCategory/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/Span/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Module/LinearMap/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Module/LinearMap/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Module/LinearMap/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Module/LinearMap/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Module/Equiv/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Module/Equiv/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/Span/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Module/Equiv/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Module/LinearMap/End.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Module/LinearMap/End.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/Span/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/Span/Basic.lean",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 34,
+  "total_calls": 37,
+  "trace_truncated": false
+ },
+ "transcript_blob": "95496a20f402ba182154149ad0dc222b174ccfc8c2d903f5a15ca741e22a0d03",
+ "usage": {
+  "cache_read_input_tokens": 2481074,
+  "input_tokens": 227100,
+  "output_tokens": 103803,
+  "reasoning_output_tokens": 98988
+ },
+ "verdict": "request_changes"
+}
