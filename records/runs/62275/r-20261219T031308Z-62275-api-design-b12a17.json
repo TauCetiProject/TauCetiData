@@ -1,0 +1,245 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 487.2,
+   "usage": {
+    "cache_read_input_tokens": 2912279,
+    "input_tokens": 331470,
+    "output_tokens": 73650,
+    "reasoning_output_tokens": 70424
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "1d6a8ac64b727b6ae196f7180bc4dad2759c9ebc",
+ "cli_dirty": false,
+ "cli_sha": "eeddcfde3c314377cd57a589244165f45d5cb51e",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|62275|f1a16c2213b941364593db01186abcdb4210d190|api-design|gemini-pro-orchestrator-neon|7e3055c7c3536d99|production|1",
+ "diff_blob": "ca8c497f82b991973416c81cdffaa0d167da3185d7154af27006ce328d8ad7b2",
+ "diff_sha256": "ca8c497f82b991973416c81cdffaa0d167da3185d7154af27006ce328d8ad7b2",
+ "duration_s": 487.2,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`TauCeti/Algebra/Category/GradedModuleCat/Abelian.lean:312-359` mixes `DirectSum.component` and `DFunLike.coe`; `Mathlib/Algebra/DirectSum/Module.lean:188-193` defines `DirectSum.component` with non-simp `apply_eq_component`.",
+   "file": "TauCeti/Algebra/Category/GradedModuleCat/Abelian.lean",
+   "fix": "Restate `directSumFunctorFinTwoObjIso_inv_apply_zero` and `directSumFunctorFinTwoObjIso_inv_apply_one` with `DirectSum.component A (Fin 2) (fun r \u21a6 (![F, G] r).obj X) 0` (and `1`) on the LHS, proved by `(rfl)`.",
+   "issue": "`directSumFunctorFinTwoObjIso_inv_apply_zero` (line 347) and `_inv_apply_one` (line 355) state their LHS using `DFunLike.coe (F := DirectSum ...)`, whereas `directSumFunctor_map_hom_apply` (line 312) and `directSumFunctorFinTwoObjIso_hom_apply_zero`/`_one` (lines 331, 339) use `DirectSum.component`; because Mathlib has no `@[simp]` lemma relating the two, `simp` chains across hom/inv, functor maps, and `*_NatIso_inv_app` stall.",
+   "line": 347
+  },
+  {
+   "evidence": "`TauCeti/Algebra/Category/GradedModuleCat/Abelian.lean:289-318` only generates non-simp `directSumFunctor_obj` and `directSumFunctor_map_hom_apply`, omitting piece membership and an `Additive` instance.",
+   "file": "TauCeti/Algebra/Category/GradedModuleCat/Abelian.lean",
+   "fix": "Add `@[simp] theorem mem_directSumFunctor_obj_piece_iff` using `DirectSum.component` (matching `mem_productFan_pt_piece_iff` at line 386) and `instance [Preadditive C] [\u2200 j, (F j).Additive] : (directSumFunctor F).Additive`.",
+   "issue": "`directSumFunctor` is a non-reducible structure-literal `def` with non-simp `directSumFunctor_obj`, so consumers cannot characterize `x \u2208 ((directSumFunctor F).obj X).grading.piece p` without unfolding it (rewriting `directSumFunctor_obj` fails on dependent carrier types) and cannot synthesize `(directSumFunctor F).Additive`.",
+   "line": 290
+  },
+  {
+   "evidence": "`TauCeti/RepresentationTheory/KLR/Cyclotomic/Content/Induction/Idempotent/Grading.lean:265-316` omits `*_def`/`*_obj`; compare `TauCeti/RepresentationTheory/KLR/Cyclotomic/Content/Functors.lean:703-715`.",
+   "file": "TauCeti/RepresentationTheory/KLR/Cyclotomic/Content/Induction/Idempotent/Grading.lean",
+   "fix": "Add non-simp `gradedSerreInductionFunctor_def` and `gradedSerreInductionFunctor_obj` proved by `(rfl)`, matching `gradedColorRestriction_def` and `gradedColorRestriction_obj`.",
+   "issue": "`gradedSerreInductionFunctor` has no `*_def` or `*_obj` lemma restating it as `gradedIdempotentInductionFunctor ... \u22d9 shiftFunctor ...` or its objects as `((gradedIdempotentInductionFunctor ...).obj N).shiftObj ...`, forcing downstream consumers to unfold it to rewrite shifts (e.g. for `LaurentK0` or composite identifications).",
+   "line": 266
+  }
+ ],
+ "head_sha": "f1a16c2213b941364593db01186abcdb4210d190",
+ "merge_base_sha": "1d6a8ac64b727b6ae196f7180bc4dad2759c9ebc",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 62275,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "reactivation",
+ "prompt_sha256": "2010f75eaead55790f6a3cb87e8b85739b8c576c3666c95b801c950f6bc4b4a6",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "api-design",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "eeddcfde3c314377cd57a589244165f45d5cb51e",
+ "rubrics_version": "7e3055c7c3536d99",
+ "run_id": "r-20261219T031308Z-62275-api-design-b12a17",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-19T03:13:08Z",
+ "submitted_by": "kim-em",
+ "summary": "Keeping `@[expose, implicit_reducible]` on `gradedSerreInductionFunctor` is justified for tensor-carrier defeq, so that contested request is withdrawn, and the other prior findings are resolved. Three API gaps remain in the new `directSumFunctor` / `directSumFunctorFinTwoObjIso` lemmas and the missing `*_def` / `*_obj` restatements for `gradedSerreInductionFunctor`.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Category/GradedModuleCat/Abelian.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Category/GradedModuleCat/Idempotent/Induction.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RepresentationTheory/KLR/Cyclotomic/Content/Induction/Idempotent/Grading.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RepresentationTheory/KLR/Cyclotomic/Content/Induction/Idempotent/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RepresentationTheory/KLR/Cyclotomic/Content/Grading.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Category/GradedModuleCat/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RepresentationTheory/KLR/Serre/Grading.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RepresentationTheory/KLR/Cyclotomic/Content/Induction/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RepresentationTheory/KLR/Cyclotomic/Content/DividedPower/Induction.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/Morita/Corner/Induction/Decomposition.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Category/GradedModuleCat/Idempotent/Corner.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Category/GradedModuleCat/RestrictScalars.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/Morita/Corner/Induction.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RepresentationTheory/KLR/Cyclotomic/Content/DividedPower/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RepresentationTheory/KLR/Cyclotomic/Content/Functors.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/KLRAlgebras/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/KLRAlgebras/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/DirectSum/Module.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/DFinsupp.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/DirectSum/Module.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Category/GradedModuleCat/Projective.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RepresentationTheory/KLR/Cyclotomic/Content/Composite.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/lakefile.toml",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Category/ModuleCat/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/lean-toolchain",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Category/GradedModuleCat/Shift.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Category/GradedModuleCat/ExtendScalars.lean",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 30,
+  "total_calls": 32,
+  "trace_truncated": false
+ },
+ "transcript_blob": "cc9efd71968127eb3c4b67df0de0037387c0dbb2a3816c6bbd112bee4b394631",
+ "usage": {
+  "cache_read_input_tokens": 2912279,
+  "input_tokens": 331470,
+  "output_tokens": 73650,
+  "reasoning_output_tokens": 70424
+ },
+ "verdict": "request_changes"
+}
