@@ -1,0 +1,298 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 828.1,
+   "usage": {
+    "cache_read_input_tokens": 6551517,
+    "input_tokens": 475498,
+    "output_tokens": 119241,
+    "reasoning_output_tokens": 112508
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "fd2279798da5ea2173501c0947d28489d0b51588",
+ "cli_dirty": false,
+ "cli_sha": "eeddcfde3c314377cd57a589244165f45d5cb51e",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|60462|70449f7d3c56664805e6119bcfbf8fcf2d38daf0|api-design|gemini-pro-orchestrator-neon|7e3055c7c3536d99|production|1",
+ "diff_blob": "23902f8442ae3dbe9d9dc0570e442d592d73f8360806fb66566cdd18871a51a5",
+ "diff_sha256": "23902f8442ae3dbe9d9dc0570e442d592d73f8360806fb66566cdd18871a51a5",
+ "duration_s": 828.1,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`GmGrp.lean:78-93` exposes `GmULift` and uses `@[simp\u2193]` + `:= rfl`, whereas `GmGrp.lean:60-75` characterizes `GmGrp` via `GmGrpObjEquiv` and plain `@[simp] GmGrp_map_GmGrpObjEquiv`, and `StructureSheaf.lean:210` uses plain `@[simp]` on `Gm_map_apply`.",
+   "file": "TauCeti/AlgebraicGeometry/Sites/Big/GmGrp.lean",
+   "fix": "Remove `@[expose]` from `GmULift`, use `:= (rfl)` on `GmULift_obj`, add an additive section equivalence `GmULiftObjEquiv` with a plain `@[simp]` restriction lemma `GmULift_map_GmULiftObjEquiv` (matching `GmGrpObjEquiv`/`GmGrp_map_GmGrpObjEquiv` on lines 60-75), and provide an explicit isomorphism between `(abelianSheafToGrpSheaf (J.over S)).obj (GmULift S J hJ)` and `(sheafCompose (J.over S) GrpCat.uliftFunctor.{u + 1, u}).obj (GmGrp S J hJ)`.",
+   "issue": "`GmULift` is marked `@[expose]` with `:= rfl` on `GmULift_obj` (line 85) and `GmULift_map_apply` (line 91) instead of providing a section equivalence and explicit group-sheaf comparison isomorphism; `GmULift_map_apply` is also annotated `@[simp\u2193]` on syntactic `ULift.up a`, so nested restrictions and arbitrary sections fail to simplify in post-order.",
+   "line": 78
+  },
+  {
+   "evidence": "`Cohomology.lean:88-91` itself notes that `MulEquiv.trans_apply` fails at implicit transparency and forces a `change` workaround because the two group sheaves agree only after unfolding `GmULift` and `abelianSheafToGrpSheaf`.",
+   "file": "TauCeti/AlgebraicGeometry/LineBundle/FrameTorsor/Cohomology.lean",
+   "fix": "Add the canonical natural isomorphism commuting `abelianSheafToGrpSheaf` with `uliftFunctor` (parallel to `abelianSheafToGrpSheafPushforwardIso` in `TauCeti/CategoryTheory/Sites/AbelianSheafToGrpSheaf.lean:131`), compose through `Sheaf.NonabelianH1.mapMulEquiv` (`TauCeti/CategoryTheory/Sites/NonabelianCohomology/Abelian/Map.lean:56`) in `lineBundleClassMulEquivBigH1`, and state both `*_mk` lemmas using that explicit transport so the argument to `equivSheafH` has the exact syntactic type.",
+   "issue": "`lineBundleClassMulEquivBigH1_mk` (lines 83-95) and `lineBundleClassMulEquivFppfH1_mk` (lines 107-112) pass `NonabelianH1.mk (frameTorsor L.obj hJ hZ).ulift.{u + 1}` (over `(sheafCompose _ GrpCat.uliftFunctor).obj (GmGrp S J hJ)`) directly to `NonabelianH1.equivSheafH (GmULift S J hJ)` (over `(abelianSheafToGrpSheaf _).obj (GmULift S J hJ)`), leaking a non-reducible defeq mismatch that breaks downstream `rw`/`simp` with `NonabelianH1` and `equivSheafH` lemmas.",
+   "line": 83
+  },
+  {
+   "evidence": "`Torsor/Basic.lean:351,617` (`trivial_sheaf`, `prod_sheaf`) and `PreTorsor.lean:188` (`sheafify_sheaf`) are not `@[simp]`; `Torsor/ULift.lean:302` explicitly attributes `@[simp\u2193]` to `simp` normalizing the component types, and lines 104 and 110 already pass `uliftMap_hom` explicitly to `simp`.",
+   "file": "TauCeti/CategoryTheory/Sites/NonabelianCohomology/Torsor/ULift.lean",
+   "fix": "Remove `@[simp]` from `ulift_sheaf` and `uliftMap_hom` (matching `trivial_sheaf`, `prod_sheaf`, and `sheafify_sheaf`), and change all five `@[simp\u2193]` evaluation lemmas (`ulift_map_uliftSectionsEquiv`, `uliftMap_hom_app_uliftSectionsEquiv`, `mulLiftUlift_hom_app_mulMk`, `mulUliftIso_hom_app_mulMk`, `mulUliftIso_inv_app_mulMk`) to plain `@[simp]`.",
+   "issue": "Marking `ulift_sheaf` (line 54) and `uliftMap_hom` (line 85) as `@[simp]` introduces `eqToHom` into simp normal forms and rewrites `P.ulift.sheaf` in component types, forcing `ulift_map_uliftSectionsEquiv` (line 64), `uliftMap_hom_app_uliftSectionsEquiv` (line 95), `mulLiftUlift_hom_app_mulMk` (line 278), `mulUliftIso_hom_app_mulMk` (line 303), and `mulUliftIso_inv_app_mulMk` (line 313) onto `@[simp\u2193]`, which fails to fire on nested expressions after simplifying arguments (and `uliftMap_hom` destroys `(uliftMap f).hom` into `eqToHom` chains before `uliftMap_hom_app_uliftSectionsEquiv` can match).",
+   "line": 54
+  },
+  {
+   "evidence": "`GrpCat.uliftFunctor` in `Mathlib/Algebra/Category/Grp/Basic.lean:253` is a non-reducible `def`, so `((sheafCompose J GrpCat.uliftFunctor.{w', w}).obj G).obj.obj U` does not reduce to `ULift.{w'} (G.obj.obj U)` during `simp`/`rw` matching.",
+   "file": "TauCeti/CategoryTheory/Sites/NonabelianCohomology/Torsor/ULift.lean",
+   "fix": "Drop the `letI` and state `ulift_smul` with the torsor's actual `MulAction` instance by typing the lifted group element in `((sheafCompose J GrpCat.uliftFunctor.{w', w}).obj G).obj.obj U`: `(ULift.up g : ((sheafCompose J GrpCat.uliftFunctor.{w', w}).obj G).obj.obj U) \u2022 P.uliftSectionsEquiv.{w'} U (ULift.up p) = P.uliftSectionsEquiv.{w'} U (ULift.up (g \u2022 p))`.",
+   "issue": "`ulift_smul` binds `letI : SMul (ULift.{w'} (G.obj.obj U)) (P.ulift.{w'}.sheaf.obj.obj U)` and types the scalar at `ULift.{w'} (G.obj.obj U)` rather than `((sheafCompose J GrpCat.uliftFunctor.{w', w}).obj G).obj.obj U`, so it fails to match at reducible transparency on actual `P.ulift` action terms produced by `Torsor.mulAction` (e.g., `map_smul`, `mulMk_smul_left`, `sdiv_smul`).",
+   "line": 71
+  },
+  {
+   "evidence": "`Torsor/ULift.lean:358,370` provides `uliftEquiv_symm_mk` and `uliftEquiv_symm_one`, and both `SheafH/Basic.lean:366` (`mulEquivSheafH_symm_apply`) and `Abelian/Map.lean:68` (`mapMulEquiv_symm_apply`) pair `*_apply` with `*_symm_apply`.",
+   "file": "TauCeti/CategoryTheory/Sites/NonabelianCohomology/Torsor/ULift.lean",
+   "fix": "Add `@[simp] lemma uliftMulEquiv_symm_apply (y : NonabelianH1 ((sheafCompose J GrpCat.uliftFunctor.{w', w}).obj G)) : uliftMulEquiv.{w'}.symm y = uliftEquiv.{w'}.symm y := (rfl)`.",
+   "issue": "`NonabelianH1.uliftMulEquiv` is an unexposed `def` with `@[simp] uliftMulEquiv_apply` (line 388) but lacks `@[simp] uliftMulEquiv_symm_apply`, leaving `uliftMulEquiv.symm` unsimplifiable without unfolding even though this file provides inverse computation lemmas for `isoOfUliftIso`, `mulUliftIso`, and `uliftEquiv`.",
+   "line": 378
+  }
+ ],
+ "head_sha": "70449f7d3c56664805e6119bcfbf8fcf2d38daf0",
+ "merge_base_sha": "fd2279798da5ea2173501c0947d28489d0b51588",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 60462,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "bf23279db9ffd26cb8a2448d2d57d7014b79bdb7d0e89cd25dbdcdb5645a56be",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "api-design",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "eeddcfde3c314377cd57a589244165f45d5cb51e",
+ "rubrics_version": "7e3055c7c3536d99",
+ "run_id": "r-20261219T051935Z-60462-api-design-89d580",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-19T05:19:35Z",
+ "submitted_by": "kim-em",
+ "summary": "The PR exposes `GmULift` and leaks a non-reducible defeq mismatch into the public Picard comparison lemmas, and has broken `@[simp]`/`@[simp\u2193]` annotations and a missing inverse computation lemma in `Torsor/ULift.lean`.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/JacobianChallenge/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/LineBundle/FrameTorsor/Cohomology.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Sites/Big/GmGrp.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Abelian/GrothendieckAxioms/Sheaf.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Sites/NonabelianCohomology/Torsor/ULift.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Sites/ULift.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/JacobianChallenge/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/LineBundle/FrameTorsor/Tensor.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Sites/NonabelianCohomology/SheafH/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Sites/NonabelianCohomology/Abelian/ContractedProduct.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/SchemeAndStackFoundations/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/LineBundle/FrameTorsor.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Sites/Big/StructureSheaf.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Sites/AbelianSheafToGrpSheaf.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Sites/NonabelianCohomology/ContractedProduct.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Sites/CofinalSmallCovers.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/SchemeAndStackFoundations/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/SchemeAndStackFoundations/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Sites/NonabelianCohomology/PreTorsor.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/SchemeAndStackFoundations/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Sites/NonabelianCohomology/Torsor/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Sites/Fpqc.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Sites/NonabelianCohomology/Abelian/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/SchemeAndStackFoundations/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory/Abelian/GrothendieckAxioms/Sheaf.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Category/Grp/Ulift.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory/Sites/SheafCohomology/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Sites/NonabelianCohomology/Map.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Sites/NonabelianCohomology/Pullback.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/LineBundle/Class.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Sites/LocallyBijective.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Group/ULift.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Category/Grp/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory/Sites/Sheaf.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory/Sites/Sheaf.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory/Sites/Whiskering.lean",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 55,
+  "total_calls": 61,
+  "trace_truncated": true
+ },
+ "transcript_blob": "bddc51e020081fab7ff2e5cfef0a4e3df220b93a9046947a79827e14b9b2ad2b",
+ "usage": {
+  "cache_read_input_tokens": 6551517,
+  "input_tokens": 475498,
+  "output_tokens": 119241,
+  "reasoning_output_tokens": 112508
+ },
+ "verdict": "request_changes"
+}

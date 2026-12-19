@@ -1,0 +1,296 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 587.4,
+   "usage": {
+    "cache_read_input_tokens": 3008403,
+    "input_tokens": 286582,
+    "output_tokens": 88455,
+    "reasoning_output_tokens": 83418
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "fd2279798da5ea2173501c0947d28489d0b51588",
+ "cli_dirty": false,
+ "cli_sha": "eeddcfde3c314377cd57a589244165f45d5cb51e",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|60462|70449f7d3c56664805e6119bcfbf8fcf2d38daf0|proof-quality|gemini-pro-orchestrator-neon|7e3055c7c3536d99|production|1",
+ "diff_blob": "23902f8442ae3dbe9d9dc0570e442d592d73f8360806fb66566cdd18871a51a5",
+ "diff_sha256": "23902f8442ae3dbe9d9dc0570e442d592d73f8360806fb66566cdd18871a51a5",
+ "duration_s": 587.4,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "Sections of the two sheaves are `ULift (Multiplicative _)` (`ULift.group` on `Multiplicative.group`, `Mathlib/Algebra/Group/ULift.lean:135`) vs. `Multiplicative (ULift _)` (`Multiplicative.group` on `ULift.addCommGroup`, `Mathlib/Algebra/Group/TypeTags/Basic.lean:46,471`); lines 88-90 document that `MulEquiv.trans_apply` fails to match; `CategoryTheory.Sheaf.NonabelianH1.mapMulEquiv` is already available in `TauCeti/CategoryTheory/Sites/NonabelianCohomology/Abelian/Map.lean:56`.",
+   "file": "TauCeti/AlgebraicGeometry/LineBundle/FrameTorsor/Cohomology.lean",
+   "fix": "Construct an explicit group-sheaf isomorphism `(sheafCompose J GrpCat.uliftFunctor).obj ((abelianSheafToGrpSheaf J).obj F) \u2245 (abelianSheafToGrpSheaf J).obj ((sheafCompose J AddCommGrpCat.uliftFunctor).obj F)` via `MulEquiv.ulift`, `abelianSheafToGrpSheafObjEquiv`, and `AddEquiv.ulift`, transport with `Sheaf.NonabelianH1.mapMulEquiv` in `lineBundleClassMulEquivBigH1`, and prove `lineBundleClassMulEquivBigH1_mk` with `MulEquiv.trans_apply` without `change`.",
+   "issue": "`lineBundleClassMulEquivBigH1` (lines 78-79) and the statements of `lineBundleClassMulEquivBigH1_mk` (lines 86-87) and `lineBundleClassMulEquivFppfH1_mk` (lines 109-111) rely on accidental definitional equality across `ULift`/`Multiplicative` wrappers and group instances between `(sheafCompose (J.over S) GrpCat.uliftFunctor).obj (GmGrp S J hJ)` and `(abelianSheafToGrpSheaf (J.over S)).obj (GmULift S J hJ)`, which already breaks `MulEquiv.trans_apply` and forces `change` at line 91.",
+   "line": 78
+  },
+  {
+   "evidence": "Neither `sectionsEquiv_naturality`, `sectionsEquiv_smul`, nor `P.map_smul` takes a `MulAction` typeclass argument, so lines 165-166 are unused; `Torsor.map_smul` (`TauCeti/CategoryTheory/Sites/NonabelianCohomology/Torsor/Basic.lean:100`) uses `\u2022` (`HSMul.hSMul`), whereas `sectionsEquiv_smul` writes `@SMul.smul`.",
+   "file": "TauCeti/CategoryTheory/Sites/NonabelianCohomology/Torsor/ULift.lean",
+   "fix": "Remove lines 165-166, restate `sectionsEquiv_smul` with `letI := sectionsMulAction e U` and `\u2022` (matching `ulift_smul` and `Torsor.map_smul`), and prove `ofSections.map_smul` directly by `simp only [sectionsEquiv_naturality, sectionsEquiv_smul]; exact P.map_smul f (ULift.up g) (sectionsEquiv e _ p)`.",
+   "issue": "`ofSections.map_smul` has two unused local `let : MulAction ...` bindings (lines 165-166) and an avoidable 4-line `change` (lines 168-171) whose comment does not explain why a rewrite cannot reach the goal, caused only because `sectionsEquiv_smul` (lines 153-154) uses raw `@SMul.smul` instead of `\u2022`.",
+   "line": 165
+  },
+  {
+   "evidence": "`ulift_smul` (lines 72-77) and `uliftPreimageIso_hom_app` (lines 204-213) are already proved in this file; after `rw [h, h] at he` (line 226), the RHS of `he` is still `ULift.up g \u2022 ULift.up (...)` and is unfolded silently by line 227.",
+   "file": "TauCeti/CategoryTheory/Sites/NonabelianCohomology/Torsor/ULift.lean",
+   "fix": "Take `have he := e.hom.map_smul U (ULift.up g) (P.uliftSectionsEquiv U (ULift.up p))`, rewrite with `rw [ulift_smul, uliftPreimageIso_hom_app, uliftPreimageIso_hom_app, ulift_smul] at he`, and conclude with `exact ULift.up_injective ((Q.uliftSectionsEquiv U).injective he)`.",
+   "issue": "`isoOfUliftIso` strips `uliftSectionsEquiv` from `uliftPreimageIso_hom_app` by defeq (`have h`), uses an avoidable `change` at line 225 instead of `ulift_smul`, and relies on an undocumented defeq reduction of the lifted action on the RHS of `he` in `exact ULift.up_injective he` (line 227).",
+   "line": 219
+  },
+  {
+   "evidence": "`Functor.FullyFaithful.preimageIso_inv`/`preimageIso_hom` (`Mathlib/CategoryTheory/Functor/FullyFaithful.lean:209`), `Functor.mapIso_inv`/`mapIso_hom`, `Iso.symm_hom` (`Mathlib/CategoryTheory/Iso.lean:98`), and `isoMk_inv_hom`/`isoMk_hom_hom` (`Torsor/Basic.lean:306,313`) are all `@[simp]`.",
+   "file": "TauCeti/CategoryTheory/Sites/NonabelianCohomology/Torsor/ULift.lean",
+   "fix": "Factor out `isoOfUliftIso_symm : (isoOfUliftIso e).symm = isoOfUliftIso e.symm` proved by `Iso.ext (hom_ext (by simp [isoOfUliftIso, uliftPreimageIso]))`, and prove `isoOfUliftIso_inv_app` via `rw [\u2190 Iso.symm_hom (isoOfUliftIso e), isoOfUliftIso_symm, isoOfUliftIso_hom_app, Iso.symm_hom]`.",
+   "issue": "`isoOfUliftIso_inv_app` uses an avoidable `change` across `FullyFaithful.preimageIso` and `Functor.mapIso` (line 247) and duplicates the `uliftPreimageIso_hom_app`/`Equiv.symm_apply_apply` proof of `isoOfUliftIso_hom_app` via `congrArg` and `simpa only`, hiding the reusable symmetry fact `(isoOfUliftIso e).symm = isoOfUliftIso e.symm`.",
+   "line": 247
+  },
+  {
+   "evidence": "`CategoryTheory.conj_eqToHom_iff_heq` (`Mathlib/CategoryTheory/EqToHom.lean:82`) directly reduces `f = eqToHom h \u226b g \u226b eqToHom h'.symm` to `f \u224d g`, avoiding `change`.",
+   "file": "TauCeti/CategoryTheory/Sites/NonabelianCohomology/Torsor/ULift.lean",
+   "fix": "Replace lines 90-92 with `rw [conj_eqToHom_iff_heq]; rfl` (or `(conj_eqToHom_iff_heq _ _ _ _).2 HEq.rfl`).",
+   "issue": "`uliftMap_hom` uses `change` to turn `eqToHom (ulift_sheaf _)` into `\ud835\udfd9 _` by defeq instead of rewriting with `conj_eqToHom_iff_heq`.",
+   "line": 91
+  },
+  {
+   "evidence": "Every argument to `pair.hom.naturality_apply` at lines 272-273 is already fixed independently of the expected type, so the `change` adds no disambiguation beyond defeq conversion that `exact` already performs.",
+   "file": "TauCeti/CategoryTheory/Sites/NonabelianCohomology/Torsor/ULift.lean",
+   "fix": "Remove lines 269-271 and close the naturality obligation directly with `exact pair.hom.naturality_apply f ((x.1.down, x.2.down) : (P.sheaf \u2297 Q.sheaf).obj.obj U)`.",
+   "issue": "`mulLiftUlift` inserts a redundant `change` immediately before `exact pair.hom.naturality_apply f ((x.1.down, x.2.down) : (P.sheaf \u2297 Q.sheaf).obj.obj U)` whose comment does not explain why `exact` cannot close the goal directly.",
+   "line": 270
+  }
+ ],
+ "head_sha": "70449f7d3c56664805e6119bcfbf8fcf2d38daf0",
+ "merge_base_sha": "fd2279798da5ea2173501c0947d28489d0b51588",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 60462,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "605a17e48af555c74a50667fb52acdf3e0ffa3e435badca5c085f7cd4d395483",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "proof-quality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "eeddcfde3c314377cd57a589244165f45d5cb51e",
+ "rubrics_version": "7e3055c7c3536d99",
+ "run_id": "r-20261219T053324Z-60462-proof-quality-035a8f",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-19T05:33:24Z",
+ "submitted_by": "kim-em",
+ "summary": "The Picard comparison relies on accidental definitional equality between `ULift (Multiplicative _)` and `Multiplicative (ULift _)` wrappers, which breaks `MulEquiv.trans_apply` and forces `change`. In `Torsor/ULift.lean`, several proofs use avoidable `change` steps, undocumented defeq reductions, dead local `let` bindings, and duplicated inverse reasoning.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/LineBundle/FrameTorsor/Cohomology.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Sites/Big/GmGrp.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Abelian/GrothendieckAxioms/Sheaf.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Sites/NonabelianCohomology/Torsor/ULift.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Sites/ULift.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Sites/NonabelianCohomology/Abelian/ContractedProduct.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Sites/NonabelianCohomology/SheafH/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/LineBundle/FrameTorsor/Tensor.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Sites/AbelianSheafToGrpSheaf.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Sites/CofinalSmallCovers.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/LineBundle/FrameTorsor.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Sites/NonabelianCohomology/ContractedProduct.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Sites/NonabelianCohomology/PreTorsor.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Sites/Limits.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Sites/NonabelianCohomology/Torsor/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Category/Grp/Ulift.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Group/Action/TransferInstance.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory/Sites/Whiskering.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Category/Grp/EquivalenceGroupAddGroup.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory/Functor/FullyFaithful.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Category/Grp/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Sites/Big/StructureSheaf.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Group/TypeTags/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Sites/NonabelianCohomology/Map.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Sites/NonabelianCohomology/Abelian/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Group/ULift.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Group/TypeTags/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Sites/Fpqc.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Sites/NonabelianCohomology/Abelian/Connecting.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Sites/NonabelianCohomology/Abelian/Map.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Group/TypeTags/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory/EqToHom.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory/Sites/CartesianMonoidal.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory/Iso.lean",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 36,
+  "total_calls": 38,
+  "trace_truncated": false
+ },
+ "transcript_blob": "4adc90240d893be7ffbb16e757c02f15490a874f9c777e85872dc38096379bfe",
+ "usage": {
+  "cache_read_input_tokens": 3008403,
+  "input_tokens": 286582,
+  "output_tokens": 88455,
+  "reasoning_output_tokens": 83418
+ },
+ "verdict": "request_changes"
+}
