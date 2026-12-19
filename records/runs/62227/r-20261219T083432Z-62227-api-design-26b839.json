@@ -1,0 +1,257 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 512.7,
+   "usage": {
+    "cache_read_input_tokens": 2807940,
+    "input_tokens": 268428,
+    "output_tokens": 70943,
+    "reasoning_output_tokens": 67022
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "1d6a8ac64b727b6ae196f7180bc4dad2759c9ebc",
+ "cli_dirty": false,
+ "cli_sha": "f1e86290fd58ccb21ec5aee5436b954f071c8b54",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|62227|76b637aca09cc27ed1e8d3909928b3d64c44436a|api-design|gemini-pro-orchestrator-neon|fdab551b32ad593e|production|1",
+ "diff_blob": "266aabb368d87af8c738bb058d63b10c427e628b3e7f0e78fff3c4e827202ec3",
+ "diff_sha256": "266aabb368d87af8c738bb058d63b10c427e628b3e7f0e78fff3c4e827202ec3",
+ "duration_s": 512.7,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "DevelopingMap.lean:42-48 proves both products equal `1`; Cycle/Monodromy.lean:60-61,148,168 exposes `(stepMatrix _)\u207b\u00b9` in `monodromy_rotate` and Cycle/ConeComplex.lean:500 forms `(transitionMatrix _)\u207b\u00b9`.",
+   "file": "TauCeti/Geometry/LogCalabiYau/Cycle/DevelopingMap.lean",
+   "fix": "Add `@[simp] theorem transitionMatrix_inv (k : \u2124) : (transitionMatrix k)\u207b\u00b9 = stepMatrix k` and `@[simp] theorem stepMatrix_inv (k : \u2124) : (stepMatrix k)\u207b\u00b9 = transitionMatrix k`.",
+   "issue": "`transitionMatrix_mul_stepMatrix` and `stepMatrix_mul_transitionMatrix` establish mutual inverses in `SL(2, \u2124)` without exposing `(transitionMatrix k)\u207b\u00b9 = stepMatrix k` and `(stepMatrix k)\u207b\u00b9 = transitionMatrix k`, leaving `(stepMatrix _)\u207b\u00b9` from `monodromy_rotate` and `(transitionMatrix _)\u207b\u00b9` from `exists_chart_eq_mulVec_chart` unnormalized under `simp` (and expanding coercions via `SpecialLinearGroup.coe_inv` into `adjugate`).",
+   "line": 42
+  },
+  {
+   "evidence": "DevelopingMap.lean:175-210 provides only constructor evaluation and `proj_deck`/`proj_deck_symm`; Cycle/ConeComplex.lean:113 (`mem_openStar_of_ne_origin`) requires `p \u2260 .origin`.",
+   "file": "TauCeti/Geometry/LogCalabiYau/Cycle/DevelopingMap.lean",
+   "fix": "Add `@[simp] theorem proj_ne_origin (n : \u2115) (p : LiftedConePoint R) : p.proj n \u2260 .origin`, surjectivity onto nonzero points (`exists_proj_eq` or `range_proj : Set.range (proj (R := R) n) = {q | q \u2260 .origin}`), and `proj_eq_proj_iff (n : \u2115) (p q : LiftedConePoint R) : p.proj n = q.proj n \u2194 \u2203 k : \u2124, ((deck n) ^ k) p = q`.",
+   "issue": "`LiftedConePoint.proj` is opaque downstream and lacks its range and deck-orbit fiber characterization (`p.proj n \u2260 .origin`, surjectivity onto `{q | q \u2260 .origin}`, and `p.proj n = q.proj n \u2194 \u2203 k : \u2124, ((deck n) ^ k) p = q`), blocking consumers from applying `CycleConePoint.mem_openStar_of_ne_origin` or descending `deck`-invariant maps without re-deriving them by case analysis.",
+   "line": 175
+  },
+  {
+   "evidence": "DevelopingMap.lean:212-219 has only `mem_openStar_iff` (contrast Cycle/ConeComplex.lean:85-152), while DevelopingMap.lean:269-274 composes `chart d (z : ZMod n)` with `p.proj n` on `p \u2208 LiftedConePoint.openStar z`.",
+   "file": "TauCeti/Geometry/LogCalabiYau/Cycle/DevelopingMap.lean",
+   "fix": "Add `exists_mem_openStar (p : LiftedConePoint R) : \u2203 z : \u2124, p \u2208 openStar z`, `proj_mem_openStar : p \u2208 openStar z \u2192 p.proj n \u2208 CycleConePoint.openStar (z : ZMod n)`, `bijOn_proj_openStar (hn : n \u2260 1) (z : \u2124) : Set.BijOn (proj (R := R) n) (openStar z) (CycleConePoint.openStar (z : ZMod n))`, and the `deck` action on stars (`deck_mem_openStar_iff : deck n p \u2208 openStar z \u2194 p \u2208 openStar (z - n)`, non-`@[simp]` so it does not conflict with `mem_openStar_iff`, or `image_deck_openStar : deck n '' openStar z = openStar (z + n)`).",
+   "issue": "`LiftedConePoint.openStar` exposes only `mem_openStar_iff`, with no covering lemma and no interaction with `proj`, `deck`, or `CycleConePoint.openStar`; consumers applying `developingMap_eq_devMatrixInt_mulVec_chart` on `openStar z` cannot pass `p.proj n` to `CycleConePoint.chart_mem_chartImage`, `injOn_chart`, or `chartHomeomorph`.",
+   "line": 212
+  },
+  {
+   "evidence": "DevelopingMap.lean:109-112, 144-147, and 286-298 cover only `+ n` and `deck n`, whereas lines 186-210 expose `deck` as an `Equiv` with paired `deck_*`, `deck_symm_*`, and `proj_deck_symm` lemmas.",
+   "file": "TauCeti/Geometry/LogCalabiYau/Cycle/DevelopingMap.lean",
+   "fix": "Add the symmetric `-n` / `(deck n).symm` lemmas: `devMatrixInt_sub_length : devMatrixInt d (z - n) = (monodromy d)\u207b\u00b9 * devMatrixInt d z`, `devRayInt_sub_length : devRayInt d (z - n) = ((monodromy d)\u207b\u00b9 : Matrix (Fin 2) (Fin 2) \u2124) *\u1d65 devRayInt d z`, and `developingMap_deck_symm : developingMap d ((LiftedConePoint.deck n).symm p) = (((monodromy d)\u207b\u00b9 : SL(2, R)) : Matrix (Fin 2) (Fin 2) R) *\u1d65 developingMap d p`.",
+   "issue": "The file develops both `+`/`deck` and `-`/`deck.symm` directions for steps and `proj` (`devMatrixInt_add_one`/`sub_one`, `devRayInt_add_one_eq`/`sub_one_eq`, `deck_*`/`deck_symm_*`, `proj_deck`/`proj_deck_symm`), but states monodromy equivariance only in the forward direction (`devMatrixInt_add_length`, `devRayInt_add_length`, `developingMap_deck`).",
+   "line": 109
+  }
+ ],
+ "head_sha": "76b637aca09cc27ed1e8d3909928b3d64c44436a",
+ "merge_base_sha": "1d6a8ac64b727b6ae196f7180bc4dad2759c9ebc",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 62227,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "0619e082997cd79a323a6a3fe8cb7b5d13d88d18e3cccb284975be72603df1df",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "api-design",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "f1e86290fd58ccb21ec5aee5436b954f071c8b54",
+ "rubrics_version": "fdab551b32ad593e",
+ "run_id": "r-20261219T083432Z-62227-api-design-26b839",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-19T08:34:32Z",
+ "submitted_by": "kim-em",
+ "summary": "The renames cleanly drop the old module paths and keep definition bodies unexposed, but `Cycle/DevelopingMap.lean` is missing characteristic API for `LiftedConePoint.proj` and `LiftedConePoint.openStar`, `@[simp]` inverse forms for `transitionMatrix`/`stepMatrix`, and the inverse-deck counterparts to monodromy equivariance.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/LogCalabiYau/Cycle/ConeComplex.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/LogCalabiYau/Cycle/Monodromy.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/LogCalabiYau/Cycle/DevelopingMap.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/Matrix/SpecialLinearGroup/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Data/Fin/VecNotation.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/LogCalabiYauPairs/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/LogCalabiYauPairs/Suggested.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/LogCalabiYauPairs/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/Matrix/SpecialLinearGroup.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/NumberTheory/Modular/Transvection.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Data/Matrix/Mul.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Data/Matrix/Mul.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Logic/Equiv/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/GroupTheory/Perm/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Logic/Equiv/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Group/End.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Data/Fintype/Parity.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/Matrix/ToLin.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/Matrix/Adjugate.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/Matrix/SpecialLinearGroup/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Data/ZMod/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Data/ZMod/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Data/ZMod/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Data/ZMod/Basic.lean",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 28,
+  "total_calls": 33,
+  "trace_truncated": false
+ },
+ "transcript_blob": "24cda777802fe83edb6cfcbbc08e59e4e2bd9c1b19cddd5e98697d6bbfd24847",
+ "usage": {
+  "cache_read_input_tokens": 2807940,
+  "input_tokens": 268428,
+  "output_tokens": 70943,
+  "reasoning_output_tokens": 67022
+ },
+ "verdict": "request_changes"
+}
