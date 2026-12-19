@@ -1,0 +1,308 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 343.5,
+   "usage": {
+    "cache_read_input_tokens": 1696452,
+    "input_tokens": 210691,
+    "output_tokens": 46527,
+    "reasoning_output_tokens": 41744
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "75f32fc65d50a154f48c1438dba36261a6111fc6",
+ "cli_dirty": false,
+ "cli_sha": "eeddcfde3c314377cd57a589244165f45d5cb51e",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|58804|767b7ff016845902dbcaf6335750eb24896b7ed2|api-design|gemini-pro-orchestrator-neon|7e3055c7c3536d99|production|1",
+ "diff_blob": "6ecccb58d77ce2c8c1346336508c3dc857b52d37b8b96e3e5bcb02e54260792e",
+ "diff_sha256": "6ecccb58d77ce2c8c1346336508c3dc857b52d37b8b96e3e5bcb02e54260792e",
+ "duration_s": 343.5,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "Lines 34-60 define all four without `@[expose]` and export no lemma linking `Intertwines`, `MatrixIntertwines`, `monodromy`, or `diagonalMonodromy` to `Complex.exp`, `Matrix.diagonal`, or entrywise/matrix multiplication.",
+   "file": "TauCeti/NumberTheory/ModularForms/VectorValued/CuspDiagonalTransport.lean",
+   "fix": "Add `monodromy_def` and `diagonalMonodromy_def` (using `:= (rfl)`), `intertwines_iff` (`:= Iff.rfl`), and `matrixIntertwines_def`/`matrixIntertwines_iff_mul_eq` (or drop the redundant `MatrixIntertwines` wrapper and state `intertwines_iff_mul_diagonalMonodromy` directly).",
+   "issue": "`monodromy` (line 34), `Intertwines` (line 37), `diagonalMonodromy` (line 41), and `MatrixIntertwines` (line 45) are unexposed `def`s in a `module` `public section` with no `*_def` or `*_iff` restatements; `matrixIntertwines_iff` (line 50) only equates the two opaque `Prop`s, leaving `Intertwines` uninhabitable and uneliminable downstream.",
+   "line": 34
+  },
+  {
+   "evidence": "Lines 88-98 define `integerShift` via `if h : P l j = 0 then 0 else ...` in `public section` without `@[expose]` and provide no lemma for the `P l j = 0` case.",
+   "file": "TauCeti/NumberTheory/ModularForms/VectorValued/CuspDiagonalTransport.lean",
+   "fix": "Add `@[simp] theorem integerShift_of_eq_zero` stating `P l j = 0 \u2192 integerShift P r s hP l j = 0`.",
+   "issue": "`integerShift` is unexposed and documents that it is zero at a zero entry, but only exports `integerShift_spec` (line 93) for `P l j \u2260 0`, leaving the `P l j = 0` branch unprovable downstream.",
+   "line": 88
+  },
+  {
+   "evidence": "Lines 104, 112, 117, 122, 163, 170, and 285 are unexposed `def`s; line 226 relies on unfolding `LaurentGerm.value` internally and line 290 unfolds `actualExponent`, neither of which is available to importing modules.",
+   "file": "TauCeti/NumberTheory/ModularForms/VectorValued/CuspDiagonalTransport.lean",
+   "fix": "Add `*_def`/`*_apply` lemmas proved with `:= (rfl)` for `LaurentGerm.value`, `component`, `mapComponents`, `gauge`, `transportSeries`, `transportGerm`, and `actualExponent`, plus `@[simp]` for `(0 : LaurentGerm).value w \u03c4 = 0`.",
+   "issue": "`TauCeti.LaurentGerm.value` (line 104), `component` (line 112), `mapComponents` (line 117), `gauge` (line 122), `transportSeries` (line 163), `transportGerm` (line 170), and `actualExponent` (line 285) are unexposed `def`s with no `*_def` or `*_apply` lemmas, blocking downstream consumers from applying `gauge_mapComponents_eventuallyEq_transportGerm_value`, `gauge_mapComponents`, or `actualExponent_lift` to concrete functions or `n + r`.",
+   "line": 104
+  },
+  {
+   "evidence": "Lines 45, 57, 68, 140, and 205 all have `@[expose]`, and lines 219, 225, 228, and 231 use bare `:= rfl`; `meromorphicAt_zero` (line 39) states `MeromorphicAt` for the raw `tsum` lambda rather than `f.toFun`.",
+   "file": "TauCeti/Analysis/Meromorphic/LaurentSeries/Germ.lean",
+   "fix": "Remove `@[expose]` from `toFun`, `zero`, `add`, `smul`, and `shift`; prove `zero_series`, `add_series`, `smul_series`, and `shift_series` with `:= (rfl)`; add `toFun_apply` (`:= (rfl)`) and `meromorphicAt_toFun : MeromorphicAt f.toFun 0`.",
+   "issue": "All five noncomputable definitions (`toFun` at line 45, `zero` at line 57, `add` at line 68, `smul` at line 140, `shift` at line 205) still carry `@[expose]` solely because `zero_series`, `add_series`, `smul_series`, and `shift_series` (lines 219-231) use `:= rfl` instead of `:= (rfl)` and `toFun` lacks defining/meromorphicity lemmas.",
+   "line": 45
+  },
+  {
+   "evidence": "Lines 265 and 269 are the only `@[expose]` definitions in `CuspDiagonalTransport.lean`, paired directly with `liftGerm_series ... := rfl` at lines 276-277.",
+   "file": "TauCeti/NumberTheory/ModularForms/VectorValued/CuspDiagonalTransport.lean",
+   "fix": "Remove `@[expose]` from `liftSeries` and `liftGerm`, add `liftSeries_def` and `liftGerm_def` (`:= (rfl)`), and prove `liftGerm_series` with `:= (rfl)` (or via `liftGerm_def`, `liftSeries_def`, and `LaurentGerm.shift_series`).",
+   "issue": "`liftSeries` (line 265) and `liftGerm` (line 269) are marked `@[expose]` solely to make `liftGerm_series` (line 276) elaborate with `:= rfl`.",
+   "line": 265
+  },
+  {
+   "evidence": "`CuspDiagonalTransport.lean:235-239` has to reprove `sum_series` inline by `Finset.induction_on`, and `Germ.lean` provides no `Module \u2102` or algebraic `shift` laws connecting the operations already in scope.",
+   "file": "TauCeti/Analysis/Meromorphic/LaurentSeries/Germ.lean",
+   "fix": "Add `instance : Module \u2102 LaurentGerm`, `@[simp] theorem sum_series`, and `@[simp]` lemmas `shift_zero`, `zero_shift`, `shift_add`, `shift_smul`, and `shift_shift`.",
+   "issue": "`LaurentGerm` defines `AddCommMonoid` (line 120), `SMul \u2102` (line 158), and `shift` (line 205), but omits `Module \u2102 LaurentGerm`, `sum_series`, and interaction lemmas for `shift` with `0`, `+`, `\u2022`, and `shift`.",
+   "line": 120
+  },
+  {
+   "evidence": "Lines 229 and 276 simplify `(transportGerm ...).series` and `(liftGerm ...).series` to `transportSeries` and `liftSeries`, but lines 242 and 280 omit `@[simp]` so `.coeff n` does not reduce further under `simp`.",
+   "file": "TauCeti/NumberTheory/ModularForms/VectorValued/CuspDiagonalTransport.lean",
+   "fix": "Add `@[simp]` to `transportSeries_coeff` and `liftSeries_coeff`.",
+   "issue": "Normal-form coefficient lemmas `transportSeries_coeff` (line 242) and `liftSeries_coeff` (line 280) lack `@[simp]`, even though `transportGerm_series` (line 229) and `liftGerm_series` (line 276) are `@[simp]`.",
+   "line": 242
+  }
+ ],
+ "head_sha": "767b7ff016845902dbcaf6335750eb24896b7ed2",
+ "merge_base_sha": "75f32fc65d50a154f48c1438dba36261a6111fc6",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 58804,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "reactivation",
+ "prompt_sha256": "2be1c479f5d9a7dce41ee93f185b0f3847264a3484a673ce14cd8be52f8724a2",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "api-design",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "eeddcfde3c314377cd57a589244165f45d5cb51e",
+ "rubrics_version": "7e3055c7c3536d99",
+ "run_id": "r-20261219T012835Z-58804-api-design-aaeff3",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-19T01:28:35Z",
+ "submitted_by": "kim-em",
+ "summary": "The `LaurentGerm` extensionality finding from the prior round is resolved, but the `@[expose]` repair is incomplete: all five definitions in `Germ.lean` plus `liftSeries`/`liftGerm` remain `@[expose]`d, while the unexposed definitions in `CuspDiagonalTransport.lean` lack `*_def`/`*_iff` lemmas and are opaque downstream. `LaurentGerm` also omits interaction API (`Module \u2102`, `sum_series`, `shift` laws) and `transportSeries_coeff`/`liftSeries_coeff` omit `@[simp]`.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Meromorphic/LaurentSeries/Germ.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/NumberTheory/ModularForms/VectorValued/CuspDiagonalTransport.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/lakefile.toml",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/VectorValuedModularFunctions/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/VectorValuedModularFunctions/Suggested.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/Meromorphic/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/Complex/UpperHalfPlane/Exp.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/NumberTheory/ModularForms/QExpansion/Laurent.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/NumberTheory/ModularForms/WeakForm.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/Meromorphic/NormalForm.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Complex/Fuchsian/Cusp/Laurent.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/LaurentSeries/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/NumberTheory/ModularForms/QExpansion/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/LaurentSeries.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/LaurentSeries/BoundedDenominators.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/LaurentSeries/Ramified.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Complex/Fuchsian/Cusp/Growth.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/NumberTheory/ModularForms/QExpansion/Growth.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/scripts/ModuleSystem.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Complex/Fuchsian/Cusp/Extension.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/AGENTS.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/HahnSeries/Multiplication.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/HahnSeries/PowerSeries.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/Valuation/Discrete/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Complex/Fuchsian/Cusp/Coordinate.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/HahnSeries/BoundedDenominators.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Module/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Tactic/Ext.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/LaurentSeries/Convergence.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Star/Jordan/Matrix.lean",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 35,
+  "total_calls": 39,
+  "trace_truncated": false
+ },
+ "transcript_blob": "edc0c8198b9c81b55da759320e1d65ee40fe7169cbf9f1bf07125cb7c7ec7e2d",
+ "usage": {
+  "cache_read_input_tokens": 1696452,
+  "input_tokens": 210691,
+  "output_tokens": 46527,
+  "reasoning_output_tokens": 41744
+ },
+ "verdict": "request_changes"
+}

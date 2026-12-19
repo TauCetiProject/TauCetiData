@@ -1,0 +1,130 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 237.0,
+   "usage": {
+    "cache_read_input_tokens": 191539,
+    "input_tokens": 80252,
+    "output_tokens": 37777,
+    "reasoning_output_tokens": 35845
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "75f32fc65d50a154f48c1438dba36261a6111fc6",
+ "cli_dirty": false,
+ "cli_sha": "eeddcfde3c314377cd57a589244165f45d5cb51e",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|58804|767b7ff016845902dbcaf6335750eb24896b7ed2|proof-quality|gemini-pro-orchestrator-neon|7e3055c7c3536d99|production|1",
+ "diff_blob": "6ecccb58d77ce2c8c1346336508c3dc857b52d37b8b96e3e5bcb02e54260792e",
+ "diff_sha256": "6ecccb58d77ce2c8c1346336508c3dc857b52d37b8b96e3e5bcb02e54260792e",
+ "duration_s": 237.0,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "Germ.lean:89-91 ('change f.toFun q + g.toFun q = ...; simpa only [toFun, ...]') and Germ.lean:154-156 ('change c * f.toFun q = ...; simpa only [toFun, ...]'); Mathlib/Analysis/Meromorphic/Basic.lean:73,97,103 mark MeromorphicAt.add/const_smul/mul with @[to_fun].",
+   "file": "TauCeti/Analysis/Meromorphic/LaurentSeries/Germ.lean",
+   "fix": "Use MeromorphicAt.fun_add and MeromorphicAt.fun_mul (or MeromorphicAt.fun_const_smul), or derive meromorphicAt_zero from factored =\u1da0[\ud835\udcdd[\u2260] 0] lemmas, so simpa only closes the goal directly without change.",
+   "issue": "Undocumented change steps in LaurentGerm.add (line 89) and LaurentGerm.smul (line 154) fold Pi addition/multiplication into toFun only to unfold toFun again on the next line.",
+   "line": 89
+  },
+  {
+   "evidence": "Germ.lean:115-118, 123-136, 168-171 use bare change to reduce (0 : LaurentGerm).series, (f + g).series, and (c \u2022 f).series while zero_series, add_series, and smul_series are declared later at lines 219-228.",
+   "file": "TauCeti/Analysis/Meromorphic/LaurentSeries/Germ.lean",
+   "fix": "Move zero_series, add_series, and smul_series (lines 219, 224, 227) immediately after their respective instances, prove the AddCommMonoid fields via ext and simp with those lemmas, and rewrite explicitly by toFun and add_series/smul_series in eventuallyEq_add_toFun and eventuallyEq_smul_toFun.",
+   "issue": "Six undocumented change steps rely on definitional equality across Zero, Add, and SMul wrappers: eventuallyEq_add_toFun (line 115), AddCommMonoid fields add_assoc/zero_add/add_zero/add_comm (lines 123, 127, 131, 135), and eventuallyEq_smul_toFun (line 168); lines 118 and 170 also leave toFun unused in simpa only after change already unfolded it.",
+   "line": 115
+  },
+  {
+   "evidence": "CuspDiagonalTransport.lean:199-201 wraps hsumq in rw [show (transportGerm P r s hP h l).toFun q = ... by simpa [transportGerm] using hsumq] solely to unfold transportGerm.",
+   "file": "TauCeti/NumberTheory/ModularForms/VectorValued/CuspDiagonalTransport.lean",
+   "fix": "Replace lines 199-201 with an explicit rewrite unfolding transportGerm and applying hsumq (e.g., rw [transportGerm, hsumq]).",
+   "issue": "In transportGerm_toFun_eventually, lines 199-201 use an undocumented anonymous rw [show ... by simpa [transportGerm] using hsumq] step.",
+   "line": 199
+  },
+  {
+   "evidence": "Germ.lean:80-91 duplicates 106-118, 149-156 duplicates 163-171, and 213-217 duplicates 236-240, each unpacking f.summable via eventually_norm_sub_lt and self_mem_nhdsWithin.",
+   "file": "TauCeti/Analysis/Meromorphic/LaurentSeries/Germ.lean",
+   "fix": "Factor a helper lemma eventually_summable (f : LaurentGerm) : \u2200\u1da0 q in \ud835\udcdd[\u2260] (0 : \u2102), Summable (fun n : \u2124 => f.series.coeff n * q ^ n) and prove each operation's raw-series =\u1da0[\ud835\udcdd[\u2260] 0] identity once, reusing it in both meromorphicAt_zero and eventuallyEq_*_toFun.",
+   "issue": "Six proofs repeat the same punctured-disc-to-\ud835\udcdd[\u2260] 0 filter construction (lines 80-86, 106-112, 149-153, 163-167, 213-217, 236-240), and each meromorphicAt_zero / eventuallyEq_*_toFun pair for add, smul, and shift duplicates the same =\u1da0[\ud835\udcdd[\u2260] 0] proof up to .symm.",
+   "line": 80
+  },
+  {
+   "evidence": "CuspDiagonalTransport.lean:233-239 induces on Finset.univ with add_series and zero_series even though Germ.lean already provides zero_series, add_series, smul_series, shift_series, and eventuallyEq_sum_toFun.",
+   "file": "TauCeti/NumberTheory/ModularForms/VectorValued/CuspDiagonalTransport.lean",
+   "fix": "Factor @[simp] theorem sum_series {\u03b9 : Type*} (s : Finset \u03b9) (f : \u03b9 \u2192 LaurentGerm) : (\u2211 i \u2208 s, f i).series = \u2211 i \u2208 s, (f i).series into Germ.lean so transportGerm_series reduces to simp [transportGerm, transportSeries].",
+   "issue": "transportGerm_series runs a manual Finset.induction_on over Finset.univ to commute .series with Finset.sum, hiding a reusable lemma about LaurentGerm.series.",
+   "line": 229
+  }
+ ],
+ "head_sha": "767b7ff016845902dbcaf6335750eb24896b7ed2",
+ "merge_base_sha": "75f32fc65d50a154f48c1438dba36261a6111fc6",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 58804,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "reactivation",
+ "prompt_sha256": "5c79b9c52732ae91a57b6a9ecc825a6bbf1550f8889ff77e6b5b4de925909f6d",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "proof-quality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "eeddcfde3c314377cd57a589244165f45d5cb51e",
+ "rubrics_version": "7e3055c7c3536d99",
+ "run_id": "r-20261219T014810Z-58804-proof-quality-3782c1",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-19T01:48:10Z",
+ "submitted_by": "kim-em",
+ "summary": "The previously contested show/change steps in LaurentGerm.shift (now shift_data) have been removed, but nine other undocumented change/show steps remain across both files. In addition, Germ.lean duplicates its punctured-neighbourhood convergence and congruence proofs across six declarations, and transportGerm_series inlines a reusable Finset.sum series induction.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Meromorphic/LaurentSeries/Germ.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/NumberTheory/ModularForms/VectorValued/CuspDiagonalTransport.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/Meromorphic/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/Meromorphic/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/Meromorphic/Basic.lean",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 6,
+  "total_calls": 6,
+  "trace_truncated": false
+ },
+ "transcript_blob": "e4d81367647f07dcd239b2c27ab8126cdd6f42fa1f61c0cfa829a1e9c14dd46e",
+ "usage": {
+  "cache_read_input_tokens": 191539,
+  "input_tokens": 80252,
+  "output_tokens": 37777,
+  "reasoning_output_tokens": 35845
+ },
+ "verdict": "request_changes"
+}
