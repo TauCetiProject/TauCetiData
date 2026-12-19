@@ -1,0 +1,293 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 600.5,
+   "usage": {
+    "cache_read_input_tokens": 3858773,
+    "input_tokens": 269866,
+    "output_tokens": 85576,
+    "reasoning_output_tokens": 80657
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "26520af7be1ec35e02113003d384b1b82e7e73b9",
+ "cli_dirty": false,
+ "cli_sha": "eeddcfde3c314377cd57a589244165f45d5cb51e",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|59703|deb63a548b3395c20f7223475cc03efe0d2c6cd4|proof-quality|gemini-pro-orchestrator-neon|7e3055c7c3536d99|production|1",
+ "diff_blob": "02c48e8fe1e38f838af3dbd83e8ff189ba1d4a29e63fb3a273080a1ab0b2fffe",
+ "diff_sha256": "02c48e8fe1e38f838af3dbd83e8ff189ba1d4a29e63fb3a273080a1ab0b2fffe",
+ "duration_s": 600.5,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`Sobolev.lean:296-304` passes `hLam` only to `memLp_energyIntegrand_of_bounds`, whereas `memLp_energyIntegrand_of_continuousOn_of_norm_le` (`Sobolev.lean:349-362`) already avoids `0 \u2264 Lam` via `(Lam := max Lam 0) (le_max_right _ _)`.",
+   "file": "TauCeti/Analysis/PDE/EnergyForm/Sobolev.lean",
+   "fix": "Drop `hLam`, call `memLp_energyIntegrand_of_bounds (Lam := max Lam 0) (beta := 0) (gamma := 0) (le_max_right _ _)` using `le_max_left` via `gcongr` (as in `memLp_energyIntegrand_of_continuousOn_of_norm_le`), and remove `hLam` at the three call sites in `DirichletProblem.lean:348,414,504`.",
+   "issue": "`hLam : 0 \u2264 Lam` in `memLp_energyIntegrand_zero_zero_of_abs_le` is redundant because `Lam` does not appear in the conclusion and `ha_bound` implies the same bound with `max Lam 0 \u2265 0`.",
+   "line": 296
+  },
+  {
+   "evidence": "`DirichletProblem.lean:316-318` states `norm_value_sq_le_of_energyFormH1_eq_zero` with `(z : W1p mu Omega 2) - (w : W1p mu Omega 2)`, while `DirichletProblem.lean:349` rewrites every coerced subtraction in `\u22a2` before line 350's `refine`.",
+   "file": "TauCeti/NumericalAnalysis/Galerkin/DirichletProblem.lean",
+   "fix": "Replace line 349 with `simp only [\u2190 Submodule.coe_sub _ u uh] at hz \u22a2` (or `rw [\u2190 Submodule.coe_sub _ u uh] at hz \u22a2`) so only `u - uh` is rewritten and `z - w` matches syntactically.",
+   "issue": "In `IsGalerkinSolution.norm_value_sub_sq_le`, `simp only [\u2190 Submodule.coe_sub] at hz \u22a2` also rewrites `(z : W1p mu Omega 2) - (w : W1p mu Omega 2)` in the goal to `\u2191(z - w)`, so line 350 matches `norm_value_sq_le_of_energyFormH1_eq_zero`'s `(z : W1p mu Omega 2) - (w : W1p mu Omega 2)` only by undocumented definitional equality.",
+   "line": 349
+  },
+  {
+   "evidence": "`hdelta` is used only at `DirichletProblem.lean:381` in the zero-value branch; `TauCeti.W1p.ext_value` (`TauCeti/Analysis/Sobolev/W1p/Basic.lean:982`) gives `(e : W1p mu Omega 2) = 0` and hence `\u2016W1p.gradient (e : W1p mu Omega 2)\u2016 = 0`.",
+   "file": "TauCeti/NumericalAnalysis/Galerkin/DirichletProblem.lean",
+   "fix": "Drop `hdelta` from both theorems (updating any in-repo callers) and close the `0 = \u2016W1p.value (e : W1p mu Omega 2)\u2016` branch via `W1p.ext_value` to get `(e : W1p mu Omega 2) = 0`, then `simp`.",
+   "issue": "`hdelta : 0 \u2264 delta` in `norm_value_le_of_dualApproximation` (and its wrapper `IsGalerkinSolution.norm_value_sub_le_of_dualApproximation` at line 408) is redundant because `W1p.value` is injective (`W1p.ext_value`).",
+   "line": 371
+  },
+  {
+   "evidence": "`DirichletProblem.lean:474-479` uses `hCreg` only in `mul_nonneg heps hCreg` and `heps` only in `mul_le_mul_of_nonneg_left hw heps`; `RitzError.lean:199` passes `(le_max_right _ _) (by positivity)` solely to discharge them.",
+   "file": "TauCeti/NumericalAnalysis/Galerkin/DirichletProblem.lean",
+   "fix": "Drop `hCreg` and `heps` from both theorems and the call in `RitzError.lean:199` (updating any in-repo callers); split on `Wkp.seminorm 2 2 le_rfl w = 0` (where `hzv`, `norm_value_sq_le_of_energyFormH1_eq_zero`, and `W1p.ext_value` give `e = 0`) vs `> 0` (where `0 \u2264 \u2016\u2207(z - v)\u2016 \u2264 eps * |w|_{H\u00b2}` gives `0 \u2264 eps`).",
+   "issue": "`hCreg : 0 \u2264 Creg` and `heps : 0 \u2264 eps` in `HasAdjointH2Regularity.norm_value_le` (and its wrapper `IsGalerkinSolution.norm_value_sub_le_of_hasAdjointH2Regularity` at line 496) are redundant once `hdelta` is dropped from `norm_value_le_of_dualApproximation`.",
+   "line": 467
+  }
+ ],
+ "head_sha": "deb63a548b3395c20f7223475cc03efe0d2c6cd4",
+ "merge_base_sha": "26520af7be1ec35e02113003d384b1b82e7e73b9",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 59703,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "a7900889803b6b8a56879e5374d444ba51af449559a604b50045dba44bdedd82",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "proof-quality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "eeddcfde3c314377cd57a589244165f45d5cb51e",
+ "rubrics_version": "7e3055c7c3536d99",
+ "run_id": "r-20261219T055227Z-59703-proof-quality-7d5d22",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-19T05:52:27Z",
+ "submitted_by": "kim-em",
+ "summary": "Three new lemmas carry redundant nonnegativity hypotheses, and one rewritten Galerkin duality proof relies on definitional equality of `Submodule.coe_sub` after an over-broad rewrite. Drop the redundant hypotheses and scope the `Submodule.coe_sub` rewrite to `u - uh`.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/PDE/EnergyForm/Sobolev.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/NumericalAnalysis/Galerkin/DirichletProblem.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/NumericalAnalysis/Parabolic/RitzError.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/NumericalAnalysis/Parabolic/Projection.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Normed/Operator/Coercive.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/PDE/EnergyForm/Sobolev.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/PDE/EnergyForm/Sobolev.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/PDE/EnergyForm/Sobolev.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/PDE/DirichletProblem.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/PDE/EnergyForm/Sobolev.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/ParabolicAndSpectralGalerkinMethods/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/ParabolicAndSpectralGalerkinMethods/Suggested.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Sobolev/W1p/Zero.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Sobolev/W1p/Zero.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Sobolev/Wkp/Seminorm.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/NumericalAnalysis/FiniteElement/Lagrange/DirichletConvergence.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/PDE/EnergyForm/Garding.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/PDE/EnergyForm/Sobolev.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/PDE/DirichletProblem.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Sobolev/W1p/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Sobolev/W1p/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Sobolev/W1p/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Sobolev/W1p/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Sobolev/W1p/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/NumericalAnalysis/Galerkin/AubinNitsche.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Module/Submodule/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/PDE/EnergyForm/Integrability.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/PDE/EnergyForm/Integrated/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/PDE/Ellipticity/Energy.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Sobolev/Wkp/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Sobolev/Wkp/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/PDE/Ellipticity/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Order/Ring/Unbundled/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Order/GroupWithZero/Unbundled/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Order/GroupWithZero/Basic.lean",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 39,
+  "total_calls": 43,
+  "trace_truncated": true
+ },
+ "transcript_blob": "625b890f200555c18be354b14bd295790aab379caa45a2e9e33d5146dbb14354",
+ "usage": {
+  "cache_read_input_tokens": 3858773,
+  "input_tokens": 269866,
+  "output_tokens": 85576,
+  "reasoning_output_tokens": 80657
+ },
+ "verdict": "request_changes"
+}
