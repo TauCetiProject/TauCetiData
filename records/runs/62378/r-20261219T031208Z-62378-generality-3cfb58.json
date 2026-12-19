@@ -1,0 +1,306 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 558.8,
+   "usage": {
+    "cache_read_input_tokens": 1874142,
+    "input_tokens": 325275,
+    "output_tokens": 82969,
+    "reasoning_output_tokens": 77643
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "7208676d70a651028f2dd627af69aa5186ebbeeb",
+ "cli_dirty": false,
+ "cli_sha": "eeddcfde3c314377cd57a589244165f45d5cb51e",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|62378|ae7d48e246c1f93352083f92168fabe2bb07c63a|generality|gemini-pro-orchestrator-neon|7e3055c7c3536d99|production|1",
+ "diff_blob": "4fe6e7aeb940994221cae873ba73d43b2b52ffc67b3e89b8fbdf8b40fea84cbe",
+ "diff_sha256": "4fe6e7aeb940994221cae873ba73d43b2b52ffc67b3e89b8fbdf8b40fea84cbe",
+ "duration_s": 558.8,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`ProperMap.lean:101-103` uses `hp` only via `hp.isClosedMap.isClosed_range`; `OpenMapping.lean:77-83` runs the same `IsClopen (range f)` argument for `[CompactSpace X] [T2Space Y]`.",
+   "file": "TauCeti/Analysis/Complex/RiemannSurface/ProperMap.lean",
+   "fix": "Prove `surjective_of_isClosed_range [PreconnectedSpace Y] [Nonempty X] (hf : MDifferentiable \ud835\udcd8(\u2102) \ud835\udcd8(\u2102) f) (hne : \u2200 x, \u00ac EventuallyConst f (\ud835\udcdd x)) (hclosed : IsClosed (range f)) : Surjective f` in `OpenMapping.lean` and derive `surjective_of_forall_not_eventuallyConst` and `surjective_of_isProperMap` from it in one line.",
+   "issue": "`surjective_of_isProperMap` assumes `IsProperMap f` when its proof only uses `IsClosed (range f)`, and duplicates the clopen-range surjectivity proof of `surjective_of_forall_not_eventuallyConst` (`OpenMapping.lean:77-83`).",
+   "line": 98
+  },
+  {
+   "evidence": "`finite_preimage_singleton_of_isProperMap` (`Degree.lean:267`) needs neither `[T2Space X]` nor `[PreconnectedSpace Y]`; `FiniteHolomorphicMap.not_eventuallyConst` (`Degree.lean:497-502`) derives `\u2200 x, \u00ac EventuallyConst f (\ud835\udcdd x)` from finite fibres alone; `FiniteHolomorphicMap.ramificationDegree_eq_zero_of_degree_eq_one` (`Ramification.lean:90-95`) already uses `Nat.iSup_of_not_bddAbove` without `[T2Space X]` or `[PreconnectedSpace Y]`.",
+   "file": "TauCeti/Analysis/Complex/RiemannSurface/ProperMap.lean",
+   "fix": "Prove `degree_eq_one_iff_injective_of_finite_fiber [Nonempty X] (hf : MDifferentiable \ud835\udcd8(\u2102) \ud835\udcd8(\u2102) f) (hfin : \u2200 y, (f \u207b\u00b9' {y}).Finite) : degree f = 1 \u2194 Injective f` in `Degree.lean` (getting `BddAbove` from `degree f = 1` via `Nat.iSup_of_not_bddAbove` and proving `\u2190` via `localMultiplicity_eq_one_iff`), and derive both `degree_eq_one_iff_injective_of_isProperMap` (dropping `[T2Space X]` and `[PreconnectedSpace Y]`) and `Degree.lean:712` (`degree_eq_one_iff_injective`) from it.",
+   "issue": "`degree_eq_one_iff_injective_of_isProperMap` inherits unused `[T2Space X]` and `[PreconnectedSpace Y]` from `section Degree`, and assumes `IsProperMap f` and `hne` even though finite fibres alone suffice (and imply `hne`).",
+   "line": 131
+  },
+  {
+   "evidence": "`isOpenMap_of_forall_not_eventuallyConst` (`OpenMapping.lean:69`), `surjective_of_isProperMap` (`ProperMap.lean:98`), `IsHomeomorph.mdifferentiable_symm` (`Chart.lean:337`), and `degree_eq_one_iff_injective_of_isProperMap` (without `[T2Space X]`) do not require `[T2Space X]`; `Degree.lean:674-702` repeats the same injectivity and `IsHomeomorph` proof for compact `FiniteHolomorphicMap`.",
+   "file": "TauCeti/Analysis/Complex/RiemannSurface/ProperMap.lean",
+   "fix": "Drop `[T2Space X]` on `biholomorphOfIsProperMap` and `coe_biholomorphOfIsProperMap` (`[PreconnectedSpace Y]` with `hf`, `hp`, `hne`, `hd : degree f = 1`), move them into `Degree.lean`, and derive `biholomorphOfDegreeEqOne` from `biholomorphOfIsProperMap` via `f.holomorphic.continuous.isProperMap`.",
+   "issue": "`biholomorphOfIsProperMap` (line 161) and `coe_biholomorphOfIsProperMap` (line 172) inherit an unnecessary `[T2Space X]` from `section Degree`, and duplicate the compact-source construction `biholomorphOfDegreeEqOne` (`Degree.lean:674-707`).",
+   "line": 161
+  },
+  {
+   "evidence": "When `(g \u207b\u00b9' {z}).Infinite` and `Nonempty X`, on preconnected `Y` either `g` is constant (both sides `0` by `apply_eq_of_eventuallyConst` and `localMultiplicity_const`) or `g` is nowhere constant, making `g \u207b\u00b9' {z}` and (by `surjective_of_isProperMap`) `(g \u2218 f) \u207b\u00b9' {z}` infinite sets of positive multiplicity (both sides `0` by `finsum_mem_eq_zero_of_infinite`, matching `TauCeti/Algebra/BigOperators/Finprod.lean:506,663`); `Degree.lean:422-454` duplicates lines 194-209.",
+   "file": "TauCeti/Analysis/Complex/RiemannSurface/ProperMap.lean",
+   "fix": "Drop `hz` to `theorem fiberMultiplicitySum_comp_of_isProperMap [T2Space X] [PreconnectedSpace Y] (hf : MDifferentiable \ud835\udcd8(\u2102) \ud835\udcd8(\u2102) f) (hp : IsProperMap f) (hne : \u2200 x, \u00ac EventuallyConst f (\ud835\udcdd x)) (hg : MDifferentiable \ud835\udcd8(\u2102) \ud835\udcd8(\u2102) g) (z : Z) : fiberMultiplicitySum (g \u2218 f) z = fiberMultiplicitySum g z * degree f`, prove it in `Degree.lean`, and derive `fiberMultiplicitySum_comp` from it in one line.",
+   "issue": "`fiberMultiplicitySum_comp_of_isProperMap` unnecessarily requires `hz : (g \u207b\u00b9' {z}).Finite`, and duplicates the proof of the compact special case `fiberMultiplicitySum_comp` (`Degree.lean:422-454`).",
+   "line": 189
+  },
+  {
+   "evidence": "`degree_comp_of_forall_not_eventuallyConst` (`Degree.lean:459`) already omits `[PreconnectedSpace Z]`; in `\u2115`, `(\u2a06 z, a z * d) = (\u2a06 z, a z) * d` holds unconditionally via `Nat.sSup_mem` (when `BddAbove`) and `Nat.iSup_of_not_bddAbove` (otherwise), so once `hz` is dropped from `fiberMultiplicitySum_comp_of_isProperMap`, none of `[T2Space Y]`, `[PreconnectedSpace Z]`, `hpg`, or `hneg` are needed.",
+   "file": "TauCeti/Analysis/Complex/RiemannSurface/ProperMap.lean",
+   "fix": "Weaken to `theorem degree_comp_of_isProperMap [T2Space X] [PreconnectedSpace Y] (hf : MDifferentiable \ud835\udcd8(\u2102) \ud835\udcd8(\u2102) f) (hp : IsProperMap f) (hne : \u2200 x, \u00ac EventuallyConst f (\ud835\udcdd x)) (hg : MDifferentiable \ud835\udcd8(\u2102) \ud835\udcd8(\u2102) g) : degree (g \u2218 f) = degree g * degree f` by taking `\u2a06 z` of `fiberMultiplicitySum_comp_of_isProperMap` (using `\u2a06 z, a z * d = (\u2a06 z, a z) * d` in `\u2115`), prove it in `Degree.lean`, and derive `degree_comp_of_forall_not_eventuallyConst` from it via `hf.continuous.isProperMap`.",
+   "issue": "`degree_comp_of_isProperMap` unnecessarily assumes `[T2Space Y]`, `[PreconnectedSpace Z]`, `hpg : IsProperMap g`, and `hneg : \u2200 y, \u00ac EventuallyConst g (\ud835\udcdd y)`\u2014with `[PreconnectedSpace Z]` directly contradicted by nearby `Degree.lean:459`\u2014and duplicates the compact-source `degree_comp_of_forall_not_eventuallyConst`.",
+   "line": 214
+  },
+  {
+   "evidence": "In `ProperMap.lean:249-256`, `h1` is used only to deduce `hne` (line 252) and to simplify `localMultiplicity f x` on `hfin.toFinset` (line 256), i.e., for `x \u2208 f \u207b\u00b9' {y}`.",
+   "file": "TauCeti/Analysis/Complex/RiemannSurface/ProperMap.lean",
+   "fix": "Weaken to `theorem ncard_preimage_singleton_eq_degree_of_isProperMap [T2Space X] [PreconnectedSpace Y] (hf : MDifferentiable \ud835\udcd8(\u2102) \ud835\udcd8(\u2102) f) (hp : IsProperMap f) (hne : \u2200 x, \u00ac EventuallyConst f (\ud835\udcdd x)) {y : Y} (hy : \u2200 x \u2208 f \u207b\u00b9' {y}, localMultiplicity f x = 1) : (f \u207b\u00b9' {y}).ncard = degree f` (or the `\u2194` characterization `(f \u207b\u00b9' {y}).ncard = degree f \u2194 \u2200 x \u2208 f \u207b\u00b9' {y}, localMultiplicity f x = 1`) so it also applies at regular values of branched proper maps.",
+   "issue": "`ncard_preimage_singleton_eq_degree_of_isProperMap` inherits the global unbranchedness hypothesis `h1 : \u2200 x, localMultiplicity f x = 1` from `section Unbranched`, even though the proof only uses local multiplicity `1` on the fibre `f \u207b\u00b9' {y}` (plus pointwise nonconstancy).",
+   "line": 249
+  }
+ ],
+ "head_sha": "ae7d48e246c1f93352083f92168fabe2bb07c63a",
+ "merge_base_sha": "7208676d70a651028f2dd627af69aa5186ebbeeb",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 62378,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "586de6ebe9ad8e40de5351f0147fed5fb1d08775318334cc761f343f035630bb",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "generality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "eeddcfde3c314377cd57a589244165f45d5cb51e",
+ "rubrics_version": "7e3055c7c3536d99",
+ "run_id": "r-20261219T031208Z-62378-generality-3cfb58",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-19T03:12:08Z",
+ "submitted_by": "kim-em",
+ "summary": "Several declarations in `ProperMap.lean` carry stronger assumptions than needed (including `[T2Space X]`, `[T2Space Y]`, `[PreconnectedSpace Y]`, `[PreconnectedSpace Z]`, and global unbranchedness or properness of `g`), and four of them duplicate proofs already in `Degree.lean` and `OpenMapping.lean` for the compact-source special case instead of proving the general theorem first and deriving the compact case from it.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Complex/RiemannSurface/Degree.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Complex/RiemannSurface/IdentityTheorem.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Complex/RiemannSurface/OpenMapping.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Topology/Covering/Proper.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Topology/Covering/SimplyConnected.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Complex/RiemannSurface/ProperMap.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Complex/RiemannSurface/LocalDegree.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Complex/Analytic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Complex/Chart.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/FatouComponentsOfRationalMaps/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/FatouComponentsOfRationalMaps/Suggested.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Complex/RiemannSurface/LocalMultiplicity.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Topology/Maps/Proper/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Geometry/Manifold/LocalDiffeomorph.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Geometry/Manifold/Diffeomorph.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Topology/Covering/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/AlgebraicTopology/FundamentalGroupoid/SimplyConnected.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Topology/Maps/Proper/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Topology/Connected/Clopen.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Topology/Maps/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Topology/Connected/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Topology/Covering/Clopen.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Topology/Maps/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Topology/Maps/Proper/CompactlyGenerated.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Topology/Connected/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Topology/Clopen.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Data/Nat/Lattice.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Order/Lattice/Nat.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Order/ConditionallyCompleteLattice/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Complex/RiemannSurface/Ramification.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 36,
+  "total_calls": 42,
+  "trace_truncated": true
+ },
+ "transcript_blob": "3086ab0ba7fee7f9fd2a701135bc7052b54fc3374d64408436c45b1da7a4f73d",
+ "usage": {
+  "cache_read_input_tokens": 1874142,
+  "input_tokens": 325275,
+  "output_tokens": 82969,
+  "reasoning_output_tokens": 77643
+ },
+ "verdict": "request_changes"
+}
