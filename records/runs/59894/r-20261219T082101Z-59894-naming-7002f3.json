@@ -1,0 +1,310 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 419.8,
+   "usage": {
+    "cache_read_input_tokens": 2669648,
+    "input_tokens": 335892,
+    "output_tokens": 60624,
+    "reasoning_output_tokens": 55264
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "d6f86fda4faa5b89d51de5fc5e0f0cd4a8d9fe1f",
+ "cli_dirty": false,
+ "cli_sha": "f1e86290fd58ccb21ec5aee5436b954f071c8b54",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|59894|dba80e55a62e6798f35055e49af35994c65ac690|naming|gemini-pro-orchestrator-neon|fdab551b32ad593e|production|1",
+ "diff_blob": "9a9075967b4b29f226015ac98fd2980ebffbd5d277559e722976d1798072c7c8",
+ "diff_sha256": "9a9075967b4b29f226015ac98fd2980ebffbd5d277559e722976d1798072c7c8",
+ "duration_s": 419.8,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`Mathlib/MeasureTheory/SpecificCodomains/Pi.lean:42` defines `MeasureTheory.MemLp.eval` without `_comp`; `TauCeti/MeasureTheory/Integral/IntervalIntegral/Basic.lean:150` places `MemLp`-first lemmas in `MeasureTheory.MemLp`; Mathlib naming conventions map `\u2218` to `comp`.",
+   "file": "TauCeti/MeasureTheory/Function/StronglyMeasurable/SequenceValued.lean",
+   "fix": "Move it to `MeasureTheory.MemLp` and rename it to `MeasureTheory.MemLp.eval_lp` (avoiding collision with Mathlib's `MeasureTheory.MemLp.eval` on `\u03a0 i, E i`).",
+   "issue": "`lp.memLp_eval_comp` takes `hF : MeasureTheory.MemLp F p \u03bc` as its first explicit argument, so placing it in `lp` breaks dot notation on `MemLp`; its `_comp` suffix also advertises `\u2218` (`Function.comp`), which is absent from the conclusion `MemLp (fun t \u21a6 F t i) p \u03bc`.",
+   "line": 51
+  },
+  {
+   "evidence": "Lines 115, 127, 140, 150 take no `lp` argument; compare `MeasureTheory.MemLp.integrable_sq` (`Mathlib/MeasureTheory/Function/L2Space.lean:45`) and `MeasureTheory.MemLp.intervalIntegrable_of_Ioc` (`TauCeti/MeasureTheory/Integral/IntervalIntegral/Basic.lean:150`).",
+   "file": "TauCeti/MeasureTheory/Function/Lp/SequenceValued/SquareSum.lean",
+   "fix": "Move `tsum_lintegral_ofReal_sq_eval` into `MeasureTheory.AEStronglyMeasurable` and `tsum_ofReal_integral_sq_eval`, `summable_integral_sq_eval`, and `tsum_integral_sq_eval` into `MeasureTheory.MemLp`.",
+   "issue": "`lp.tsum_lintegral_ofReal_sq_eval` (line 114) has first explicit argument `hF : AEStronglyMeasurable F \u03bc`, and `lp.tsum_ofReal_integral_sq_eval` (line 126), `lp.summable_integral_sq_eval` (line 139), and `lp.tsum_integral_sq_eval` (line 149) have first explicit argument `hF : MemLp F 2 \u03bc`; placing them in `lp` prevents dot notation on those Mathlib types.",
+   "line": 114
+  },
+  {
+   "evidence": "`ofCoeffs` takes `a : iota \u2192 \u211d` rather than an `lp` value, is paired with `TauCeti.squareSum`, and `L2Norm.lean:252` already places `TauCeti.ofReal_norm_ofCoeffs_sq` in `TauCeti`.",
+   "file": "TauCeti/Analysis/Normed/Lp/L2Norm.lean",
+   "fix": "Move `ofCoeffs` and its lemmas into `namespace TauCeti` (keeping only `lp.summable_sq` and `lp.norm_sq_eq_tsum_sq` in `lp`).",
+   "issue": "`lp.ofCoeffs` (line 225) and its lemmas `ofCoeffs_apply` (229), `ofCoeffs_of_not_mem\u2113p` (234), `ofCoeffs_coe` (237), and `ofCoeffs_zero` (242) are placed in Mathlib's `lp` namespace despite not being dot notation on `lp` and being hardcoded to real `\u2113\u00b2` (`(iota \u2192 \u211d) \u2192 lp (fun _ \u21a6 \u211d) 2`).",
+   "line": 225
+  },
+  {
+   "evidence": "Lines 67, 79, 89, 104 have no `lp` first explicit argument and lines 81, 90, 105, 107 depend on `TauCeti.squareSum`; `L2Norm.lean:252` and line 114 include `ofReal` in names for `ENNReal.ofReal` integrands.",
+   "file": "TauCeti/MeasureTheory/Function/Lp/SequenceValued/SquareSum.lean",
+   "fix": "Move all four declarations into `namespace TauCeti` alongside `TauCeti.aemeasurable_squareSum` and `TauCeti.ae_mem\u2113p_of_lintegral_squareSum_lt_top` (and rename line 78 to `lintegral_ofReal_sq_norm_ofCoeffs` to reflect `ENNReal.ofReal` in its integrand).",
+   "issue": "`lp.aestronglyMeasurable_ofCoeffs` (65), `lp.lintegral_sq_norm_ofCoeffs` (78), `lp.memLp_ofCoeffs` (88), and `lp.integral_sq_norm_ofCoeffs` (102) are in `namespace lp` despite taking no `lp` argument and referencing `TauCeti.squareSum`.",
+   "line": 65
+  },
+  {
+   "evidence": "Per Mathlib naming conventions, `_`-separated tokens correspond to definitions in the statement (`deriv` in `TauCeti/MeasureTheory/Integral/IntervalIntegral/AbsolutelyContinuousFun.lean:132, 160`; `MeasureTheory.convolution` in `Mathlib/Analysis/Convolution.lean:56`; compare `TauCeti/Analysis/ODE/ScalarLinear.lean:185` `hasDerivAt_mul_exp_add_integral_exp_mul`).",
+   "file": "TauCeti/Analysis/ODE/ScalarLinear/Forcing.lean",
+   "fix": "Rename to match the actual conclusions, e.g. `spectralMode_eq_exp_mul_add_integral` (48), `intervalIntegrable_sub_mul_spectralMode_sq` (119), `spectralMode_eq_add_integral_sub_mul` (138), `spectralMode_energy_le_of_memLp` (221), and `spectralMode_lintegral_energy_le_of_memLp` (231).",
+   "issue": "Theorem names reference Mathlib identifiers absent from their conclusions: `intervalIntegrable_deriv_spectralMode_sq` (119), `spectralMode_eq_initial_add_integral_deriv` (138), `spectralMode_deriv_energy_add_multiplier_energy_le_of_memLp` (221), and `spectralMode_lintegral_deriv_energy_add_multiplier_energy_le_of_memLp` (231) use `deriv` (and `multiplier` for scalar `lambda`) without `_root_.deriv` appearing in the statements, and `spectralMode_eq_convolution` (48) uses `convolution` for `Real.exp (-lambda * t) * c + \u222b s in 0..t, ...` rather than `MeasureTheory.convolution`.",
+   "line": 119
+  },
+  {
+   "evidence": "Mathlib naming conventions match each token to its definition name; adjacent TauCeti lemmas use `intervalIntegrable` for `IntervalIntegrable` (`TauCeti/MeasureTheory/Integral/IntervalIntegral/AbsolutelyContinuousFun.lean:141` `integral_eq_sub_of_ae_hasDerivAt_of_intervalIntegrable`, `TauCeti/MeasureTheory/Integral/IntervalIntegral/Basic.lean:189` `eventually_integral_eq_zero_of_not_intervalIntegrable`).",
+   "file": "TauCeti/Analysis/ODE/ScalarLinear/Forcing.lean",
+   "fix": "Rename them to `spectralMode_energy_identity_of_intervalIntegrable` and `spectralMode_trace_energy_le_of_intervalIntegrable`.",
+   "issue": "`spectralMode_energy_identity_of_integrable` (161) and `spectralMode_trace_energy_le_of_integrable` (262) use `_of_integrable` even though their hypotheses are `IntervalIntegrable`, not `MeasureTheory.Integrable`.",
+   "line": 161
+  },
+  {
+   "evidence": "Line 156 proves `ContinuousOn w (Icc 0 T)`; adjacent semigroup lemmas distinguish `continuousOn` from `continuous` (`TauCeti/Analysis/Semigroups/CauchyProblem/Inhomogeneous.lean:249, 282` `continuousOn_duhamel_Iic` vs `continuous_duhamel`, and `Trace.lean:102` `continuousOn_traceState`).",
+   "file": "TauCeti/Analysis/Semigroups/Multiplication/Lp/Trace.lean",
+   "fix": "Rename to `ContractionSemigroup.ofLpMultiplicationL2_duhamel_exists_continuousOn_halfGeneratorTrace`.",
+   "issue": "`ContractionSemigroup.ofLpMultiplicationL2_duhamel_exists_continuous_halfGeneratorTrace` advertises `Continuous w`, overstating the conclusion which only proves `ContinuousOn w (Icc 0 T)`.",
+   "line": 152
+  },
+  {
+   "evidence": "`Mathlib/Analysis/Normed/Lp/lpSpace.lean:371` already defines `scoped[lp] notation \"\u2113\u00b2(\" \u03b9 \", \" E \")\" => lp (fun _ : \u03b9 \u21a6 E) 2` (opened in `TauCeti/Analysis/Normed/Lp/Basic.lean:121`).",
+   "file": "TauCeti/MeasureTheory/Function/Lp/SequenceValued/SquareSum.lean",
+   "fix": "Remove `local notation \"State\"` from all three files, `open scoped lp`, and use Mathlib's `\u2113\u00b2(iota, \u211d)` (or `lp (fun _ : iota \u21a6 \u211d) 2`).",
+   "issue": "Gratuitous `local notation \"State\" \u03b9 => lp (fun _ : \u03b9 => \u211d) 2` is duplicated across `SquareSum.lean:31`, `TauCeti/Analysis/Semigroups/Multiplication/Lp/Forcing.lean:38`, and `TauCeti/Analysis/Semigroups/Multiplication/Lp/Trace.lean:33` (including semigroup jargon `State` in a general measure-theory file), duplicating existing Mathlib notation.",
+   "line": 31
+  }
+ ],
+ "head_sha": "dba80e55a62e6798f35055e49af35994c65ac690",
+ "merge_base_sha": "d6f86fda4faa5b89d51de5fc5e0f0cd4a8d9fe1f",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 59894,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "14daaeb731fb7cf3b103a687df5ed5f1af178de0ce3a9dea8371f75c64878bec",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "naming",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "f1e86290fd58ccb21ec5aee5436b954f071c8b54",
+ "rubrics_version": "fdab551b32ad593e",
+ "run_id": "r-20261219T082101Z-59894-naming-7002f3",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-19T08:21:01Z",
+ "submitted_by": "kim-em",
+ "summary": "Several declarations are placed in Mathlib's `lp` namespace despite taking `MemLp`, `AEStronglyMeasurable`, or plain real-sequence arguments instead of `lp`. Theorem names in `ScalarLinear/Forcing.lean` and `Trace.lean` also mismatch their statements (`deriv`, `convolution`, `of_integrable`, and `continuous`), and three files introduce a redundant `local notation \"State\"` duplicating Mathlib's `\u2113\u00b2(\u03b9, \u211d)`.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Normed/Lp/L2Norm.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Semigroups/Multiplication/Lp/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/MeasureTheory/Function/StronglyMeasurable/SequenceValued.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/MeasureTheory/Integral/IntervalIntegral/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/ODE/ScalarLinear/Forcing.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Semigroups/Multiplication/Lp/Forcing.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Semigroups/Multiplication/Lp/Trace.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/MeasureTheory/Function/Lp/SequenceValued/SquareSum.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Semigroups/CauchyProblem/Inhomogeneous.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Normed/Lp/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/MeasureTheory/Integral/IntervalIntegral/AbsolutelyContinuousFun.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/InnerProductSpace/l2Space.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/MeasureTheory/Function/L2Space.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/Normed/Lp/lpSpace.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/Normed/Lp/lpSpace.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/RicciFlow/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/Normed/Lp/lpSpace.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/Normed/Lp/lpSpace.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/Normed/Lp/lpHolder.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/ODE/Linear.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Semigroups/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Semigroups/CauchyProblem/Uniqueness.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Semigroups/Resolvent/Identity.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/MeasureTheory/Function/LpSpace/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/MeasureTheory/Function/LpSeminorm/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/MeasureTheory/Function/LpSeminorm/CompareExp.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/MeasureTheory/SpecificCodomains/Pi.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/MeasureTheory/Function/LpSeminorm/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Normed/Lp/Holder.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/MeasureTheory/Function/LocallyIntegrable.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/MeasureTheory/Integral/Bochner/Set.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/ODE/ScalarLinear.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/MeasureTheory/Integral/IntervalIntegral/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/Convolution.lean",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 37,
+  "total_calls": 38,
+  "trace_truncated": false
+ },
+ "transcript_blob": "b9d226ea43c8b354cdff62bd67d17a5b414f5d0a1405a4580abf8598cf2c3847",
+ "usage": {
+  "cache_read_input_tokens": 2669648,
+  "input_tokens": 335892,
+  "output_tokens": 60624,
+  "reasoning_output_tokens": 55264
+ },
+ "verdict": "request_changes"
+}
