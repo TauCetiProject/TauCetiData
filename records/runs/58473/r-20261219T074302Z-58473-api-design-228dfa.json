@@ -1,0 +1,313 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 529.6,
+   "usage": {
+    "cache_read_input_tokens": 6359022,
+    "input_tokens": 411210,
+    "output_tokens": 70168,
+    "reasoning_output_tokens": 64318
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "d6f86fda4faa5b89d51de5fc5e0f0cd4a8d9fe1f",
+ "cli_dirty": false,
+ "cli_sha": "f1e86290fd58ccb21ec5aee5436b954f071c8b54",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|58473|1dff13a68febdd3a394aef14e2bfdeccc8ae0d15|api-design|gemini-pro-orchestrator-neon|fdab551b32ad593e|production|1",
+ "diff_blob": "0dc8833346cb6597872ba85da18cceb2999838b0e001fc0c080ca6e15c362fae",
+ "diff_sha256": "0dc8833346cb6597872ba85da18cceb2999838b0e001fc0c080ca6e15c362fae",
+ "duration_s": 529.6,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`SquareZeroCycle.lean:268` adds `@[expose]`, while `spanSubmodule`, `cycleOrthogonal`, `saturationSubmodule` (`SquareZeroCycle.lean:254-286`) and `Splitting.perp`, `Splitting.projPerp`, `Splitting.spanPerp` (`SquareZeroCycleSplitting.lean:83,102,169`) are all kept unexposed with `*_def := (rfl)`.",
+   "file": "TauCeti/LinearAlgebra/IntegralLattice/SquareZeroCycle.lean",
+   "fix": "Remove `@[expose]` from `nullOrthogonal` and construct `Splitting.ambientIsometry` via `restrictRadicalQuotientIsometry S.perp_le_nullOrthogonal` (matching `Splitting.spanPerpIsometry`), transporting `L.restrictRadicalQuotientMap_orthogonal_eq_zero_iff C.isPrimitive_nullClass` along `C.nullOrthogonal_def`.",
+   "issue": "`SquareZeroCycle.nullOrthogonal` is newly marked `@[expose]` solely so `Splitting.ambientIsometry` can match `L.isotropicRadicalQuotientIsometry` by defeq, breaking body hiding despite `nullOrthogonal_def := (rfl)` (line 279).",
+   "line": 268
+  },
+  {
+   "evidence": "`SquareZeroCycleSplitting.lean:344-348` matches nested `((y : S.perp) : L)` instead of an arbitrary `z : S.spanPerp.map S.perp.subtype` (contrast `ambientIsometry_carrierEquiv_symm_apply` at line 154 and `restrictRadicalQuotientIsometry_carrierEquiv_symm_apply` at `RadicalQuotient.lean:443`), and line 356 produces `\u27e8(S.projPerp u : L), ...\u27e9` with a single coercion.",
+   "file": "TauCeti/LinearAlgebra/IntegralLattice/SquareZeroCycleSplitting.lean",
+   "fix": "Export `map_subtype_spanPerp_le : S.spanPerp.map S.perp.subtype \u2264 C.spanSubmodule` (and `map_subtype_spanPerp_eq_inf : S.spanPerp.map S.perp.subtype = C.spanSubmodule \u2293 S.perp`), and state `spanPerpIsometry_carrierEquiv_symm_apply` for an arbitrary `z : S.spanPerp.map S.perp.subtype`.",
+   "issue": "`@[simp] spanPerpIsometry_carrierEquiv_symm_apply` restricts its LHS to `\u27e8(y : L), Submodule.mem_map_of_mem y.property\u27e9` for `y : S.spanPerp`, so it fails to fire on a general `z : S.spanPerp.map S.perp.subtype` or even on the RHS of `spanPerpIsometry_carrierEquiv_toSpanQuot`; meanwhile `S.spanPerp.map S.perp.subtype \u2264 C.spanSubmodule` is missing from the public API (inlined via defeq on line 332).",
+   "line": 343
+  },
+  {
+   "evidence": "Mathlib tags `Submodule.mkQ_apply : p.mkQ x = Submodule.Quotient.mk x` with `@[simp]` (`Mathlib/LinearAlgebra/Quotient/Defs.lean:236-237`), and `quotEquivProd_symm_apply` (`SquareZeroCycleSplitting.lean:288-290`) expects `Submodule.Quotient.mk y`.",
+   "file": "TauCeti/LinearAlgebra/IntegralLattice/SquareZeroCycleSplitting.lean",
+   "fix": "Replace `S.spanPerp.mkQ (S.projPerp x)` on the RHS of `quotEquivProd_mk` with `Submodule.Quotient.mk (S.projPerp x)`.",
+   "issue": "The RHS of `@[simp] quotEquivProd_mk` uses `S.spanPerp.mkQ (S.projPerp x)` instead of the simp-normal form `Submodule.Quotient.mk (S.projPerp x)`, so `rw [S.quotEquivProd_mk]` does not match `quotEquivProd_symm_apply` or `Submodule.Quotient` lemmas.",
+   "line": 277
+  },
+  {
+   "evidence": "`Restriction.lean:80,103`, `Mathlib/LinearAlgebra/BilinearForm/TensorProduct.lean:145`, `Mathlib/LinearAlgebra/BilinearForm/Basic.lean:150`, and `Mathlib/Data/Int/Cast/Lemmas.lean:106` are all `@[simp]` and already reduce both `(L.restrict S).form (L.restrictCarrierEquiv S x) (q \u2297\u209c[\u2124] y)` and `(L.restrict S).form (1 \u2297\u209c[\u2124] x) (q \u2297\u209c[\u2124] y)` to `\u2191(L.integralForm x y) * q`.",
+   "file": "TauCeti/LinearAlgebra/IntegralLattice/RadicalQuotient.lean",
+   "fix": "Remove `@[simp\u2193]` from `form_restrictCarrierEquiv_tmul` (or drop it as a `simp` lemma), letting `restrict_form`, `coe_restrictCarrierEquiv_apply`, `LinearMap.BilinForm.baseChange_tmul`, `LinearMap.BilinForm.restrict_apply`, and `zsmul_eq_mul` normalize uniformly.",
+   "issue": "`@[simp\u2193] form_restrictCarrierEquiv_tmul` breaks `simp` confluence: it fires pre-order to produce `q * \u2191(L.integralForm x y)`, whereas `(L.restrict S).form (1 \u2297\u209c[\u2124] x) (q \u2297\u209c[\u2124] y)` (and the LHS without `form_restrictCarrierEquiv_tmul`) normalizes to `\u2191(L.integralForm x y) * q`.",
+   "line": 315
+  },
+  {
+   "evidence": "`Restriction.lean:104` simplifies `(L.restrictCarrierEquiv S s : \u211a \u2297[\u2124] S)` to `1 \u2297\u209c[\u2124] s` and `RadicalQuotient.lean:362` simplifies `L.restrictRadicalQuotientMap S x = 0` to `(1 : \u211a) \u2297\u209c[\u2124] x \u2208 (L.restrict S).radical`; `Orthogonal/Isotropic.lean:208,225` already has to bypass `restrictRadicalQuotientMap_eq_zero_iff` to apply `coe_restrictCarrierEquiv_mem_radical_iff`.",
+   "file": "TauCeti/LinearAlgebra/IntegralLattice/RadicalQuotient.lean",
+   "fix": "State the characterization on the simp-normal form `(1 : \u211a) \u2297\u209c[\u2124] x \u2208 (L.restrict S).radical \u2194 \u2200 y : S, L.integralForm x y = 0` (e.g., `one_tmul_mem_radical_restrict_iff`), so it composes directly with `restrictRadicalQuotientMap_eq_zero_iff`.",
+   "issue": "`coe_restrictCarrierEquiv_mem_radical_iff` states its LHS with `((L.restrictCarrierEquiv S x : L.restrict S) : \u211a \u2297[\u2124] S)`, which is not in `simp` normal form and does not match `(1 : \u211a) \u2297\u209c[\u2124] x \u2208 (L.restrict S).radical` produced by `@[simp] coe_restrictCarrierEquiv_apply` and `@[simp] restrictRadicalQuotientMap_eq_zero_iff`.",
+   "line": 323
+  },
+  {
+   "evidence": "`Orthogonal/Isotropic.lean:126-127` uses `Set.range ![v, w]`, is unlisted in the module docstring (lines 47-57), and is only called inside `Isotropic.lean` (lines 136, 175, 390, 482), whereas lines 133, 140, 171 all convert to `span \u2124 {v, w}`.",
+   "file": "TauCeti/LinearAlgebra/IntegralLattice/Orthogonal/Isotropic.lean",
+   "fix": "Either keep `bijective_restrict_span_pair` `private`, or expose the public version stated for `span \u2124 {v, w}` to match the rest of the section.",
+   "issue": "`bijective_restrict_span_pair` was changed from `private` to public with no external callers and uses `span \u2124 (Set.range ![v, w])`, inconsistent with the `span \u2124 {v, w}` interface of `isCompl_span_pair_orthogonal`, `coe_projectionOnto_orthogonal_span_pair`, and `isUnimodular_restrict_orthogonal_span_pair`.",
+   "line": 126
+  },
+  {
+   "evidence": "Declared in `Orthogonal/Isotropic.lean:184-201` with `_root_.TauCeti.IsPrimitive`, unlisted in the module docstring, and used only at line 222; `TauCeti/Algebra/Module/Primitive/Basic.lean:85` already owns `IsPrimitive.mem_span_singleton_of_zsmul_mem`.",
+   "file": "TauCeti/LinearAlgebra/IntegralLattice/Orthogonal/Isotropic.lean",
+   "fix": "Either keep it `private` (or prove the step in `restrictRadicalQuotientMap_orthogonal_eq_zero_iff` via `IsPrimitive.mem_span_singleton_of_zsmul_mem`), or relocate and generalize it to an arbitrary `S : Submodule \u2124 V` in `TauCeti/Algebra/Module/Primitive/Basic.lean`.",
+   "issue": "`_root_.TauCeti.IsPrimitive.mem_span_singleton_of_coe_eq_smul` exports a one-off helper into the `TauCeti.IsPrimitive` namespace from `Orthogonal/Isotropic.lean`, unnecessarily specialized to `{L : IntegralLattice V}`.",
+   "line": 184
+  }
+ ],
+ "head_sha": "1dff13a68febdd3a394aef14e2bfdeccc8ae0d15",
+ "merge_base_sha": "d6f86fda4faa5b89d51de5fc5e0f0cd4a8d9fe1f",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 58473,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "2f77a7d0756919fbbc7aa221320d37cd5a821922c910cc1a18a9bb963f6a03d3",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "api-design",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "f1e86290fd58ccb21ec5aee5436b954f071c8b54",
+ "rubrics_version": "fdab551b32ad593e",
+ "run_id": "r-20261219T074302Z-58473-api-design-228dfa",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-19T07:43:02Z",
+ "submitted_by": "kim-em",
+ "summary": "The PR exposes `SquareZeroCycle.nullOrthogonal` with `@[expose]` solely to avoid rewriting via `nullOrthogonal_def`, and introduces several `simp` normal-form/pattern issues and an over-exposed/inconsistent surface in `Orthogonal/Isotropic.lean` and `SquareZeroCycleSplitting.lean`. Fixing these keeps bodies hidden and makes the new splitting and radical-quotient APIs compose cleanly under `simp` and `rw`.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/IntegralLattice/SquareZeroCycle.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/IntegralLattice/SquareZeroCycleSplitting.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/IntegralLattice/SquareZeroCycleBasis.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Module/Torsion/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/BilinearForm/Orthogonal.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/IntegralLattice/Orthogonal/Isometry.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/IntegralLattice/Orthogonal/Isotropic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/IntegralLattice/RadicalQuotient.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/IntegralLattice/Restriction.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/LogCalabiYauPairs/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/LogCalabiYauPairs/Suggested.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/LogCalabiYauPairs/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/LogCalabiYauPairs/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/LogCalabiYauPairs/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Module/Primitive/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/Quotient/Prod.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/IntegralLattice/Orthogonal/Splitting.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/IntegralLattice/Unimodular.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/IntegralLattice/Isometry/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/IntegralLattice/RootLattice/TypeA/ZeroSum.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/IntegralLattice/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Module/Submodule/Saturation.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/IntegralLattice/Orthogonal/UnitNorm.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/IntegralLattice/Orthogonal/Sum.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/IntegralLattice/Rationalization.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/IntegralLattice/Index.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Module/Torsion/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/BilinearForm/Orthogonal.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/BilinearForm/BaseChange.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/BilinearForm/TensorProduct.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/Quotient/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/Quotient/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Module/Lattice.lean",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 45,
+  "total_calls": 49,
+  "trace_truncated": true
+ },
+ "transcript_blob": "80296279fc997e0ce5c0b9b89457ebea70dbbb71d038dde85968f239bacebdd7",
+ "usage": {
+  "cache_read_input_tokens": 6359022,
+  "input_tokens": 411210,
+  "output_tokens": 70168,
+  "reasoning_output_tokens": 64318
+ },
+ "verdict": "request_changes"
+}
