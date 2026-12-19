@@ -1,0 +1,293 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 383.3,
+   "usage": {
+    "cache_read_input_tokens": 1984098,
+    "input_tokens": 239626,
+    "output_tokens": 52401,
+    "reasoning_output_tokens": 46832
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "e9109a66ba2df838d901505ae7f273c617ab1d09",
+ "cli_dirty": false,
+ "cli_sha": "f1e86290fd58ccb21ec5aee5436b954f071c8b54",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|63121|e7ab01f7f4beba436861fb2ea7a93c4a81da2622|api-design|gemini-pro-orchestrator-neon|fdab551b32ad593e|production|1",
+ "diff_blob": "c24707df6c6272571d16653beb318867e526daaab8d019bc5df6eac7c655b406",
+ "diff_sha256": "c24707df6c6272571d16653beb318867e526daaab8d019bc5df6eac7c655b406",
+ "duration_s": 383.3,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "Lines 6 (`module`) and 402\u2013502 expose only `exists_isStringDecomposition`, `IsStringDecomposition.unique`, `existsUnique_isStringDecomposition`, and `IsIntegrable.existsUnique_isStringDecomposition`; `IsStringDecomposition.unique` (lines 455\u2013465) relies on same-file unfolding (`hus.1`, `hus.2.1`, `hus.2.2.1`, `hus.2.2.2`) and inlines `sub` closure. Compare `Weight.lean` lines 98\u2013154 (`isIntegrable_iff`, `IsIntegrable.mk`, projections).",
+   "file": "TauCeti/QuantumGroups/QuantizedEnvelopingAlgebra/Module/RankOneString.lean",
+   "fix": "Keep `IsStringDecomposition` unexposed and add `isStringDecomposition_iff`, `IsStringDecomposition.mk`, projections for weight membership, `E\u1d62`-annihilation, the pairing bound, and the divided-power sum, plus `mem_weightSpace`, `@[simp] zero`, `add`, `neg`, `sub`, `smul`, `map` (along `U`-linear maps), and `single` (for `F\u1d62^(n) \u2022 w`), with `{i : \u03b9}` implicit on dot-notation lemmas.",
+   "issue": "`IsStringDecomposition` is an unexposed `def ... : Prop` in a `module` file with no `isStringDecomposition_iff`, no constructor `IsStringDecomposition.mk`, no projections for its four defining properties, and no interaction lemmas (`mem_weightSpace`, `zero`, `add`, `neg`, `sub`, `smul`, `map`, `single`), so downstream modules cannot construct it or extract any of its properties.",
+   "line": 402
+  },
+  {
+   "evidence": "Line 64 (`variable (i : \u03b9)`), line 448 (`theorem IsStringDecomposition.unique`), and line 494 (`hvs.unique i hgen hus`).",
+   "file": "TauCeti/QuantumGroups/QuantizedEnvelopingAlgebra/Module/RankOneString.lean",
+   "fix": "Make `{i : \u03b9}` implicit on `IsStringDecomposition.unique` (and on all `IsStringDecomposition.*` dot-notation lemmas) so callers can write `hus.unique hgen hvs`.",
+   "issue": "`IsStringDecomposition.unique` takes `(i : \u03b9)` explicitly (from line 64 `variable (i : \u03b9)`) even though `i` is already determined by its dot-notation receiver `hus : IsStringDecomposition D q i lam u us`, forcing redundant explicit `i` arguments at dot-notation call sites.",
+   "line": 448
+  },
+  {
+   "evidence": "`RankOneString.lean` lines 123\u2013136 and 140, 170, 180, 195 (`hq` is used only via line 161 `quantumInteger_identity`); `TauCeti/QuantumGroups/QuantumInteger/Basic.lean` lines 297\u2013300 (`theorem quantumInteger_sub (q : K) (a b : \u2124)` requires no `q \u2260 0` and at `(p - a, a)` gives `[p - 2a] = [p - a][a + 1] - [p - a + 1][a]`).",
+   "file": "TauCeti/QuantumGroups/QuantizedEnvelopingAlgebra/Module/RankOneString.lean",
+   "fix": "Delete `private theorem quantumInteger_identity`, use `quantumInteger_sub (q ^ D.symmetrizer i) (D.pairing lam (D.coroot i) - ((n : \u2124) + 1)) ((n : \u2124) + 1)` in `e_smul_f_pow_succ_smul`, and drop `hq : q \u2260 0` from those four public lemmas.",
+   "issue": "`private theorem quantumInteger_identity` hides a general `quantumInteger` identity that does not depend on `QuantizedEnvelopingAlgebra` and already exists publicly as `TauCeti.quantumInteger_sub` (without `t \u2260 0`); its spurious `ht : t \u2260 0` hypothesis also leaks an unnecessary `hq : q \u2260 0` parameter into the public signatures of `e_smul_f_pow_succ_smul` (line 140), `e_smul_f_pow_succ_smul_of_e_smul_eq_zero` (line 170), `e_pow_smul_f_pow_add_smul` (line 180), and `e_pow_smul_f_pow_smul_eq_zero` (line 195).",
+   "line": 123
+  },
+  {
+   "evidence": "`RankOneString.lean` lines 68\u201378 (`omit [DecidableEq \u03b9] in theorem pairing_sub_nsmul_root_coroot` and `pairing_add_nsmul_root_coroot` in `TauCeti.QuantizedEnvelopingAlgebra` with implicit `{D}`); `TauCeti/LinearAlgebra/Matrix/Cartan/Datum/Basic.lean` lines 123\u2013125 (`CartanDatum.pairing_add_root_coroot_self`).",
+   "file": "TauCeti/QuantumGroups/QuantizedEnvelopingAlgebra/Module/RankOneString.lean",
+   "fix": "Relocate both lemmas to `TauCeti/LinearAlgebra/Matrix/Cartan/Datum/Basic.lean` under `namespace TauCeti.CartanDatum` with explicit `(D : CartanDatum \u03b9 X Y)` (matching `CartanDatum.pairing_add_root_coroot_self`), or remove them from `TauCeti.QuantizedEnvelopingAlgebra`'s public surface.",
+   "issue": "`pairing_sub_nsmul_root_coroot` (line 70) and `pairing_add_nsmul_root_coroot` (line 76) mention only `CartanDatum` (not `QuantizedEnvelopingAlgebra`, `q`, `K`, or `M`), yet are exported publicly in `TauCeti.QuantizedEnvelopingAlgebra` with implicit `{D : CartanDatum \u03b9 X Y}` (preventing `D.pairing_...` dot notation), separated from their sibling `CartanDatum.pairing_add_root_coroot_self`.",
+   "line": 70
+  }
+ ],
+ "head_sha": "e7ab01f7f4beba436861fb2ea7a93c4a81da2622",
+ "merge_base_sha": "e9109a66ba2df838d901505ae7f273c617ab1d09",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 63121,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "d45e2e19f7cac3cea4370675e4301138a65d0423cbdaaafccd822190f20c51de",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "api-design",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "f1e86290fd58ccb21ec5aee5436b954f071c8b54",
+ "rubrics_version": "fdab551b32ad593e",
+ "run_id": "r-20261219T223353Z-63121-api-design-09fcf0",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-19T22:33:53Z",
+ "submitted_by": "kim-em",
+ "summary": "The opaque predicate `IsStringDecomposition` lacks its characteristic API (iff restatement, constructor, projections, and algebraic/functorial closure lemmas), making it unusable from downstream modules under the `module` system. In addition, `IsStringDecomposition.unique` takes `i` explicitly, `private theorem quantumInteger_identity` hides an instance of existing `TauCeti.quantumInteger_sub` while leaking `q \u2260 0` into four public lemmas, and two pure `CartanDatum` lemmas are exported in `TauCeti.QuantizedEnvelopingAlgebra` with implicit `D`.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/QuantumGroups/QuantizedEnvelopingAlgebra/Module/RankOneString.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/QuantumGroups/QuantizedEnvelopingAlgebra/Module/Weight.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/QuantumGroups/QuantumInteger/Factorial.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/QuantumGroups/QuantumInteger/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/QuantumGroups/QuantizedEnvelopingAlgebra/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/KacMoodyPartII/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/KacMoodyPartII/Suggested.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/QuantumGroups/QuantizedEnvelopingAlgebra/Presentation.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/QuantumGroups/QuantumInteger/Binomial.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/QuantumGroups/QuantizedEnvelopingAlgebra/WithoutSerre.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "code/TauCeti/QuantumGroups/QuantizedEnvelopingAlgebra/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/KacMoodyPartII/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/QuantumGroups/QuantizedEnvelopingAlgebra/Generator.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/Matrix/Cartan/Datum/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/Matrix/Cartan/Datum/Hom.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/QuantumGroups/QuantizedEnvelopingAlgebra/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/QuantumGroups/QuantizedEnvelopingAlgebra/Kashiwara.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/QuantumGroups/QuantizedEnvelopingAlgebra/Kashiwara.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/QuantumGroups/QuantizedEnvelopingAlgebra/Module/Weight.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/Eigenspace/JointEigenvector/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/QuantumGroups/HalfAlgebra/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/lakefile.toml",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/scripts/ModuleSystem.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/QuantumGroups/QuantizedEnvelopingAlgebra/Module/Weight.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/QuantumGroups/UqSl2/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/QuantumGroups/QuantizedEnvelopingAlgebra/Module/Weight.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/QuantumGroups/QuantizedEnvelopingAlgebra/Antipode.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/QuantumGroups/QuantizedEnvelopingAlgebra/Serre/Basic.lean",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 34,
+  "total_calls": 48,
+  "trace_truncated": true
+ },
+ "transcript_blob": "1bc74078faefedae7195be135dc67007cf13e088393fd7e199b42ffe01b422cf",
+ "usage": {
+  "cache_read_input_tokens": 1984098,
+  "input_tokens": 239626,
+  "output_tokens": 52401,
+  "reasoning_output_tokens": 46832
+ },
+ "verdict": "request_changes"
+}
