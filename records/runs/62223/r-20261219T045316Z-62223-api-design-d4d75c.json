@@ -1,0 +1,284 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 519.7,
+   "usage": {
+    "cache_read_input_tokens": 2451444,
+    "input_tokens": 264459,
+    "output_tokens": 75584,
+    "reasoning_output_tokens": 71267
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "1d6a8ac64b727b6ae196f7180bc4dad2759c9ebc",
+ "cli_dirty": false,
+ "cli_sha": "eeddcfde3c314377cd57a589244165f45d5cb51e",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|62223|bd74de03b79eb9b9663302aec82a07a35c353406|api-design|gemini-pro-orchestrator-neon|7e3055c7c3536d99|production|1",
+ "diff_blob": "4f961a8d91cd8c18d1fd055200e7aa1581cb508708cfc299c5d86a539ead9385",
+ "diff_sha256": "4f961a8d91cd8c18d1fd055200e7aa1581cb508708cfc299c5d86a539ead9385",
+ "duration_s": 519.7,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`Mathlib/Algebra/MonoidAlgebra/MapDomain.lean:278` (`@[simp] mapDomainRingHom_apply`) and `Mathlib/Algebra/Group/Submonoid/Defs.lean:511` (`@[simp] AddSubmonoid.coe_subtype`) normalize `mapDomainRingHom R S.subtype y` to `mapDomain Subtype.val y`, matching `Sections.lean:303` (`mapDomain_coneDivisorSectionsCartierEquiv_symm`) and `Supported.lean:273`; in `Transition.lean:121-123, 145-147` both proofs had to rewrite back to `mapDomainRingHom` and split `simp only` into two passes.",
+   "file": "TauCeti/Geometry/Toric/Algebraic/BaseChange/AffineChart.lean",
+   "fix": "State `mapDomain_faceAffineChartRingMap` with plain `@[simp]` in normal form as `mapDomain Subtype.val (faceAffineChartRingMap R hi h\u03c4\u03c3 x) = mapDomain Subtype.val x`, and if a bundled `RingHom.comp` form is also wanted alongside `faceAffineChartRingMap_comp`, expose that unapplied `RingHom` equality separately.",
+   "issue": "`@[simp\u2193] mapDomain_faceAffineChartRingMap` has non-`simp`-normal-form LHS and RHS using `mapDomainRingHom`, so `simp` fails to fire on the normal-form term `mapDomain Subtype.val (faceAffineChartRingMap R hi h\u03c4\u03c3 x)` (and on products under `mapDomainRingHom` where `mapDomainRingHom_apply` fires before `map_mul`).",
+   "line": 104
+  },
+  {
+   "evidence": "`MapDomain.lean:309` notes it is only the reverse of `mapDomainRingHom_apply`; every other general `mapDomain`/`Submonoid` lemma in `MapDomain.lean:80-303` uses `@[to_additive]`, while `namespace AddMonoidAlgebra` otherwise holds only `comapMulSemiringAction` (additive-only in Mathlib); `Supported.lean:231` already uses `P.subtype_injective` directly.",
+   "file": "TauCeti/Algebra/MonoidAlgebra/MapDomain.lean",
+   "fix": "Remove `mapDomain_val_eq_mapDomainRingHom_subtype` once `mapDomain_faceAffineChartRingMap` is stated on `mapDomain Subtype.val` (use `AddMonoidAlgebra.mapDomain_injective (dualSemigroup \u03a6.lattice \u03b4.val).subtype_injective` and `AddMonoidAlgebra.mapDomain_mul` in `Transition.lean`); if kept in `MapDomain.lean`, define it on `MonoidAlgebra` with `@[to_additive]`.",
+   "issue": "`AddMonoidAlgebra.mapDomain_val_eq_mapDomainRingHom_subtype` is an over-exposed `(rfl)` reverse-direction specialization of Mathlib's `@[simp]` `mapDomainRingHom_apply` + `AddSubmonoid.coe_subtype` added solely to step out of normal form for `Transition.lean`, and it lacks the parallel `MonoidAlgebra` (`@[to_additive]`) form developed throughout this file.",
+   "line": 310
+  },
+  {
+   "evidence": "The existing proof in `Transition.lean:74-78` uses only `m - m = 0` and never uses `\u03c3 = \u03c4`, and `roadmap/TauCetiRoadmap/AnalyticToricGeometryPartII/README.md:138` (\u00a70.5) specifically checks that `D = 0` has weight-zero generators giving trivial transitions across charts.",
+   "file": "TauCeti/Geometry/Toric/Algebraic/Fan/Divisor/Transition.lean",
+   "fix": "Generalize `cartierTransitionUnit_self` to `{\u03c3 \u03c4 : \u03a6.cones} {a : \u03a6.Ray \u2192 \u2124} {m : N \u2192+ \u2124} (hm\u03c3 : \u2200 \u03c1 : \u03a6.Ray, \u03c1.toCone \u2264 \u03c3 \u2192 m \u03c1.primitiveGenerator = -a \u03c1) (hm\u03c4 : \u2200 \u03c1 : \u03a6.Ray, \u03c1.toCone \u2264 \u03c4 \u2192 m \u03c1.primitiveGenerator = -a \u03c1) : cartierTransitionUnit R hm\u03c3 hm\u03c4 = 1`.",
+   "issue": "`cartierTransitionUnit_self` restricts to a single cone `{\u03c3 : \u03a6.cones}` and identical proofs `hm hm`, so `simp` fails to reduce `cartierTransitionUnit R hm\u03c3 hm\u03c4` to `1` when distinct cones `\u03c3, \u03c4` carry the same Cartier weight `m` (e.g., `m = 0` on distinct charts for `D = 0`, principal divisors, or face restriction) and instead expands its coercion via `cartierTransitionUnit_val` to `single \u27e80, _\u27e9 1`.",
+   "line": 71
+  }
+ ],
+ "head_sha": "bd74de03b79eb9b9663302aec82a07a35c353406",
+ "merge_base_sha": "1d6a8ac64b727b6ae196f7180bc4dad2759c9ebc",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 62223,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "094bc54b2d2dbc3b169c48065227ac6bf7cc7c5f799c4cbfee4eef7aa05c58c8",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "api-design",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "eeddcfde3c314377cd57a589244165f45d5cb51e",
+ "rubrics_version": "7e3055c7c3536d99",
+ "run_id": "r-20261219T045316Z-62223-api-design-d4d75c",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-19T04:53:16Z",
+ "submitted_by": "kim-em",
+ "summary": "The PR exposes a non-normal-form `@[simp\u2193]` lemma `mapDomain_faceAffineChartRingMap` that misses `simp`-normal terms and motivated an unnecessary, additive-only reverse-rewrite helper in `MapDomain.lean`. Additionally, `cartierTransitionUnit_self` is unnecessarily restricted to identical cones instead of any two cones sharing a Cartier weight.",
+ "tool_trace": [
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Toric/Algebraic/Fan/Divisor/Transition.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Toric/Algebraic/Fan/Divisor/Sections.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Toric/Algebraic/BaseChange/AffineChart.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/MonoidAlgebra/MapDomain.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Toric/Algebraic/Fan/Divisor/Weights.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/MonoidAlgebra/Supported.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/AnalyticToricGeometryPartII/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/AnalyticToricGeometryPartII/Suggested.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/MonoidAlgebra/Units.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/MonoidAlgebra/MapDomain.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Toric/Algebraic/Fan/Ray.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Toric/Algebraic/BaseChange/Fan.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Toric/Algebraic/Fan/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/MonoidAlgebra/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/MonoidAlgebra/Localization.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Toric/Algebraic/DualSemigroup/Face.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/MonoidAlgebra/BaseChange.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/MonoidAlgebra/UniqueFactorization.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Group/Units/Hom.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Algebra/Hom.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Ring/Hom/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Ring/Hom/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Ring/Hom/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Group/Hom/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Scheme/LocallyDirected.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Group/Hom/Defs.lean",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 35,
+  "total_calls": 44,
+  "trace_truncated": true
+ },
+ "transcript_blob": "f2bc11e53bad1687dc26418b2ee7a485ae28bc173e54450e95391154e838cece",
+ "usage": {
+  "cache_read_input_tokens": 2451444,
+  "input_tokens": 264459,
+  "output_tokens": 75584,
+  "reasoning_output_tokens": 71267
+ },
+ "verdict": "request_changes"
+}
