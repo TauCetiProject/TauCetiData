@@ -1,0 +1,303 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 540.8,
+   "usage": {
+    "cache_read_input_tokens": 4046770,
+    "input_tokens": 416858,
+    "output_tokens": 82317,
+    "reasoning_output_tokens": 76970
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "7208676d70a651028f2dd627af69aa5186ebbeeb",
+ "cli_dirty": false,
+ "cli_sha": "eeddcfde3c314377cd57a589244165f45d5cb51e",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|62374|14c104793717a5d981a32caefdc713acda1e5ded|generality|gemini-pro-orchestrator-neon|7e3055c7c3536d99|production|1",
+ "diff_blob": "3c98cb6e6f6116e0b4984b48e194ea26f7a6a3aa0a5f70dd9062ae783a5b5137",
+ "diff_sha256": "3c98cb6e6f6116e0b4984b48e194ea26f7a6a3aa0a5f70dd9062ae783a5b5137",
+ "duration_s": 540.8,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`hedge` is only threaded from line 654 to line 684 to line 641 to line 591 (`tendsto_log_betaGasPartitionFunction_sq_div_two_div h\u03b2 hedge`); taking `hZ` directly matches `tendsto_log_betaGasPartitionFunction_sq_div_two_div_two` (`LargeDeviation.lean:308`) and supports general `\u03b2 > 0` without a matrix-model edge limit.",
+   "file": "TauCeti/Probability/RandomMatrices/GaussianEnsemble/LargestEigenvalue/UpperBound.lean",
+   "fix": "Take `hZ : Tendsto (fun n : \u2115 \u21a6 log (betaGasPartitionFunction n \u03b2 (fun s \u21a6 (n + 1) / n * (s ^ 2 / 2)) / betaGasPartitionFunction (n + 1) \u03b2 (fun s \u21a6 s ^ 2 / 2)) / (n + 1)) atTop (\ud835\udcdd (\u03b2 / 2))` instead of `hedge` in `iInf_limsup_log_map_iSup_betaGasMeasure_sq_div_two_le` (and its private helpers at lines 568 and 615).",
+   "issue": "`iInf_limsup_log_map_iSup_betaGasMeasure_sq_div_two_le` requires the full edge limit `hedge : \u2200 M > 2, Tendsto ... (\ud835\udcdd 0)`, although its proof never uses `hedge` directly\u2014only to obtain the partition-function ratio limit `hZ` at line 591.",
+   "line": 654
+  },
+  {
+   "evidence": "`IsExponentiallyTight.limsup_coe_mul_log_le_biSup_of_isClosed` (`LargeDeviations/Weak.lean:311`), `monotoneOn_gaussianLargestEigenvalueRate` / `strictMonoOn_gaussianLargestEigenvalueRate` (`Rate.lean:156,168`), and `tendsto_zero_of_limsup_coe_mul_log_lt_zero` (`ENNRealLog/Basic.lean:173`) yield `hedge` directly from `hZ` and `ht`.",
+   "file": "TauCeti/Probability/RandomMatrices/GaussianEnsemble/LargestEigenvalue/Principle.lean",
+   "fix": "Prove the general-`\u03b2` LDP from `(h\u03b2 : 0 < \u03b2)`, `hZ`, and `ht` first\u2014deriving `hedge` from `iInf_limsup_log_map_iSup_betaGasMeasure_sq_div_two_le h\u03b2 hZ ht` via `ht.limsup_coe_mul_log_le_biSup_of_isClosed` on `Ici M` and `ENNReal.tendsto_zero_of_limsup_coe_mul_log_lt_zero`, then calling `le_liminf_log_map_iSup_betaGasMeasure_sq_div_two_of_mem_nhds`\u2014and derive the `(hedge, ht)` version in one line via `tendsto_log_betaGasPartitionFunction_sq_div_two_div h\u03b2 hedge`.",
+   "issue": "`hasLDP_map_iSup_betaGasMeasure_sq_div_two` requires `hedge` alongside `ht`, even though `hZ` and `ht` alone imply `hedge` (via the upper bound on `Ici M`) and hence the full LDP for general `\u03b2 > 0`, while `hedge` implies `hZ` in one term.",
+   "line": 223
+  },
+  {
+   "evidence": "`eventually_one_half_le_betaGasMeasure_sq_div_two_setOf_forall_le` only uses `hedge` at line 228 as `hedge M h2M`, and `exists_continuous_le_log_sub_integral_semicircleReal_eq` (lines 186\u2013209) only needs `u \u2264 2 \u2264 M < x` for `u \u2208 Icc (-2) 2`.",
+   "file": "TauCeti/Probability/RandomMatrices/GaussianEnsemble/LargestEigenvalue/LowerBound.lean",
+   "fix": "Replace `hedge` and `h2M : 2 < M` with `(h2M : 2 \u2264 M)` and the pointwise hypothesis `(hM : Tendsto (fun n \u21a6 betaGasMeasure n \u03b2 (fun s \u21a6 s ^ 2 / 2) {y | \u2203 j, M < y j}) atTop (\ud835\udcdd 0))` (updating the private helpers at lines 186 and 215 accordingly).",
+   "issue": "`eventually_ofReal_le_betaGasMeasure_sq_div_two_setOf_zero_mem_Ioo` requires `hedge : \u2200 M > 2, ...` and strict `h2M : 2 < M`, even though the proof only evaluates `hedge` at the theorem's own fixed `M` and only needs `2 \u2264 M`.",
+   "line": 249
+  },
+  {
+   "evidence": "`eventually_one_half_le_betaGasMeasure_sq_div_two_setOf_forall_abs_le` only evaluates `hedge 3 (by norm_num)` at line 399, while `exists_eventually_betaGasMeasure_sq_div_two_setOf_zero_mem_ball_le` (line 337) and `integral_log_abs_sub_semicircleReal_zero_one_le` (`Semicircle/LogPotential.lean:451`) hold for arbitrary `R` and `t : \u211d`.",
+   "file": "TauCeti/Probability/RandomMatrices/GaussianEnsemble/LargestEigenvalue/UpperBound.lean",
+   "fix": "Replace `hedge` with `{R : \u211d} (hR : Tendsto (fun n \u21a6 betaGasMeasure n \u03b2 (fun s \u21a6 s ^ 2 / 2) {y | \u2203 j, R < y j}) atTop (\ud835\udcdd 0))`, covering `Icc (-R) R` instead of `Icc (-3) 3`, and pass `hedge 3 (by norm_num)` at line 510.",
+   "issue": "`eventually_le_log_betaGasPartitionFunction_sq_div_two_div` requires the universal edge limit `hedge : \u2200 M > 2, ...`, even though the proof only uses `hedge` at the hardcoded cutoff `3` and works identically for any single cutoff `R : \u211d`.",
+   "line": 453
+  },
+  {
+   "evidence": "Matches `EdgeLimit.lean:241\u2013299` (varying `(\u03a9 n, P n)` and space-free `tendsto_betaGasMeasure_sq_div_two_setOf_exists_lt`), `LargeDeviation.lean:101\u2013127` (space-free canonical LDP first), and `RandomMatrices/README.md` Convention 6; also genuinely supersedes the removed space-free `le_liminf_log_map_iSup_betaGasMeasure_sq_div_two_two_of_mem_nhds`.",
+   "file": "TauCeti/Probability/RandomMatrices/GaussianEnsemble/LargestEigenvalue/Principle.lean",
+   "fix": "Prove the unconditional `HasLDP` for `(betaGasMeasure (n + 1) \u03b2 fun s \u21a6 s ^ 2 / 2).map fun y \u21a6 \u2a06 i, y i` for `h\u03b2 : \u03b2 = 1 \u2228 \u03b2 = 2` first (getting exponential tightness once on `Measure.infinitePi fun _ : \u2115 \u00d7 \u2115 \u21a6 gaussianReal 0 1`), then derive `hasLDP_map_iSup_eigenvalues_gaussianEnsemble` for varying spaces `{\u03a9 : \u2115 \u2192 Type*} {m\u03a9 : \u2200 n, MeasurableSpace (\u03a9 n)} {P : \u2200 n, Measure (\u03a9 n)}`.",
+   "issue": "`hasLDP_map_iSup_eigenvalues_gaussianEnsemble` forces all matrix sizes onto one probability space `(\u03a9, P)` and omits the unconditional space-free LDP for `betaGasMeasure` at `\u03b2 = 1 \u2228 \u03b2 = 2`, even though the proof rewrites immediately to `betaGasMeasure` via `hlaw`.",
+   "line": 246
+  },
+  {
+   "evidence": "Lines 368\u2013386 call the general-`V` theorem `exists_eventually_betaGasMeasure_compl_le` and use `s ^ 2 / 2` only to check its hypotheses; every sibling in the file (`hasLDP_betaGasMeasure` at line 117, `exists_eventually_betaGasMeasure_forall_le_le` at line 185, `ae_tendsto_empiricalMeasureOfFintype_of_hasLaw` at line 334) is stated for general `V` first.",
+   "file": "TauCeti/Probability/Distributions/BetaGas/LargeDeviation/Principle.lean",
+   "fix": "Prove `exists_eventually_betaGasMeasure_setOf_sum_le_le` (and `tendsto_betaGasMeasure_setOf_sum_le`) for general `(hV : Continuous V) (hconf : Tendsto (logarithmicConfinement V) (cocompact \u211d) atTop) (hint : Integrable fun y \u21a6 exp (-(\u03b2 / 2) * V y))` and `(ha : \u2200 \u03bc : ProbabilityMeasure \u211d, IsMinOn (logarithmicEnergy V) univ \u03bc \u2192 a < \u222b u, \u03c6 u \u2202(\u03bc : Measure \u211d))`, then specialize to `s ^ 2 / 2`.",
+   "issue": "`exists_eventually_betaGasMeasure_sq_div_two_setOf_sum_le_le` (and `tendsto_betaGasMeasure_sq_div_two_setOf_sum_le` at line 393) is proved directly for `V s = s ^ 2 / 2` instead of proving the general-`V` concentration lemma first and specializing.",
+   "line": 362
+  },
+  {
+   "evidence": "Lines 258\u2013273 use `hne` only for `0 < |x - y|` and `hint` for domination by `|Real.log |x - y||`; `logarithmicPotential` at line 57 of the same file integrates `Real.log \u2016z - w\u2016` on `\u2102`.",
+   "file": "TauCeti/MeasureTheory/Measure/LogarithmicPotential/Basic.lean",
+   "fix": "Generalize to `{\u03b1 : Type*} [MeasurableSpace \u03b1] (\u03bc : Measure \u03b1) {f : \u03b1 \u2192 \u211d} (hf : \u2200\u1d50 y \u2202\u03bc, 0 < f y) (hint : Integrable (fun y \u21a6 Real.log (f y)) \u03bc)` with conclusion `Tendsto (fun \u03c1 : \u211d \u21a6 \u222b y, Real.log (max (f y) \u03c1) \u2202\u03bc) (\ud835\udcdd[>] 0) (\ud835\udcdd (\u222b y, Real.log (f y) \u2202\u03bc))` (for `\u03c1 > 0`, `Real.log (max (f y) \u03c1) = max (Real.log (f y)) (Real.log \u03c1)` a.e., giving `AEStronglyMeasurable` from `hint.aestronglyMeasurable`), and derive the `|x - y|` version if needed.",
+   "issue": "`tendsto_integral_log_max_abs_sub` restricts to `\u03bc : Measure \u211d` and `|x - y|`, although the proof uses only `0 < |x - y|` a.e. and integrability of `log |x - y|` and the same file's main object `logarithmicPotential` is on `\u2102`.",
+   "line": 254
+  }
+ ],
+ "head_sha": "14c104793717a5d981a32caefdc713acda1e5ded",
+ "merge_base_sha": "7208676d70a651028f2dd627af69aa5186ebbeeb",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 62374,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "0731d795ddd46086cbe221bbf6708ffcecfa08a2851e774f58008d0385932ccf",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "generality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "eeddcfde3c314377cd57a589244165f45d5cb51e",
+ "rubrics_version": "7e3055c7c3536d99",
+ "run_id": "r-20261219T032708Z-62374-generality-246453",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-19T03:27:08Z",
+ "submitted_by": "kim-em",
+ "summary": "Several new public theorems take overly strong edge-limit or single-space hypotheses instead of the weaker conditions their proofs actually use, blocking the general-\u03b2 partition-ratio route of AGZ Theorem 2.6.6. Two supporting lemmas in general-potential and logarithmic-potential modules are also specialized to `s ^ 2 / 2` and `Measure \u211d` despite proofs that work in general.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/SpecialFunctions/Log/ENNRealLog/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/MeasureTheory/Measure/LogarithmicPotential/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/Distributions/BetaGas/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/Distributions/BetaGas/Dilation.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/Distributions/BetaGas/LargeDeviation/Principle.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/Distributions/BetaGas/OneParticle.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/RandomMatrices/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/RandomMatrices/Suggested.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/RandomMatrices/GaussianEnsemble/LargestEigenvalue/Rate.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/RandomMatrices/GaussianEnsemble/LargestEigenvalue/LowerBound.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/RandomMatrices/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/RandomMatrices/GaussianEnsemble/LargestEigenvalue/UpperBound.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/RandomMatrices/GaussianEnsemble/LargestEigenvalue/Principle.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/RandomMatrices/GaussianEnsemble/LargestEigenvalue/UpperBound.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/RandomMatrices/GaussianEnsemble/EdgeLimit.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/RandomMatrices/GaussianEnsemble/OperatorNorm.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/RandomMatrices/GaussianEnsemble/LargeDeviation.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/LargeDeviations/Weak.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/Distributions/Semicircle/LogPotential.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/Distributions/BetaGas/Semicircle.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/Distributions/BetaGas/Normalizability.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/RandomMatrices/GaussianEnsemble/Eigenvalues.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/RandomMatrices/GaussianEnsemble/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/LargeDeviations/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/MeasureTheory/Measure/LogarithmicPotential/Kernel.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/SpecialFunctions/Integrability/Log.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/Distributions/BetaGas/LargeDeviation/Normalized.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/LargeDeviations/RateFunction.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/SpecialFunctions/Log/ENNRealLog/LargestTerm.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/Distributions/OrderStatistic/Joint.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/Independence/InfinitePi.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/MeasureTheory/Constructions/BorelSpace/Order.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/MeasureTheory/Integral/DominatedConvergence.lean",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 37,
+  "total_calls": 38,
+  "trace_truncated": false
+ },
+ "transcript_blob": "38cc7237bfb267189b4461dff1068f770c7fc3b1f26ce04651066c036b161ba0",
+ "usage": {
+  "cache_read_input_tokens": 4046770,
+  "input_tokens": 416858,
+  "output_tokens": 82317,
+  "reasoning_output_tokens": 76970
+ },
+ "verdict": "request_changes"
+}
