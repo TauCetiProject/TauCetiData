@@ -1,0 +1,286 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 472.9,
+   "usage": {
+    "cache_read_input_tokens": 4666046,
+    "input_tokens": 303984,
+    "output_tokens": 65376,
+    "reasoning_output_tokens": 60616
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "3777c6a468d492b6097421881649945511866ae7",
+ "cli_dirty": false,
+ "cli_sha": "eeddcfde3c314377cd57a589244165f45d5cb51e",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|61999|9c12d20d104344aad72da814d8e02b94a622a677|api-design|gemini-pro-orchestrator-neon|7e3055c7c3536d99|production|1",
+ "diff_blob": "8cdc22281f27c490d4a2eda24ee1ae5fc493d4ed685636fa818ecedb957e6960",
+ "diff_sha256": "8cdc22281f27c490d4a2eda24ee1ae5fc493d4ed685636fa818ecedb957e6960",
+ "duration_s": 472.9,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`Mathlib/CategoryTheory/Equivalence.lean:319-347` defines `Equivalence.mk` with `unitIso := adjointify\u03b7 \u03b7 \u03b5`; `simps!` (`Mathlib/Tactic/Simps/Basic.lean:1264`) uses `rhsMd := .default, simpRhs := true`, unfolding `adjointify\u03b7` into `(singleFunctorCompHomologyFunctorIso C 0).inv.app X \u226b (homologyFunctor C 0).map (isoSingleFunctorHomology _ 0).hom \u226b (homologyFunctor C 0).map ((singleFunctor C 0).map ((singleFunctorCompHomologyFunctorIso C 0).hom.app X))`, which does not simplify further under `simp`.",
+   "file": "TauCeti/Algebra/Homology/DerivedCategory/Heart.lean",
+   "fix": "Construct `heartEquivalence` directly with `where` (`Equivalence.mk'`), setting `unitIso := (singleFunctorCompHomologyFunctorIso C 0).symm` and proving `functor_unitIso_comp` directly via `ObjectProperty.hom_ext`, `Iso.comp_inv_eq`, `hom_ext_of_isLE`, `homologyFunctor_map_isoSingleFunctorHomology_hom`, and `(singleFunctorCompHomologyFunctorIso C 0).hom.naturality` (keeping `@[expose]`).",
+   "issue": "`heartEquivalence` is built with `CategoryTheory.Equivalence.mk`, which replaces `unitIso` with `Equivalence.adjointify\u03b7`, so the newly added `@[simps!]` lemmas `heartEquivalence_unitIso_hom_app` and `heartEquivalence_unitIso_inv_app` rewrite to an unsimplified 3-factor composite instead of `(singleFunctorCompHomologyFunctorIso C 0).inv.app` and `.hom.app` (and blow up `simp` on `homologyZeroShiftCompHeartEquivalenceInverseIso_hom_app` / `_inv_app`).",
+   "line": 93
+  },
+  {
+   "evidence": "`Mathlib/CategoryTheory/Triangulated/TStructure/Heart.lean:89-92` tags `essImage_\u03b9Heart : (t.\u03b9Heart (H := H)).essImage = t.heart` with `@[simp]` (post-order), so bottom-up `simp` fires `\u03b9Heart_eq_singleFunctor` first and gets stuck at `(singleFunctor C 0).essImage`.",
+   "file": "TauCeti/Algebra/Homology/DerivedCategory/Heart.lean",
+   "fix": "Add `@[simp] lemma essImage_singleFunctor_zero : (singleFunctor C 0).essImage = t.heart := t.essImage_\u03b9Heart C` alongside `singleFunctor_obj_mem_heart`.",
+   "issue": "`@[simp] lemma \u03b9Heart_eq_singleFunctor` breaks `simp` confluence with Mathlib's `@[simp] TStructure.essImage_\u03b9Heart` at `H = C`, rewriting `(t.\u03b9Heart (H := C)).essImage` to `(singleFunctor C 0).essImage` with no `@[simp]` lemma equating it to `t.heart`.",
+   "line": 79
+  },
+  {
+   "evidence": "`heartEquivalence` is a `def` (not `@[implicit_reducible]`); `Mathlib/CategoryTheory/Preadditive/AdditiveFunctor.lean:247` (`Equivalence.inverse_additive`) requires `[e.functor.Additive]`, and `additive_of_preserves_binary_products` (line 230) is a `lemma`, not an `instance` (compare `instance : t.homologyZero.Additive` at `TauCeti/CategoryTheory/Triangulated/TStructure/Homology/Basic.lean:110`).",
+   "file": "TauCeti/Algebra/Homology/DerivedCategory/Heart.lean",
+   "fix": "Add `instance : (heartEquivalence (C := C)).functor.Additive := by dsimp only [heartEquivalence]; infer_instance`, which also supplies `heartEquivalence.inverse.Additive` via `Equivalence.inverse_additive`.",
+   "issue": "`heartEquivalence` lacks a `Functor.Additive` instance for `heartEquivalence.functor`, so downstream callers cannot synthesize `Additive` (or use `map_add`, `map_neg`, `map_sub`, etc.) on either `heartEquivalence.functor` or `heartEquivalence.inverse` without unfolding `heartEquivalence`.",
+   "line": 95
+  }
+ ],
+ "head_sha": "9c12d20d104344aad72da814d8e02b94a622a677",
+ "merge_base_sha": "3777c6a468d492b6097421881649945511866ae7",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 61999,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "reactivation",
+ "prompt_sha256": "9ab1e576721468331345c1fd40a733b5750574899d01152bb289ca4660342da7",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "api-design",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "eeddcfde3c314377cd57a589244165f45d5cb51e",
+ "rubrics_version": "7e3055c7c3536d99",
+ "run_id": "r-20261219T045458Z-61999-api-design-73ddf1",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-19T04:54:58Z",
+ "submitted_by": "kim-em",
+ "summary": "Prior findings on `truncGETruncLTIsoHomologyFunctorCompSingleFunctor` and the degree-`n` component lemmas are resolved, and the request to drop `@[expose]` on `heartEquivalence` is withdrawn because its functor and inverse must reduce in public component types. However, defining `heartEquivalence` via `Equivalence.mk` pollutes the new `unitIso` `simps!` lemmas with `adjointify\u03b7`, `@[simp] \u03b9Heart_eq_singleFunctor` shadows `TStructure.essImage_\u03b9Heart`, and `heartEquivalence.functor.Additive` is missing.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Homology/DerivedCategory/Heart.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Homology/DerivedCategory/TStructure.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Triangulated/TStructure/Homology/Shift.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Homology/DerivedCategory/TStructure.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/EtaleDualityAndPerverseSheaves/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Triangulated/TStructure/Homology/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Homology/DerivedCategory/FullyFaithful.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory/Triangulated/TStructure/TruncLTGE.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory/Triangulated/TStructure/Heart.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Triangulated/TStructure/Heart.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory/Triangulated/TStructure/TruncLEGT.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/EtaleDualityAndPerverseSheaves/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/EtaleDualityAndPerverseSheaves/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Homology/DerivedCategory/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory/ObjectProperty/FullSubcategory.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory/Equivalence.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Homology/DerivedCategory/HomologySequence.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory/Shift/ShiftSequence.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Triangulated/TStructure/Bounds.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Tactic/Simps/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory/Functor/FullyFaithful.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory/Whiskering.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Tactic/Simps/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Tactic/Simps/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Tactic/Simps/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory/EssentialImage.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory/ObjectProperty/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Triangulated/ExtensionClosed.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Triangulated/TriangleIso.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory/NatIso.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory/NatTrans.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory/Triangulated/HomologicalFunctor.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory/Preadditive/AdditiveFunctor.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory/Preadditive/AdditiveFunctor.lean",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 46,
+  "total_calls": 50,
+  "trace_truncated": true
+ },
+ "transcript_blob": "67adfc55238bdec5c7c5778b483c4de1690d0fcdf76c35f854029823f3a65680",
+ "usage": {
+  "cache_read_input_tokens": 4666046,
+  "input_tokens": 303984,
+  "output_tokens": 65376,
+  "reasoning_output_tokens": 60616
+ },
+ "verdict": "request_changes"
+}
