@@ -1,0 +1,291 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 605.6,
+   "usage": {
+    "cache_read_input_tokens": 2974923,
+    "input_tokens": 255471,
+    "output_tokens": 87740,
+    "reasoning_output_tokens": 82852
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "4114ef75c359874e7100fe1cc28768a47068434c",
+ "cli_dirty": false,
+ "cli_sha": "c4fad1e9b1139dd19b49cd283e8b612834a227dc",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|63419|d831de8882e8794a768e6c50946289988393f6a8|api-design|gemini-pro-orchestrator-neon|fd8e90c2187181ab|production|1",
+ "diff_blob": "eb3fd67baf39be4e4d748be8b0dbe93cd66da365101fd82a0c67ebe776a079e1",
+ "diff_sha256": "eb3fd67baf39be4e4d748be8b0dbe93cd66da365101fd82a0c67ebe776a079e1",
+ "duration_s": 605.6,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "Lines 251\u2013265 only expose the forward evaluation; by contrast `AlgEquiv.idealMapEquiv` (`TauCeti/RingTheory/Ideal/Maps.lean:575-591`) has `@[simp]` lemmas for both directions, and the closed inverse formula matches `cotangentPoint_apply` at line 199.",
+   "file": "TauCeti/Algebra/AlgebraicGroup/CongruenceSubgroup/Quotient.lean",
+   "fix": "Add a `@[simp]` lemma characterizing `((congruenceSubgroupEquivCotangentHom k H hI).symm f).val.ofConv h = algebraMap k R (counit h) + (f.toAdd (cotangentMap k H h) : R)`.",
+   "issue": "`congruenceSubgroupEquivCotangentHom` is an unexposed `MulEquiv` with a `@[simp]` forward formula (`coe_congruenceSubgroupEquivCotangentHom_apply_cotangentMap`) but no inverse (`.symm`) evaluation lemma.",
+   "line": 251
+  },
+  {
+   "evidence": "`TauCeti/GroupTheory/GroupExtension/LiftObstruction.lean:120` and `TauCeti/RepresentationTheory/ProjectiveRepresentation/PGL/CentralIsogeny.lean:93` both expose `*_comp`; `CongruenceSubgroup/LiftObstruction.lean:110-137` omits it, and `TauCeti/Algebra/Group/Hom/Lift.lean:36-70` defines `codLift` without `codLift_comp`.",
+   "file": "TauCeti/Algebra/AlgebraicGroup/CongruenceSubgroup/LiftObstruction.lean",
+   "fix": "Add `Ideal.squareZeroObstruction_comp` (with the action-compatibility lemma for `\u03c6.comp f`, and `MonoidHom.codLift_comp` in `TauCeti/Algebra/Group/Hom/Lift.lean`) parallel to `GroupExtension.liftObstruction_comp` and `TauCeti.detLiftObstruction_comp`.",
+   "issue": "`Ideal.squareZeroObstruction` lacks a naturality lemma (`squareZeroObstruction_comp`) under precomposition `\u03c6.comp f`, and callers cannot directly apply `GroupExtension.liftObstruction_comp` via `squareZeroObstruction_def` because `MonoidHom.codLift` is unexposed and has no `codLift_comp`.",
+   "line": 110
+  },
+  {
+   "evidence": "`h\u03c6` uses `quotientCongruenceSubgroupHom` at `LiftObstruction.lean:65,76,88`, whereas lines 77, 97, and 128 use `AlgHom.mapValue (Ideal.Quotient.mk\u2090 k I)`; `Basic.lean:118-139` lacks a `range_quotientCongruenceSubgroupHom` lemma.",
+   "file": "TauCeti/Algebra/AlgebraicGroup/CongruenceSubgroup/LiftObstruction.lean",
+   "fix": "Add `@[simp] theorem range_quotientCongruenceSubgroupHom` in `TauCeti/Algebra/AlgebraicGroup/CongruenceSubgroup/Basic.lean` identifying `Set.range (quotientCongruenceSubgroupHom k H I)` with `Set.range (AlgHom.mapValue (H := H) (Ideal.Quotient.mk\u2090 k I))`, and state `h\u03c6` in `CongruenceSubgroup/LiftObstruction.lean` in terms of `AlgHom.mapValue (Ideal.Quotient.mk\u2090 k I)`.",
+   "issue": "All seven declarations (`squareZeroAction`, `squareZeroAction_smul`, `squareZeroRep`, `squareZeroRep_\u03c1_apply`, `squareZeroObstruction`, `squareZeroObstruction_def`, `squareZeroObstruction_eq_zero_iff`) take `h\u03c6 : \u2200 \u03b3, \u03c6 \u03b3 \u2208 Set.range (quotientCongruenceSubgroupHom k H I)`, leaking the internal quotient factorization while the rest of the file states lifting via `AlgHom.mapValue (Ideal.Quotient.mk\u2090 k I)` and `Basic.lean` exposes no range-equality lemma.",
+   "line": 65
+  },
+  {
+   "evidence": "`Pullback.lean:132-135` hardcodes `MulDistribMulAction.compHom N q`, whereas `InducesAction.relabel` and `InducesAction.relabelQuotient` (`TauCeti/GroupTheory/GroupExtension/Basic.lean:417-435`), `smul_eq_smul_of_inducesAction_pullback` (`Pullback.lean:252`), and `GroupExtension.liftObstruction` (`GroupExtension/LiftObstruction.lean:80`, docstring line 25) all accept arbitrary `[MulDistribMulAction]` instances.",
+   "file": "TauCeti/GroupTheory/GroupExtension/Pullback.lean",
+   "fix": "Parameterize `GroupExtension.InducesAction.pullback` by `[MulDistribMulAction G N]` and `(hsmul : \u2200 (g : G) (n : N), g \u2022 n = q g \u2022 n)` (using `fun _ _ \u21a6 rfl` for `compHom`).",
+   "issue": "`GroupExtension.InducesAction.pullback` hardcodes `letI := MulDistribMulAction.compHom N q`, so it cannot supply `hact` to `GroupExtension.liftObstruction` for any ambient `[MulDistribMulAction G N]` not definitionally equal to `compHom`.",
+   "line": 132
+  }
+ ],
+ "head_sha": "d831de8882e8794a768e6c50946289988393f6a8",
+ "merge_base_sha": "4114ef75c359874e7100fe1cc28768a47068434c",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 63419,
+ "prices_sha": "c233c8f129cf",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "72b034a802a116e421dc8d76bc6a74f69028c649c9003604ed187b32283dbcdf",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "api-design",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "c4fad1e9b1139dd19b49cd283e8b612834a227dc",
+ "rubrics_version": "fd8e90c2187181ab",
+ "run_id": "r-20261220T204751Z-63419-api-design-92f4c6",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-20T20:47:51Z",
+ "submitted_by": "kim-em",
+ "summary": "The new public API has incomplete characterization on `congruenceSubgroupEquivCotangentHom` and `Ideal.squareZeroObstruction`, leaks `quotientCongruenceSubgroupHom` into `h\u03c6` across `CongruenceSubgroup/LiftObstruction.lean`, and overly restricts `GroupExtension.InducesAction.pullback` to a hardcoded `compHom` instance.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/LanglandsParameterStacks/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/AlgebraicGroup/CongruenceSubgroup/LiftObstruction.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/AlgebraicGroup/CongruenceSubgroup/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/AlgebraicGroup/CongruenceSubgroup/Quotient.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/GroupTheory/GroupExtension/LiftObstruction.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/LanglandsParameterStacks/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/AlgebraicGroup/FunctorOfPoints.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Group/Hom/Lift.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/GroupTheory/GroupExtension/Pullback.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/GroupTheory/GroupExtension/Quotient/Action.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/GroupTheory/GroupExtension/FactorSetOfSection.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/Ideal/Maps.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RepresentationTheory/ProjectiveRepresentation/PGL/CentralIsogeny.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RepresentationTheory/ProjectiveRepresentation/PGL/CentralIsogeny/SchurMultiplier.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/GroupTheory/GroupExtension/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/GroupTheory/GroupExtension/Cohomology.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/GroupTheory/GroupExtension/Cohomology/Comap.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/GroupTheory/GroupExtension/Quotient/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/Ideal/Maps.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RepresentationTheory/Rep/OfMulDistribMulAction.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/GroupTheory/GroupExtension/Splitting.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/GroupTheory/GroupExtension/Cohomology/Map.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/GroupAction/Trivial.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RepresentationTheory/Rep/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RepresentationTheory/Rep/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RepresentationTheory/Rep/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/AlgebraicGroup/Hopf/Map.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/AlgebraicGroup/Tangent/Smooth.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Coalgebra/Convolution.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Group/Action/Hom.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Group/Action/Hom.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Group/Subgroup/Ker.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Group/Subgroup/Ker.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Group/Hom/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/Ideal/Maps.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/GroupTheory/GroupExtension/FactorSetOfSection.lean",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 45,
+  "total_calls": 46,
+  "trace_truncated": true
+ },
+ "transcript_blob": "fec7add398543e3fd8b94dd714418e1633d85b04abf8f863b2f4a93f1a263232",
+ "usage": {
+  "cache_read_input_tokens": 2974923,
+  "input_tokens": 255471,
+  "output_tokens": 87740,
+  "reasoning_output_tokens": 82852
+ },
+ "verdict": "request_changes"
+}
