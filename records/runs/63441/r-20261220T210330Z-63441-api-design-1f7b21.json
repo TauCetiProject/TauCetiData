@@ -1,0 +1,300 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 498.2,
+   "usage": {
+    "cache_read_input_tokens": 6915994,
+    "input_tokens": 346272,
+    "output_tokens": 63027,
+    "reasoning_output_tokens": 56863
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "2dff457a7e804ea7005581a0250ae2bf38c2f644",
+ "cli_dirty": false,
+ "cli_sha": "c4fad1e9b1139dd19b49cd283e8b612834a227dc",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|63441|42abdd65da87059517e8a2a30fe8ee42004e53ec|api-design|gemini-pro-orchestrator-neon|fd8e90c2187181ab|production|1",
+ "diff_blob": "5b4acd243e68e40e00520ec0b6c08d68c28596cfe211ba6d2157d46bde26eb69",
+ "diff_sha256": "5b4acd243e68e40e00520ec0b6c08d68c28596cfe211ba6d2157d46bde26eb69",
+ "duration_s": 498.2,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "Lines 495-523 expand `sigmaIsoBranchTuple` into `branchTupleIso` and `eqToHom`; as a consequence, `connectedComponentsBranchTupleEquiv_map` (lines 649-678) cannot use `sigma\u03b9_sigmaIsoBranchTuple_hom_map` and must bypass `sigmaIsoBranchTuple` via `branchTupleIso` and `sigmaIndex`, and `\u03a6.rayBranchEquiv R J c.val j` on line 506 is not even in `simp` normal form under `@[simp] Fan.rayBranchEquiv_apply` (line 419).",
+   "file": "TauCeti/Geometry/Toric/Algebraic/BaseChange/Boundary/Strata.lean",
+   "fix": "Restate `sigma\u03b9_sigmaIsoBranchTuple_hom_map` with RHS `IdealSheafData.inclusion _ \u226b Sigma.\u03b9 _ \u27e8e.trans c.val, _\u27e9 \u226b (h\u03a6.sigmaIsoBranchTuple R J').hom` (using `h\u03a6.exists_cone_forall_le_iff_iSup_mem_cones` and monotonicity of `boundaryStratum`), and simplify `sigma\u03b9_sigmaIsoBranchTuple_hom_\u03c0` to `IdealSheafData.inclusion _ \u226b Sigma.\u03b9 _ ((\u03a6.boundarySNCIndexEquiv R).symm (c.val j))`.",
+   "issue": "`Fan.IsSimplicial.sigma\u03b9_sigmaIsoBranchTuple_hom_map` (and similarly `_\u03c0` at line 496) leaks `eqToHom`, `\u03a6.rayBranchEquiv`, and `((\u03a6.boundarySNCData R).branchTupleIso J').hom` on its `@[simp]` RHS instead of factoring through `(h\u03a6.sigmaIsoBranchTuple R J').hom`.",
+   "line": 511
+  },
+  {
+   "evidence": "Lines 615-625 mention only `Scheme`, `Scheme.SNCData`, `C.branchTupleIso`, `Sigma.\u03b9`, and `TauCeti.AlgebraicGeometry.sigmaIndex`, with no dependence on `Fan` or toric geometry.",
+   "file": "TauCeti/Geometry/Toric/Algebraic/BaseChange/Boundary/Strata.lean",
+   "fix": "Either generalize and export it publicly in `TauCeti/AlgebraicGeometry/Limits/Coproduct/Basic.lean` (or `TauCeti/AlgebraicGeometry/NormalCrossings/BranchTuple.lean`), or delete it once `sigma\u03b9_sigmaIsoBranchTuple_hom_map` lands in `sigmaIsoBranchTuple R J'` and proves `connectedComponentsBranchTupleEquiv_map` directly via `connectedComponentsBranchTupleEquiv_mk`.",
+   "issue": "`sigmaIndex_branchTupleIso_inv_of_comp_eq` is non-toric general infrastructure hidden as `private` in a toric boundary file.",
+   "line": 615
+  },
+  {
+   "evidence": "Compare `regularChartCoord` in the same file (lines 264-298), which exports `regularChartCoord_apply` alongside `@[simp] regularChartCoord_X_castLE` and `@[simp] regularChartCoord_X_natAdd`.",
+   "file": "TauCeti/Geometry/Toric/Algebraic/BaseChange/RegularChart.lean",
+   "fix": "Make `regularChartToAffineSpace_appTop_coord_apply` public and add `regularChartToAffineSpace_def` (proved with `:= (rfl)`) so consumers can evaluate `appTop` on general coordinates or rewrite to `Spec.map (regularChartCoord ...)` without unfolding.",
+   "issue": "`regularChartToAffineSpace` (line 427) is unexposed without a `*_def` lemma, and its characteristic formula `regularChartToAffineSpace_appTop_coord_apply` for arbitrary `j : Fin (r + l)` is marked `private`, leaving only the `Fin.castLE` and `Fin.natAdd` cases public.",
+   "line": 447
+  },
+  {
+   "evidence": "Lines 314-316 prove the statement solely from `pullback.condition` and `D.comapIso_inv_subscheme\u03b9` without using any property of `Fan`, and its only caller is `Boundary/Strata.lean:347`.",
+   "file": "TauCeti/Geometry/Toric/Algebraic/BaseChange/Fan.lean",
+   "fix": "Remove it from `BaseChange/Fan.lean`; either place the general open-cover identity (without `let`) in `TauCeti/AlgebraicGeometry/IdealSheaf/SubschemeMap.lean` or use `D.comapIso_inv_subscheme\u03b9_assoc` and `pullback.condition` directly at the lone call site in `Boundary/Strata.lean:347`.",
+   "issue": "`Fan.affineChartOpenCover_pullback\u2082_f_comp_subscheme\u03b9` over-exposes a single-use toric specialization (with a `let` binding in its statement) of a general identity for any open cover and ideal sheaf.",
+   "line": 309
+  },
+  {
+   "evidence": "`Fan.isComplete_iff` in the same file (line 179) and `Fan.isRegular_iff` (`Regular.lean:448`) are both `@[simp]`, `Fan.IsRegular` (`Regular.lean:445-471`) uses `\u03c3 \u2208 \u03a6.cones` and provides `IsRegular.subfan`, and callers in this PR (`Fan/Ray.lean:414`, `Boundary/Strata.lean:372,554`) must manually apply `Fan.isSimplicial_iff.mp`.",
+   "file": "TauCeti/Geometry/Toric/Algebraic/Fan/Basic.lean",
+   "fix": "Define `Fan.IsSimplicial` as `\u2200 \u2983\u03c3\u2984, \u03c3 \u2208 \u03a6.cones \u2192 \u03c3.IsSimplicial`, tag `Fan.isSimplicial_iff` with `@[simp]`, and add `Fan.IsSimplicial.subfan`.",
+   "issue": "`Fan.isSimplicial_iff` is missing `@[simp]`, quantifies over `\u03c3 : \u03a6.cones` instead of `\u03c3 \u2208 \u03a6.cones` (unlike `Fan.IsRegular` and `Fan.isToricCone`), and `Fan.IsSimplicial` has no interaction lemma with `Fan.subfan` in scope.",
+   "line": 370
+  }
+ ],
+ "head_sha": "42abdd65da87059517e8a2a30fe8ee42004e53ec",
+ "merge_base_sha": "2dff457a7e804ea7005581a0250ae2bf38c2f644",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 63441,
+ "prices_sha": "c233c8f129cf",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "84b26c12016e5c3b0369a42c5571f14f875c8b291db77271cce9dabfeb53906f",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "api-design",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "c4fad1e9b1139dd19b49cd283e8b612834a227dc",
+ "rubrics_version": "fd8e90c2187181ab",
+ "run_id": "r-20261220T210330Z-63441-api-design-1f7b21",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-20T21:03:30Z",
+ "submitted_by": "kim-em",
+ "summary": "The public interface has several abstraction and completeness gaps: `sigma\u03b9_sigmaIsoBranchTuple_hom_map` and `_\u03c0` leak internal `eqToHom`/`rayBranchEquiv`/`branchTupleIso` terms instead of staying in `sigmaIsoBranchTuple`, a general `sigmaIndex` helper is hidden as `private` in a toric file, `regularChartToAffineSpace` hides its general coordinate lemma as `private`, `Fan.affineChartOpenCover_pullback\u2082_f_comp_subscheme\u03b9` over-specializes a one-line general ideal-sheaf identity, and `Fan.IsSimplicial` lacks `@[simp]` on `isSimplicial_iff` and `subfan` interaction.",
+ "tool_trace": [
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Toric/Algebraic/BaseChange/Boundary/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/LogCalabiYauPairs/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/LogCalabiYauPairs/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/LogCalabiYauPairs/Suggested.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/NormalCrossings/BranchTuple.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/IdealSheaf/OfIdealTop.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/IdealSheaf/SubschemeMap.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/MonoidAlgebra/Face.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Toric/Algebraic/BaseChange/Boundary/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/NormalCrossings/Relative.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Limits/Shapes/Products.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Toric/Algebraic/BaseChange/RegularChart.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Toric/Algebraic/Fan/Ray.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Toric/Algebraic/Fan/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Toric/Algebraic/Fan/Hirzebruch.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Toric/Algebraic/Fan/Point.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Toric/Algebraic/BaseChange/RayIdeal.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/NormalCrossings/Strict.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Limits/Coproduct/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Toric/Algebraic/Fan/ProjectiveSpace/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Toric/Algebraic/BaseChange/Fan.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Toric/Algebraic/Regular.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Toric/Algebraic/BaseChange/InvariantDivisor.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Toric/Algebraic/Regular.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/NormalCrossings/Branches.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/AffineSpace/CoordinateHyperplane.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Toric/Algebraic/BaseChange/RegularChart.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/IdealSheaf/Comap.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "code/TauCeti/Geometry/Toric/Algebraic/BaseChange/Boundary/Strata.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Toric/Algebraic/BaseChange/Boundary/Strata.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Toric/Algebraic/Fan/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/MonoidAlgebra/Face.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/IdealSheaf/Affine.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/AlgebraicGeometry/IdealSheaf/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/AlgebraicGeometry/IdealSheaf/Functorial.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/AlgebraicGeometry/Morphisms/ClosedImmersion.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/AlgebraicGeometry/Morphisms/ClosedImmersion.lean",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 55,
+  "total_calls": 58,
+  "trace_truncated": true
+ },
+ "transcript_blob": "94fa3ad6003c06a79c9093d1ad1a23a93b11b4017c8d069c7683050e388a8964",
+ "usage": {
+  "cache_read_input_tokens": 6915994,
+  "input_tokens": 346272,
+  "output_tokens": 63027,
+  "reasoning_output_tokens": 56863
+ },
+ "verdict": "request_changes"
+}
