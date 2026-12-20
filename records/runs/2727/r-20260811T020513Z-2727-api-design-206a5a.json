@@ -1,0 +1,125 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 1.197831,
+   "model": "claude-opus-5",
+   "returncode": 0,
+   "secs": 234.1,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 51213,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 51213,
+    "cache_read_input_tokens": 564482,
+    "inference_geo": "not_available",
+    "input_tokens": 92,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 3550,
+       "ephemeral_5m_input_tokens": 0
+      },
+      "cache_creation_input_tokens": 3550,
+      "cache_read_input_tokens": 67379,
+      "input_tokens": 2,
+      "output_tokens": 6115,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 16120,
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "ebbc53e97f31a81fbde18eaf507f78c35afa4825",
+ "cost_usd": 1.197831,
+ "dedupe_key": "TauCetiProject/TauCeti|2727|5ea4553bbf784eff6883aa26e9bf3efad59a3e63|api-design|claude-opus-5|ce88b39773d791a9|production|1",
+ "diff_blob": "a8bbeb610819f3c9d3b116504072ded25b8334878c0ae403d6bc9401d7cbb6a1",
+ "diff_sha256": "a8bbeb610819f3c9d3b116504072ded25b8334878c0ae403d6bc9401d7cbb6a1",
+ "duration_s": 234.1,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "mathlib/Mathlib/NumberTheory/NumberField/Units/DirichletTheorem.lean:453 `instance : Monoid.FG (\ud835\udcde K)\u02e3`; mathlib/Mathlib/GroupTheory/Finiteness.lean:427 `theorem Group.fg_iff_monoid_fg` (not an instance) and :432 `instance Monoid.fg_of_group_fg [Group.FG G] : Monoid.FG G`; grep for `instance.*Group.FG` over Mathlib yields no unit-group instance.",
+   "file": "TauCeti/RingTheory/DedekindDomain/SInteger/Unit.lean",
+   "fix": "State the hypothesis as `[Monoid.FG R\u02e3]` (strictly weaker to supply, still equivalent by `Group.fg_iff_monoid_fg`, and matched by Mathlib's registered instance), converting inside with `Group.fg_iff_monoid_fg.mpr \u2039_\u203a`.",
+   "issue": "`unit_fg_of_units` is an `instance` with hypothesis `[Group.FG R\u02e3]`, but for the intended `R = \ud835\udcde K` Mathlib registers `instance : Monoid.FG (\ud835\udcde K)\u02e3` and no `Group.FG (\ud835\udcde K)\u02e3`; the only Monoid/Group FG instance bridge runs the other way (`Monoid.fg_of_group_fg`), the converse being a plain theorem. So instance search never discharges the hypothesis and the advertised \"form the arithmetic actually applies\" does not apply.",
+   "line": 181
+  },
+  {
+   "evidence": "Unit.lean:145 `theorem unit_fg [Finite S] (hu : Group.FG ((\u2205 : Set (HeightOneSpectrum R)).unit K))`; Unit.lean:164 `private noncomputable def unitEmptyEquivUnits`; grep over `mathlib/Mathlib/RingTheory/DedekindDomain/` gives only `integer_empty` (SInteger.lean:92) and `unitEquivUnitsInteger` (SInteger.lean:124), no unit-group identification.",
+   "file": "TauCeti/RingTheory/DedekindDomain/SInteger/Unit.lean",
+   "fix": "Make `unitEmptyEquivUnits` public (as in #40791) and add the characteristic lemma the author's `private` rationale cites as missing, e.g. `algebraMap R K (unitEmptyEquivUnits K u) = (u : K\u02e3)` and the `symm` form, so consumers can identify it without `@[expose]`; alternatively drop `unit_fg` from the public surface and expose only the `R\u02e3` form.",
+   "issue": "`unit_fg` is public with hypothesis `Group.FG ((\u2205 : Set _).unit K)`, but the only identification of the `\u2205`-units with `R\u02e3` is the `private` `unitEmptyEquivUnits` (line 164) and Mathlib has none, so no consumer can discharge it without re-deriving the withheld definition. The module docstring compounds this by citing `Set.unitEmptyEquivUnits` (line 36) as if it were interface.",
+   "line": 145
+  },
+  {
+   "evidence": "mathlib/Mathlib/RingTheory/DedekindDomain/SelmerGroup.lean:116-117 `@[simp] theorem valuationOfNeZero_eq`; Unit.lean:108 `@[simp] unitValuation_apply` vs Unit.lean:88-91 with no attribute; Unit.lean:133,136 `rw [... valuationOfNeZero_eq_one_iff]`.",
+   "file": "TauCeti/RingTheory/DedekindDomain/SInteger/Unit.lean",
+   "fix": "Tag `valuationOfNeZero_eq_one_iff` `@[simp]` (consistent with Mathlib's normal form, which eliminates `valuationOfNeZero` in favour of `valuation`); if it would shadow `valuation_of_unit_eq`, give it a lower priority.",
+   "issue": "`valuationOfNeZero_eq_one_iff` carries no `@[simp]` although it is the uncoerced counterpart of Mathlib's `@[simp] valuationOfNeZero_eq`; with `unitValuation_apply` simp, simp normalises a `unitValuation` goal to `v.valuationOfNeZero \u2191u = 1` and stops, never reaching the `v.valuation K` form in which `Set.unit` membership is stated \u2014 the file's own proof works around this with manual `rw`s at lines 133 and 136.",
+   "line": 91
+  }
+ ],
+ "head_sha": "5ea4553bbf784eff6883aa26e9bf3efad59a3e63",
+ "merge_base_sha": "f0ae0098ad60794eb65b14c9c2380242370ea1f3",
+ "mode": "manual",
+ "model": "claude-opus-5",
+ "pr": 2727,
+ "prices_sha": "387b989081a1",
+ "prompt_policy": "reactivation",
+ "prompt_sha256": "a58838a2ef3fb26db0ddf0bf1016a9f689ea96eea78bd869b024392ce2048e8a",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "api-design",
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "b8161ef29f1bf922d3f9aea2b1b1e298bcd06078",
+ "rubrics_version": "ce88b39773d791a9",
+ "run_id": "r-20260811T020513Z-2727-api-design-206a5a",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-08-11T02:05:13Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "The headline `instance unit_fg_of_units` requires `[Group.FG R\u02e3]`, which typeclass search cannot supply in the motivating case (Mathlib registers only `Monoid.FG (\ud835\udcde K)\u02e3`), so the instance never fires; and the public `unit_fg` carries a hypothesis whose only bridge, `unitEmptyEquivUnits`, is `private`.",
+ "transcript_blob": "0c9ac8f4d8c16bc86dd258f22a1f19e50b7bbbcab009155ac8818fdf166ab906",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 51213,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "cache_creation_input_tokens": 51213,
+  "cache_read_input_tokens": 564482,
+  "inference_geo": "not_available",
+  "input_tokens": 92,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 3550,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 3550,
+    "cache_read_input_tokens": 67379,
+    "input_tokens": 2,
+    "output_tokens": 6115,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 16120,
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}

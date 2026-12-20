@@ -1,0 +1,146 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 1.5940279999999998,
+   "model": "claude-opus-5",
+   "returncode": 0,
+   "secs": 301.2,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 57246,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 57246,
+    "cache_read_input_tokens": 998526,
+    "inference_geo": "not_available",
+    "input_tokens": 671,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 1169,
+       "ephemeral_5m_input_tokens": 0
+      },
+      "cache_creation_input_tokens": 1169,
+      "cache_read_input_tokens": 75444,
+      "input_tokens": 2,
+      "output_tokens": 5601,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 20758,
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "4628abddfc5c5b00139b6080edb5b71bbf003d38",
+ "cost_usd": 1.594028,
+ "dedupe_key": "TauCetiProject/TauCeti|2350|2c56b8d85e4edc24e3ba922fc70e3fbe1e4d2e53|proof-quality|claude-opus-5|ce88b39773d791a9|production|1",
+ "diff_blob": "fc65c1d2b822db8786f67aecabc19aa9afc712415b31ef745524fb5a2c200a6a",
+ "diff_sha256": "fc65c1d2b822db8786f67aecabc19aa9afc712415b31ef745524fb5a2c200a6a",
+ "duration_s": 301.2,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`Mathlib/RingTheory/Ideal/Colon.lean:36` `def colon`, `:47` `@[simp] mem_colon_singleton : r \u2208 N.colon {x} \u2194 r \u2022 x \u2208 N`, `:84` `colon_eq_top_iff_subset`. That file is already in the import graph (`TauCeti/RingTheory/Localization/DenIdeal.lean:7`).",
+   "file": "TauCeti/RingTheory/DedekindDomain/SInteger.lean",
+   "fix": "Drop `K'` and use `Submodule.colon J' {x}`: `Ideal.map_le_iff_le_comap.mpr key` with `Submodule.mem_colon_singleton`, then `Submodule.colon_eq_top_iff_subset` turns `map f (denIdeal) = \u22a4` into `x \u2208 J'` directly.",
+   "issue": "The local ideal `K' = {r | r * x \u2208 J'}` is exactly `Submodule.colon J' {x}`; the three hand-written field proofs include a `simpa only [smul_eq_mul, Set.mem_ofPred_eq, mul_assoc]` that manipulates set-builder internals, and `h1 : (1 : _) * x \u2208 J'` at line 198 only typechecks by unfolding `K'`'s carrier.",
+   "line": 189
+  },
+  {
+   "evidence": "`Mathlib/Algebra/Algebra/Subalgebra/Basic.lean:373-374`: `@[simp, norm_cast] theorem coe_algebraMap ... : \u2191(algebraMap R' S r) = algebraMap R' A r := rfl`; also `SubalgebraClass.coe_algebraMap` at `:488-489`.",
+   "file": "TauCeti/RingTheory/DedekindDomain/SInteger.lean",
+   "fix": "Delete `coeval` and use `Subalgebra.coe_algebraMap` (or `push_cast`/`simp`) in `hfx`.",
+   "issue": "`coeval (r : R) : ((f r : S.integer K) : K) = algebraMap R K r`, proved by `rw [IsScalarTower.algebraMap_apply ...]; rfl`, restates an existing `@[simp, norm_cast]` Mathlib lemma and hides it behind a local defeq step.",
+   "line": 177
+  },
+  {
+   "evidence": "Lines 113-131; the `\u2203 hx` dependent-pair statement at line 113 is what forces the two `rfl` coercion steps.",
+   "file": "TauCeti/RingTheory/DedekindDomain/SInteger.lean",
+   "fix": "Prove both by `Subtype.ext (by simp)` using `Subalgebra.coe_mul`/`Subalgebra.coe_algebraMap`, or restructure the `suffices` to live in `K`: push `M` forward as `(M.restrictScalars R).map A.val.toLinearMap` and show `\u2191(v * v\u207b\u00b9) \u2264` it, which removes the `\u2203 hx : x \u2208 A` encoding and both `rfl`s.",
+   "issue": "`have he : (\u27e8algebraMap R K a * y, _\u27e9 : A) = algebraMap R A a * \u27e8y, hyA\u27e9 := rfl` (and `show (\u27e81, hx\u27e9 : A) = 1 from rfl` at line 115) close subtype equalities by undocumented definitional unfolding of the subalgebra's `algebraMap`/`one`, with no comment justifying it. The same file proves the analogous fact explicitly via `Subtype.val_injective` at lines 183-185, so the style is also inconsistent.",
+   "line": 126
+  },
+  {
+   "evidence": "`Mathlib/RingTheory/Valuation/ValuationSubring.lean:447` `mem_valuationSubring_iff (x : K) : x \u2208 v.valuationSubring \u2194 v x \u2264 1 := Iff.refl _`; `Mathlib/RingTheory/DedekindDomain/SInteger.lean` defines `integer` via `.copy` of an `iInf` of `toSubring`s.",
+   "file": "TauCeti/RingTheory/DedekindDomain/SInteger.lean",
+   "fix": "Finish with an explicit membership rewrite (`Valuation.mem_valuationSubring_iff`, `Set.integer`, `Subalgebra.mem_mk`) or `Set.integer_eq`; if no chain works, add a comment saying so.",
+   "issue": "The `IsIntegrallyClosed` instance closes `ext x; simp only [Algebra.mem_iInf, Subtype.forall]` with a bare `rfl`, which unfolds `Set.integer`'s `Subalgebra.copy`, the anonymous `Subring`\u2192`Subalgebra` constructor, and valuation-subring membership at once. The comment above explains the strategy, not why no lemma reaches the goal; a Mathlib rename of `Set.integer`'s definition breaks it silently.",
+   "line": 71
+  },
+  {
+   "evidence": "`h1` occurs only at lines 105, 109, 114; the rewrite set at 114 is the inverse of the one at 109.",
+   "file": "TauCeti/RingTheory/DedekindDomain/SInteger.lean",
+   "fix": "Delete line 109 and use `h1` directly at line 114; state the `suffices` over the submodule `(\u2191v.asIdeal * \u2191v.asIdeal\u207b\u00b9 : Submodule R K)` so the `mem_coe`/`coe_mul` conversions at 117/120/123 disappear.",
+   "issue": "`rw [\u2190 FractionalIdeal.mem_coe, FractionalIdeal.coe_mul] at h1` is undone verbatim at line 114 (`rwa [\u2190 FractionalIdeal.coe_mul, FractionalIdeal.mem_coe] at h1`); `h1` has no other use. The same round-trip recurs at lines 117 vs. 120 and 123, where `mem_coe` is applied in the forward direction again.",
+   "line": 109
+  },
+  {
+   "evidence": "grep over the file: `hcM` appears only at 229, `hMne` only at 228-229, `hA` only at 102, `hJ'` only at 176, `hf` only at 175 and 224.",
+   "file": "TauCeti/RingTheory/DedekindDomain/SInteger.lean",
+   "fix": "Delete lines 228-229 and drop the unused `with h\u2026` clauses from the `set` calls.",
+   "issue": "`hMne` and `hcM` are dead: neither is used (the primality of `M.comap f` comes from `hM.isPrime` at line 233), so the `integer_comap_ne_bot K S hMne` call is wasted and suggests a step the proof does not take. Similarly the `with` bindings `hA` (102), `hM` (103), `hf` (175, 224) and `hJ'` (176) are never referenced.",
+   "line": 228
+  }
+ ],
+ "head_sha": "2c56b8d85e4edc24e3ba922fc70e3fbe1e4d2e53",
+ "merge_base_sha": "4628abddfc5c5b00139b6080edb5b71bbf003d38",
+ "mode": "commit",
+ "model": "claude-opus-5",
+ "pr": 2350,
+ "prices_sha": "387b989081a1",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "ff279ece836ea7817fd1e16d3fa2d7aee3956cf23f4a84cdabfd80fb7ba2697f",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "proof-quality",
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "b8161ef29f1bf922d3f9aea2b1b1e298bcd06078",
+ "rubrics_version": "ce88b39773d791a9",
+ "run_id": "r-20260808T105812Z-2350-proof-quality-2ceb46",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-08-08T10:58:12Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "The mathematics is fine but several proofs re-derive existing Mathlib API by hand (a colon ideal, a coercion lemma) and lean on undocumented `rfl` steps through subalgebra/valuation-subring wrappers. There is also cancelling rewrite churn and dead `have`s.",
+ "transcript_blob": "9da3a37d58afd1203ac6de22dfcb3bade6c0f9e3640a05bd777faeb6df3f4ff0",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 57246,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "cache_creation_input_tokens": 57246,
+  "cache_read_input_tokens": 998526,
+  "inference_geo": "not_available",
+  "input_tokens": 671,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 1169,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 1169,
+    "cache_read_input_tokens": 75444,
+    "input_tokens": 2,
+    "output_tokens": 5601,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 20758,
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}

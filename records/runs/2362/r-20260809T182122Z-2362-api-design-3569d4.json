@@ -1,0 +1,139 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 1.8706510000000003,
+   "model": "claude-opus-5",
+   "returncode": 0,
+   "secs": 300.2,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 73835,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 73835,
+    "cache_read_input_tokens": 1261532,
+    "inference_geo": "not_available",
+    "input_tokens": 32,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 300,
+       "ephemeral_5m_input_tokens": 0
+      },
+      "cache_creation_input_tokens": 300,
+      "cache_read_input_tokens": 92902,
+      "input_tokens": 2,
+      "output_tokens": 5162,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 20055,
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "cdd7aba4fb690ea4172e0a4ed1989b638cac928b",
+ "cost_usd": 1.870651,
+ "dedupe_key": "TauCetiProject/TauCeti|2362|53477e331dcb30131dbeb0e5a721c6883e840cfe|api-design|claude-opus-5|ce88b39773d791a9|production|2",
+ "diff_blob": "2b099dc9b12a172d5d7cc1eb476c7f1102d501c0ee9cec90a5376e5a681678fb",
+ "diff_sha256": "2b099dc9b12a172d5d7cc1eb476c7f1102d501c0ee9cec90a5376e5a681678fb",
+ "duration_s": 300.2,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`grep -n hopen` gives 34 hits, all binder occurrences or forwarding; the roadmap (roadmap/TauCetiRoadmap/AdicSpaces/README.md:206-211) states the hypothesis as `T_i \u00b7 A` open. Long form at 288-289 vs short form at 333.",
+   "file": "TauCeti/RingTheory/Huber/LocalizationTopology.lean",
+   "fix": "Introduce a named predicate, e.g. `def IsLocOpen (P : PairOfDefinition A) (T : Finset A) (s : A) : Prop := \u2203 N, \u2200 b \u2208 P.idealOfDefinition ^ N, divByS (b : A) s \u2208 locSubring P T s` with an `isLocOpen_iff` restatement, use it in all ten signatures, and supply at least one lemma establishing it (from `T \u00b7 A` open, or the discrete/`I = \u22a5` case) so the topology is inhabited.",
+   "issue": "The standing hypothesis `hopen : \u2203 N, \u2200 b \u2208 P.idealOfDefinition ^ N, divByS \u2191b s \u2208 locSubring P T s` is an unnamed existential spelled out in ten public signatures (288, 319, 333, 341, 349, 356, 370, 383, 397, 422), in two different binder spellings, and no declaration in the PR ever produces one. As shipped, `locTopology` and every result about it have no instances a consumer can build, and the roadmap's actual standing hypothesis (`T \u00b7 A` open, README \u00a70.4) cannot be plugged in.",
+   "line": 331
+  },
+  {
+   "evidence": "Lines 217, 264, 273-274, 407-408, 518 all contain `rw [locIdeal, \u2190 Ideal.map_pow]`; `Ideal.map_pow` is `mathlib/Mathlib/RingTheory/Ideal/Maps.lean:669`.",
+   "file": "TauCeti/RingTheory/Huber/LocalizationTopology.lean",
+   "fix": "Add `theorem locIdeal_pow (n : \u2115) : locIdeal P T s ^ n = Ideal.map (algebraMapD P T s) (P.idealOfDefinition ^ n)` and the introduction rule `theorem algebraMap_mem_locNhd {b : P.ringOfDefinition} (hb : b \u2208 P.idealOfDefinition ^ n) : algebraMap A (Localization.Away s) (b : A) \u2208 locNhd P T s n`, and use them at those five sites.",
+   "issue": "`mem_locNhd_iff` reduces membership to `\u2203 d \u2208 locIdeal ^ n`, but there is no public lemma producing an element of `locIdeal ^ n`, nor any lemma linking `P.idealImage n` to `locNhd P T s n`. The file itself re-derives this five times by unfolding: `rw [locIdeal, \u2190 Ideal.map_pow]` at 217, 264, 274, 408, 518, with `exact Ideal.mem_map_of_mem _ hb` at 274 and 408.",
+   "line": 180
+  },
+  {
+   "evidence": "Lines 462-467 (`hempty`) and 470-480 (`hinsert_le`), both opening with `unfold locSubring` despite `locSubring_def` existing at 117.",
+   "file": "TauCeti/RingTheory/Huber/LocalizationTopology.lean",
+   "fix": "Add public `locSubring_empty : locSubring P \u2205 s = P.ringOfDefinition.map (algebraMap A (Localization.Away s))`, `locSubring_insert : locSubring P (insert t U) s = Subring.closure ((locSubring P U s : Set _) \u222a {divByS t s})` (or the `\u2264` form actually used), and `locSubring_mono : T \u2286 T' \u2192 locSubring P T s \u2264 locSubring P T' s`; replace the two `unfold`s with them.",
+   "issue": "`locSubring` has no API for the `Finset` argument, so the main theorem's own induction over `T` must `unfold locSubring` twice (463 and 472) to get the `\u2205` and `insert` cases. Any consumer inducting over `T` \u2014 the natural way to use this definition \u2014 faces the same gap.",
+   "line": 462
+  },
+  {
+   "evidence": "mathlib/Mathlib/RingTheory/Localization/Away/Basic.lean:57-62 \u2014 `invSelf : S := mk' S 1 \u27e8x, Submonoid.mem_powers _\u27e9` and `@[simp] mul_invSelf : algebraMap R S x * invSelf x = 1`; compare lines 72-74 and 93-99 here.",
+   "file": "TauCeti/RingTheory/Huber/LocalizationTopology.lean",
+   "fix": "Either drop `divByS` and state the public surface in terms of `IsLocalization.mk'`/`Away.invSelf`, or keep it and add the bridging `@[simp] divByS_one : divByS 1 s = IsLocalization.Away.invSelf s` so the Mathlib API is reachable without `divByS_def`.",
+   "issue": "`divByS` adds a second public name for existing Mathlib API: `divByS t s` is `IsLocalization.mk' _ t \u27e8s, _\u27e9` by `rfl` (as `divByS_def` states), and `divByS 1 s` is definitionally `IsLocalization.Away.invSelf s`; `algebraMap_mul_divByS` at `t = 1` restates `IsLocalization.Away.mul_invSelf`. Because the body is unexposed, none of Mathlib's `mk'`/`invSelf` simp lemmas fire on `divByS`, so consumers get two names and one working simp set.",
+   "line": 72
+  },
+  {
+   "evidence": "Line 199: `exact Set.preimage_image_eq _ Subtype.val_injective`; no `IsAdic` occurs in the file.",
+   "file": "TauCeti/RingTheory/Huber/LocalizationTopology.lean",
+   "fix": "Restate the entry as what the lemma says, e.g. \"the subtype preimage of `locNhd n` is `J\u207f`\".",
+   "issue": "The module docstring advertises `locNhd_preimage_eq_locIdeal_pow` as \"Connects localization topology to adic topology\". It does no such thing: the proof is `Set.preimage_image_eq _ Subtype.val_injective` (line 199), and the PR description states the identification of the induced topology on `D` with its `J`-adic topology is deferred. A consumer picking the lemma from the header gets something other than advertised.",
+   "line": 28
+  }
+ ],
+ "head_sha": "53477e331dcb30131dbeb0e5a721c6883e840cfe",
+ "merge_base_sha": "19c0256084dc3cac7d97442703c914175e127084",
+ "mode": "commit",
+ "model": "claude-opus-5",
+ "pr": 2362,
+ "prices_sha": "387b989081a1",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "f0a8d8bf88029e9b5cbf9a10c376c6a94f2aeb96ee2aefb90297e61ee33d0bcb",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 2,
+ "rubric": "api-design",
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "b8161ef29f1bf922d3f9aea2b1b1e298bcd06078",
+ "rubrics_version": "ce88b39773d791a9",
+ "run_id": "r-20260809T182122Z-2362-api-design-3569d4",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-08-09T18:21:22Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "The construction's standing hypothesis is an unnamed raw existential repeated in ten public signatures with no lemma anywhere producing it, so nothing can instantiate `locTopology`; and the characteristic API is incomplete \u2014 the file's own proofs must unfold `locIdeal` and `locSubring` five and two times respectively for lemmas consumers will need too.",
+ "transcript_blob": "58dc6210df978be5ddfee124c010c7ca7bcca3f18188b77455f253baa9b1c153",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 73835,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "cache_creation_input_tokens": 73835,
+  "cache_read_input_tokens": 1261532,
+  "inference_geo": "not_available",
+  "input_tokens": 32,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 300,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 300,
+    "cache_read_input_tokens": 92902,
+    "input_tokens": 2,
+    "output_tokens": 5162,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 20055,
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}

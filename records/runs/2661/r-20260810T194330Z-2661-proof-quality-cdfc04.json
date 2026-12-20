@@ -1,0 +1,132 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 1.197847,
+   "model": "claude-opus-5",
+   "returncode": 0,
+   "secs": 232.8,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 49703,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 49703,
+    "cache_read_input_tokens": 524904,
+    "inference_geo": "not_available",
+    "input_tokens": 18,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 504,
+       "ephemeral_5m_input_tokens": 0
+      },
+      "cache_creation_input_tokens": 504,
+      "cache_read_input_tokens": 68860,
+      "input_tokens": 2,
+      "output_tokens": 2033,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 17531,
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "f3a6a5a25cec73efcf4c3a3beca4956866dc9f8b",
+ "cost_usd": 1.197847,
+ "dedupe_key": "TauCetiProject/TauCeti|2661|a47541a3f594ec2209b95997587255dc5cbd1c55|proof-quality|claude-opus-5|ce88b39773d791a9|production|1",
+ "diff_blob": "d7da28af138987ada608fef2cbd6ba427eff0eb6e4d207865a0ffad5a697e22c",
+ "diff_sha256": "d7da28af138987ada608fef2cbd6ba427eff0eb6e4d207865a0ffad5a697e22c",
+ "duration_s": 232.8,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`Submodule.fg_iff_addSubgroup_fg` at Mathlib/RingTheory/Finiteness/Defs.lean:55 and `AddSubgroup.toIntSubmodule_toAddSubgroup` at Mathlib/Algebra/Module/Submodule/Lattice.lean:431; Mathlib crosses this same wrapper explicitly in `AddSubgroup.fg_iff_exists_fin_addMonoidHom` (Mathlib/RingTheory/Finiteness/Cardinality.lean:47: `rw [\u2190 H.toIntSubmodule_toAddSubgroup, \u2190 Submodule.fg_iff_addSubgroup_fg, ...]`). `toIntSubmodule` is an `\u2243o` (Lattice.lean:415), so the identification is coercion-unfolding, not a stated lemma.",
+   "file": "TauCeti/GroupTheory/Finiteness.lean",
+   "fix": "Go through the explicit lemmas: `(AddGroup.fg_iff_addSubgroup_fg H).mpr <| H.toIntSubmodule_toAddSubgroup \u25b8 (Submodule.fg_iff_addSubgroup_fg _).mp (IsNoetherian.noetherian (R := \u2124) H.toIntSubmodule)`.",
+   "issue": "`Module.Finite.iff_fg.mpr` is applied at the submodule `AddSubgroup.toIntSubmodule H` while `Module.Finite.iff_addGroup_fg.mp` is elaborated against the goal `AddGroup.FG \u21a5H`; the two only agree by unfolding the `OrderIso` coercion of `toIntSubmodule` and the `Submodule` vs `AddSubgroup` `AddCommGroup`/`Module \u2124` instance paths. Nothing in the proof or docstring records that this defeq is load-bearing, and it breaks silently if either instance path changes.",
+   "line": 77
+  },
+  {
+   "evidence": "`Subgroup.inf_subgroupOf_left (H K) : (K \u2293 H).subgroupOf K = H.subgroupOf K` \u2014 Mathlib/Algebra/Group/Subgroup/Map.lean:358 (the right-hand variant used here is line 354).",
+   "file": "TauCeti/GroupTheory/Finiteness.lean",
+   "fix": "Delete `h2'` and the `rw [inf_comm]`: rewrite with `\u2190 Subgroup.inf_subgroupOf_left` instead, which matches `h\u2082`'s `K \u2293 \u03c6.ker` order directly, and supply the instance with an anonymous `have : Group.FG \u21a5(K \u2293 \u03c6.ker) := (Group.fg_iff_subgroup_fg _).mpr h\u2082` at the point of use.",
+   "issue": "`h2'` exists only to restate `h\u2082` with the `\u2293` arguments swapped so that `\u2190 Subgroup.inf_subgroupOf_right` applies; it is then consumed silently by instance search inside `Group.fg_of_surjective`, so a reader sees a named hypothesis with no explicit use.",
+   "line": 135
+  },
+  {
+   "evidence": "grep for `h\u03c3` and `hU` in the file returns only their binding sites, lines 101 and 102.",
+   "file": "TauCeti/GroupTheory/Finiteness.lean",
+   "fix": "Drop the `with h\u03c3` / `with hU` clauses.",
+   "issue": "`set \u03c3 := ... with h\u03c3` and `set U := ... with hU` introduce equation hypotheses that the rest of the proof never mentions (`h\u03c3`/`hU` appear nowhere after lines 101\u2013102); they are dead context that clutters every subsequent goal display.",
+   "line": 101
+  },
+  {
+   "evidence": "`theorem Group.fg_of_surjective {G'} [Group G'] [hG : Group.FG G] {f : G \u2192* G'} (hf : Function.Surjective f)` \u2014 Mathlib/GroupTheory/Finiteness.lean:459; `f` is implicit.",
+   "file": "TauCeti/GroupTheory/Finiteness.lean",
+   "fix": "Bind the equiv once (`have e := (Subgroup.subgroupOfEquivOfLe (inf_le_right : \u03c6.ker \u2293 K \u2264 K)).symm`) and write `exact Group.fg_of_surjective e.surjective`.",
+   "issue": "`Subgroup.subgroupOfEquivOfLe (inf_le_right : \u03c6.ker \u2293 K \u2264 K)` is written out twice, once as an unnecessary `(f := ...)` argument: `Group.fg_of_surjective` takes `f` implicitly and it is determined by the surjectivity proof.",
+   "line": 140
+  }
+ ],
+ "head_sha": "a47541a3f594ec2209b95997587255dc5cbd1c55",
+ "merge_base_sha": "f3a6a5a25cec73efcf4c3a3beca4956866dc9f8b",
+ "mode": "commit",
+ "model": "claude-opus-5",
+ "pr": 2661,
+ "prices_sha": "387b989081a1",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "2fcf52cb685a5abead03737f15bec08af61e7b88f61f221e4e0ca41a962db25c",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "proof-quality",
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "b8161ef29f1bf922d3f9aea2b1b1e298bcd06078",
+ "rubrics_version": "ce88b39773d791a9",
+ "run_id": "r-20260810T194330Z-2661-proof-quality-cdfc04",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-08-10T19:43:30Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "The extension-lemma proof is well-structured, but the Noetherian instance closes its goal through an undocumented definitional identification of `\u21a5(AddSubgroup.toIntSubmodule H)` with `\u21a5H` (carrier plus `AddCommGroup`/`Module \u2124` instances), where Mathlib supplies explicit bridging lemmas and uses them for exactly this crossing. Two smaller cleanups: unused `set ... with` equations and an avoidable `inf_comm` detour.",
+ "transcript_blob": "c28df33b4d689cbf65066249eea8aac0c3db9405b1b798c923f53fd8213bf0e0",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 49703,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "cache_creation_input_tokens": 49703,
+  "cache_read_input_tokens": 524904,
+  "inference_geo": "not_available",
+  "input_tokens": 18,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 504,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 504,
+    "cache_read_input_tokens": 68860,
+    "input_tokens": 2,
+    "output_tokens": 2033,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 17531,
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}

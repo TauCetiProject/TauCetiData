@@ -1,0 +1,125 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.9155785,
+   "model": "claude-opus-5",
+   "returncode": 0,
+   "secs": 166.0,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 49541,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 49541,
+    "cache_read_input_tokens": 243797,
+    "inference_geo": "not_available",
+    "input_tokens": 9,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 4717,
+       "ephemeral_5m_input_tokens": 0
+      },
+      "cache_creation_input_tokens": 4717,
+      "cache_read_input_tokens": 64191,
+      "input_tokens": 2,
+      "output_tokens": 4249,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 11929,
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "4783c8e7a1bc96e370afcefcf41ad34a5734e12d",
+ "cost_usd": 0.915578,
+ "dedupe_key": "TauCetiProject/TauCeti|2609|a514bfb4bf56650e5ffdf690a87013199e20352c|proof-quality|claude-opus-5|ce88b39773d791a9|production|1",
+ "diff_blob": "4b0c82db008da0a5c43a74ddaedb8f5a88553806074f8522d1f4eb6d30b3b965",
+ "diff_sha256": "4b0c82db008da0a5c43a74ddaedb8f5a88553806074f8522d1f4eb6d30b3b965",
+ "duration_s": 166.0,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "NodePolynomial.lean:140 `simp only [nodePoly, c\u2084, variableChange_a\u2081, \u2026]` unfolds `c\u2084`; lines 145-152 carry the certificate. `mathlib/Mathlib/AlgebraicGeometry/EllipticCurve/VariableChange.lean:210: lemma variableChange_c\u2084 : (C \u2022 W).c\u2084 = C.u\u207b\u00b9 ^ 4 * W.c\u2084`.",
+   "file": "TauCeti/AlgebraicGeometry/EllipticCurve/NodePolynomial.lean",
+   "fix": "Rewrite with `variableChange_c\u2084` (mathlib VariableChange.lean:210) instead of unfolding `c\u2084`, and distribute `C` with `Polynomial.C_mul/C_add/C_sub/C_pow` rather than `Polynomial.C_eq_algebraMap`, so the certificate reads in terms of `Polynomial.C W.c\u2084`; then add a one-line comment stating that the two `linear_combination` terms supply the `u\u207b\u00b9`-cancellations `e2p`/`e1p` that `ring` cannot see. The `e1`/`e2` helpers (`congrArg (Units.val \u2026) (by group : \u2026)` + `simpa`) can be stated directly over `A\u02e3` and coerced once.",
+   "issue": "The proof closes with an 8-line `linear_combination` certificate whose coefficients are hand-computed and completely unexplained; the repeated factor `algebraMap A (Polynomial A) W.b\u2082 ^ 2 - 24 * algebraMap A (Polynomial A) W.b\u2084` is just `c\u2084` written out, forced by `simp only [nodePoly, c\u2084, \u2026]` unfolding the `c\u2084` definition rather than rewriting with Mathlib's `variableChange_c\u2084`. Any change to the normal form of `variableChange_b\u2086`/`variableChange_b\u2084` breaks the certificate silently, and nothing in the proof says the two terms exist only to correct the `u\u207b\u2076\u00b7u\u00b2` and `u\u207b\u2076\u00b7u` mismatches in the `X\u00b2` and `X` coefficients.",
+   "line": 145
+  },
+  {
+   "evidence": "NodePolynomial.lean:194-202. `grep -n discrim mathlib/Mathlib/Algebra/QuadraticDiscriminant.lean` lists `discrim_neg`, `discrim_eq_sq_of_quadratic_eq_zero`, `discrim_eq_zero_iff`, `discrim_le_zero`, `discrim_lt_zero` \u2014 no characteristic-two form. QuadraticDiscriminant.lean:28 states the fact in prose only.",
+   "file": "TauCeti/AlgebraicGeometry/EllipticCurve/NodePolynomial.lean",
+   "fix": "Add `Polynomial.discrim_eq_sq_of_two_eq_zero (h2 : (2 : k) = 0) : discrim a b c = b ^ 2` (or `theorem discrim_of_two_eq_zero`) to TauCeti/Algebra/Polynomial/QuadraticDiscriminant.lean, then derive `hb` as: `b ^ 2 = discrim = \u03c6 (-(c\u2084 * c\u2086)) \u2260 0`, giving a two-line proof instead of nine.",
+   "issue": "The `hb` block inlines the general fact that in characteristic two `discrim a b c = b ^ 2`: it unfolds `discrim`, introduces `h4 : (4 : k) = 0`, and finishes with a hand `linear_combination`. This hides a reusable lemma that the companion file's own docstring already asserts (\"the discriminant degenerates to `b\u00b2`\") but never states, and which Mathlib does not have.",
+   "line": 194
+  },
+  {
+   "evidence": "NodePolynomial.lean:114-119.",
+   "file": "TauCeti/AlgebraicGeometry/EllipticCurve/NodePolynomial.lean",
+   "fix": "Push `\u03c6` forward instead: take `h := congrArg \u03c6 W.nodePoly_discrim`, normalise both `h` and the goal with `simp only [discrim, map_add, map_sub, map_mul, map_neg, map_pow, map_ofNat]`, and close with `linear_combination h`. That is direction-robust and does not depend on which occurrence a `\u2190` rewrite selects.",
+   "issue": "`map_nodePoly_discrim` is proved by a chain of reverse rewrites `\u2190 map_pow, \u2190 map_ofNat \u03c6 4, \u2190 map_mul, \u2190 map_mul, \u2190 map_add` followed by `congrArg \u03c6 (by simpa only [discrim, mul_neg, sub_neg_eq_add] using W.nodePoly_discrim)`. Reverse `map_*` rewriting is order- and occurrence-sensitive (`\u2190 map_ofNat \u03c6 4` will fire on any `4 : B` in the goal), and the trailing `simpa` reshapes `nodePoly_discrim` into whatever the chain happened to leave.",
+   "line": 117
+  }
+ ],
+ "head_sha": "a514bfb4bf56650e5ffdf690a87013199e20352c",
+ "merge_base_sha": "cd3b37ea387aeea5b6a1036fed4342b081aa3964",
+ "mode": "commit",
+ "model": "claude-opus-5",
+ "pr": 2609,
+ "prices_sha": "387b989081a1",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "1dd48a40153408eb615a8150bf01ff7c58ab1781c8e2a93d8263cd1d852d3587",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "proof-quality",
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "b8161ef29f1bf922d3f9aea2b1b1e298bcd06078",
+ "rubrics_version": "ce88b39773d791a9",
+ "run_id": "r-20260810T045400Z-2609-proof-quality-b91f28",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-08-10T04:54:00Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "Three proof-quality issues: an undocumented hand-computed linear_combination certificate in variableChange_nodePoly that unfolds c\u2084 instead of using Mathlib's variableChange_c\u2084, a brittle reverse-rewrite chain in map_nodePoly_discrim, and an inlined char-2 discriminant fact that should be a reusable lemma in the new QuadraticDiscriminant file.",
+ "transcript_blob": "f26ff5984eb7921e02513911ac69402d983201c57dae0d4df0308c68d0cfc41d",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 49541,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "cache_creation_input_tokens": 49541,
+  "cache_read_input_tokens": 243797,
+  "inference_geo": "not_available",
+  "input_tokens": 9,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 4717,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 4717,
+    "cache_read_input_tokens": 64191,
+    "input_tokens": 2,
+    "output_tokens": 4249,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 11929,
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}

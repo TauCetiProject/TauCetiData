@@ -1,0 +1,88 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_estimated": true,
+   "cost_usd": 0.151397,
+   "model": "gpt-5.6-sol",
+   "returncode": 0,
+   "secs": 39.1,
+   "usage": {
+    "cache_write_input_tokens": 0,
+    "cached_input_tokens": 34304,
+    "input_tokens": 54727,
+    "output_tokens": 1071,
+    "reasoning_output_tokens": 222
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "549bd441cbbe1dd26e8dbdc0a0f87cdf4ce42c67",
+ "cost_estimated": true,
+ "cost_usd": 0.151397,
+ "dedupe_key": "TauCetiProject/TauCeti|2755|36560ac0601ac68bd7eed0f7f0c690ae04299d8c|api-design|gpt-5.6-sol|ce88b39773d791a9|production|1",
+ "diff_blob": "c40f54433634ac9bde0d511bc8ce9e4e7886139ebef96ddc463f378f9867f148",
+ "diff_sha256": "c40f54433634ac9bde0d511bc8ce9e4e7886139ebef96ddc463f378f9867f148",
+ "duration_s": 39.1,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "The implementation note identifies only `mapVariableChangeFun_zero`, `mapVariableChangeFun_some`, and `equivVariableChange_some` as requiring reduction, while line 54 also exposes `mapVariableChange`, `equivVariableChange`, and all proof bodies.",
+   "file": "TauCeti/AlgebraicGeometry/EllipticCurve/Affine/PointVariableChange.lean",
+   "fix": "Remove file-wide exposure and prove opaque public computation lemmas with `:= (rfl)` or controlled unfolding; expose only a body that consumers genuinely must reduce.",
+   "issue": "File-wide `@[expose]` exposes every declaration body solely to make three computation proofs definitional.",
+   "line": 54
+  },
+  {
+   "evidence": "Repository grep finds their uses only within this file at lines 193\u2013207, 238\u2013251, and 257\u2013275.",
+   "file": "TauCeti/AlgebraicGeometry/EllipticCurve/Affine/PointVariableChange.lean",
+   "fix": "Make these helpers private and state the required coordinate lemmas directly for `mapVariableChange` and `equivVariableChange`.",
+   "issue": "`mapVariableChangeFun`, its equation lemmas, injectivity proof, and `cast_some` are public implementation helpers rather than the canonical homomorphism/equivalence API.",
+   "line": 187
+  },
+  {
+   "evidence": "Lines 193\u2013198 provide equations only for `mapVariableChangeFun`; lines 237\u2013252 define the homomorphism without an application lemma, and lines 279\u2013282 leave the equivalence equation unannotated.",
+   "file": "TauCeti/AlgebraicGeometry/EllipticCurve/Affine/PointVariableChange.lean",
+   "fix": "Add `@[simp]` coordinate lemmas for both public maps (and keep the underlying helper private).",
+   "issue": "The canonical maps lack normal-form automation: there is no coordinate theorem for `mapVariableChange`, and `equivVariableChange_some` is not tagged `@[simp]`.",
+   "line": 237
+  },
+  {
+   "evidence": "The module's Main definitions list names `WeierstrassCurve.Affine.Point.equivOfEq`, but untruncated repository grep finds no declaration; only the internal coordinate lemma `cast_some` exists at line 229.",
+   "file": "TauCeti/AlgebraicGeometry/EllipticCurve/Affine/PointVariableChange.lean",
+   "fix": "Implement the documented `equivOfEq : V = V' \u2192 V.Point \u2243+ V'.Point` (with its pointwise API), or remove it from the promised interface if the roadmap consumer is changed to use `AddEquiv.cast` directly.",
+   "issue": "The documented public `Point.equivOfEq` equality-transport operation is absent, so consumers cannot use the advertised named API to chain a curve equality with the variable-change equivalence.",
+   "line": 18
+  }
+ ],
+ "head_sha": "36560ac0601ac68bd7eed0f7f0c690ae04299d8c",
+ "merge_base_sha": "549bd441cbbe1dd26e8dbdc0a0f87cdf4ce42c67",
+ "mode": "manual",
+ "model": "gpt-5.6-sol",
+ "pr": 2755,
+ "prices_sha": "387b989081a1",
+ "prompt_policy": "reactivation",
+ "prompt_sha256": "482f3242ff128f8232c69faaabe58fcbe3e59f32df90502357d670ed62509f13",
+ "provider": "codex",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "api-design",
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "b8161ef29f1bf922d3f9aea2b1b1e298bcd06078",
+ "rubrics_version": "ce88b39773d791a9",
+ "run_id": "r-20260811T082316Z-2755-api-design-c7c29b",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-08-11T08:23:16Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "The public API exposes implementation details while omitting the advertised equality transport and normal-form lemmas for its canonical maps.",
+ "transcript_blob": "1443812920b5cd6524a7f26bf5872126ed47dd16a830679e684eda169b49e494",
+ "usage": {
+  "cache_write_input_tokens": 0,
+  "cached_input_tokens": 34304,
+  "input_tokens": 54727,
+  "output_tokens": 1071,
+  "reasoning_output_tokens": 222
+ },
+ "verdict": "request_changes"
+}

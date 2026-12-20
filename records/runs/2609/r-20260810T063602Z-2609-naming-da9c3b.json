@@ -1,0 +1,132 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 1.7414669999999999,
+   "model": "claude-opus-5",
+   "returncode": 0,
+   "secs": 438.0,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 83146,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 83146,
+    "cache_read_input_tokens": 786774,
+    "inference_geo": "not_available",
+    "input_tokens": 214,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 4213,
+       "ephemeral_5m_input_tokens": 0
+      },
+      "cache_creation_input_tokens": 4213,
+      "cache_read_input_tokens": 95474,
+      "input_tokens": 1,
+      "output_tokens": 3628,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 20622,
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "4783c8e7a1bc96e370afcefcf41ad34a5734e12d",
+ "cost_usd": 1.741467,
+ "dedupe_key": "TauCetiProject/TauCeti|2609|effae585a60745e6ccdd7168d6202dcf57c0e1f4|naming|claude-opus-5|ce88b39773d791a9|production|1",
+ "diff_blob": "882b4e2275ee3b4346fe98b428568a4095dbadcc058aa18f3c5e5b80ecc88e1f",
+ "diff_sha256": "882b4e2275ee3b4346fe98b428568a4095dbadcc058aa18f3c5e5b80ecc88e1f",
+ "duration_s": 438.0,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "grep 'def .*Polynomial' Mathlib/AlgebraicGeometry/EllipticCurve/ -> twoTorsionPolynomial, negPolynomial, polynomial{,X,Y,Z}, localPolynomial; zero `Poly` hits. grep 'def .*Poly\\b' TauCeti/ -> only GradedRing.lean:190 `private def discriminantPoly`. Rubric: \"Check adjacent declarations first: consistency beats a theoretically better name.\"",
+   "file": "TauCeti/AlgebraicGeometry/EllipticCurve/NodePolynomial.lean",
+   "fix": "Rename `nodePoly` to `nodePolynomial` and propagate through `nodePoly_def`, `map_nodePoly`, `nodePoly_discrim`, `map_nodePoly_discrim`, `nodePoly_map_eq_quadratic`, `variableChange_nodePoly`, and the two splitting criteria.",
+   "issue": "`nodePoly` abbreviates `Polynomial`, which no declaration in the `WeierstrassCurve` namespace does: Mathlib has `twoTorsionPolynomial` (Weierstrass.lean:305), `negPolynomial` (Affine/Formula.lean:96), `polynomial`/`polynomialX`/`polynomialY` (Affine/Basic.lean:96,176,192), `localPolynomial` (LFunction.lean:43). TauCeti's public defs likewise spell it out (`definingPolynomial`, `toPolynomial`, directory `DivisionPolynomial`); the only `Poly` in the repo is `private def discriminantPoly`. The PR's own file is `NodePolynomial.lean` and its docstring says \"node polynomial\".",
+   "line": 81
+  },
+  {
+   "evidence": "Mathlib/Algebra/Polynomial/Splits.lean:373,621 and Mathlib grep for `_splits_iff` as a suffix returns nothing; TauCeti/NumberTheory/Multiquadratic/Galois/Basic.lean:144, TauCeti/RepresentationTheory/CharacterTable/Dixon/Prime.lean:145.",
+   "file": "TauCeti/AlgebraicGeometry/EllipticCurve/NodePolynomial.lean",
+   "fix": "Rename to `splits_nodePolynomial_map_iff_isSquare`, `splits_nodePolynomial_map_iff_exists_artinSchreier_of_two_eq_zero`, and `splits_variableChange_nodePolynomial_map_iff`.",
+   "issue": "`nodePoly_map_splits_iff_isSquare`, `nodePoly_map_splits_iff_exists_artinSchreier_of_two_eq_zero` (line 205) and `variableChange_nodePoly_map_splits_iff` (line 173) place the `Splits` predicate as a suffix. The naming doc says predicates go in prefix position (`isClosed_Icc`, not `Icc_isClosed`), Mathlib follows it for `Splits` conclusions (`splits_iff_card_roots`, `splits_mul_iff_right`, `splits_iff_comp_splits_of_natDegree_eq_one`), TauCeti follows it (`splits_definingPolynomial`, `splits_X_sq_sub_C`, `splits_X_pow_exponent_sub_one`), and so does this PR's other file (`splits_quadratic_iff_isSquare`, QuadraticDiscriminant.lean:137).",
+   "line": 195
+  },
+  {
+   "evidence": "Lines 97-99: `theorem nodePoly_discrim (W : WeierstrassCurve A) : discrim W.c\u2084 (W.a\u2081 * W.c\u2084) (-(54 * W.b\u2086 - 3 * W.b\u2082 * W.b\u2084 + W.a\u2082 * W.c\u2084)) = -(W.c\u2084 * W.c\u2086)` \u2014 no occurrence of `nodePoly`. Same at 124-126.",
+   "file": "TauCeti/AlgebraicGeometry/EllipticCurve/NodePolynomial.lean",
+   "fix": "Rename to `discrim_nodePolynomial` and `discrim_map_nodePolynomial`, and state the coefficient triple as the one `nodePolynomial_def`/`nodePolynomial_map_eq_quadratic` produce (or reference them in the docstring) so the `nodePolynomial` in the name is discharged by an adjacent lemma.",
+   "issue": "`nodePoly_discrim` and `map_nodePoly_discrim` (line 124) name a fact about `nodePoly`, but neither statement mentions `nodePoly` \u2014 both are identities about the raw triple `discrim W.c\u2084 (W.a\u2081 * W.c\u2084) (-(54 * W.b\u2086 - \u2026))`, whose third argument is the negation of the constant appearing in `nodePoly`. The name asserts a correspondence the statement does not carry. Word order is also inverted relative to the head-first convention used by the sibling `derivative_quadratic` (QuadraticDiscriminant.lean:71) and Mathlib's `natDegree_quadratic`/`discrim_le_zero`.",
+   "line": 97
+  },
+  {
+   "evidence": "Line 105 `lemma map_nodePoly (\u03c6 : A \u2192+* B) (W : WeierstrassCurve A) : (W.map \u03c6).nodePoly = W.nodePoly.map \u03c6` vs line 124 `lemma map_nodePoly_discrim \u2026 : discrim (\u03c6 W.c\u2084) \u2026 = \u03c6 (-(W.c\u2084 * W.c\u2086))`; Mathlib `WeierstrassCurve.map_c\u2084` is `(W.map \u03c6).c\u2084 = \u03c6 W.c\u2084`.",
+   "file": "TauCeti/AlgebraicGeometry/EllipticCurve/NodePolynomial.lean",
+   "fix": "Either state it for `W.map \u03c6` (`discrim (W.map \u03c6).c\u2084 ((W.map \u03c6).a\u2081 * (W.map \u03c6).c\u2084) \u2026 = -((W.map \u03c6).c\u2084 * (W.map \u03c6).c\u2086)`) so `map_` keeps the meaning `map_nodePoly` gives it, or drop the `map_` prefix and name it `discrim_map_nodePolynomial`.",
+   "issue": "`map_nodePoly_discrim` reuses the `map_` prefix in a second sense. Two declarations earlier `map_nodePoly` (line 105) uses `map_` for \"of the base-changed curve\" (`(W.map \u03c6).nodePoly = \u2026`), matching Mathlib's `WeierstrassCurve.map_c\u2084`; here `map_` instead means \"apply \u03c6 to both sides\", and the statement is written with `\u03c6 W.c\u2084` rather than `(W.map \u03c6).c\u2084`.",
+   "line": 124
+  }
+ ],
+ "head_sha": "effae585a60745e6ccdd7168d6202dcf57c0e1f4",
+ "merge_base_sha": "cd3b37ea387aeea5b6a1036fed4342b081aa3964",
+ "mode": "commit",
+ "model": "claude-opus-5",
+ "pr": 2609,
+ "prices_sha": "387b989081a1",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "ad9d4d272396426f7331790164ebf1ed7f1dc0e8b8984833a16a317ec2e32c39",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "naming",
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "b8161ef29f1bf922d3f9aea2b1b1e298bcd06078",
+ "rubrics_version": "ce88b39773d791a9",
+ "run_id": "r-20260810T063602Z-2609-naming-da9c3b",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-08-10T06:36:02Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "The core definition abbreviates `Polynomial` to `Poly` against uniform precedent in both the `WeierstrassCurve` namespace and TauCeti, and `NodePolynomial.lean` puts the `Splits` predicate in suffix position where the PR's own quadratic file and the rest of the repo use the prefix. The two `discrim` lemmas also carry names claiming a `nodePoly` their statements never mention, and reuse the `map_` prefix in a second, conflicting sense.",
+ "transcript_blob": "cb686a1748bd01c95dfae29ee122047a3cd8407c6f7f0504e35700104294fe4b",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 83146,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "cache_creation_input_tokens": 83146,
+  "cache_read_input_tokens": 786774,
+  "inference_geo": "not_available",
+  "input_tokens": 214,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 4213,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 4213,
+    "cache_read_input_tokens": 95474,
+    "input_tokens": 1,
+    "output_tokens": 3628,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 20622,
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}

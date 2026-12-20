@@ -1,0 +1,125 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 1.6003504999999998,
+   "model": "claude-opus-5",
+   "returncode": 0,
+   "secs": 273.0,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 61281,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 61281,
+    "cache_read_input_tokens": 1032391,
+    "inference_geo": "not_available",
+    "input_tokens": 34,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 2094,
+       "ephemeral_5m_input_tokens": 0
+      },
+      "cache_creation_input_tokens": 2094,
+      "cache_read_input_tokens": 75757,
+      "input_tokens": 2,
+      "output_tokens": 6284,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 18847,
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "fbe4961ee9c6426eeca7d14dbfb9200dd93fe0bf",
+ "cost_usd": 1.60035,
+ "dedupe_key": "TauCetiProject/TauCeti|2247|3865891d8e4ff4b8ae540085b85efa50f510730d|proof-quality|claude-opus-5|ce88b39773d791a9|production|3",
+ "diff_blob": "af3d59b162f4feb4e033a82d72e3f61f6fc0e3fddafd4d18739f227e55f5cae8",
+ "diff_sha256": "af3d59b162f4feb4e033a82d72e3f61f6fc0e3fddafd4d18739f227e55f5cae8",
+ "duration_s": 273.0,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "Line 159-169 concludes `\u00ac(u\u00b2x\u2081+r = u\u00b2x\u2082+r \u2227 u\u00b3y\u2081+u\u00b2sx\u2081+t = W.negY (u\u00b2x\u2082+r) (u\u00b3y\u2082+u\u00b2sx\u2082+t))`; line 184-186 is that second conjunct with `x\u2082 := x\u2081, y\u2082 := y\u2081`, and its proof at 187-188 is verbatim the tail of the lemma's proof at 168-169.",
+   "file": "TauCeti/AlgebraicGeometry/EllipticCurve/Affine/Point.lean",
+   "fix": "Replace lines 184-188 with `have h\u03a6y := fun h \u21a6 variableChange_negY_ne W C hxy \u27e8rfl, h\u27e9` \u2014 after `obtain rfl := Y_eq_of_Y_ne h\u2081 h\u2082 rfl hy`, `hxy` is `\u00ac(x\u2081 = x\u2081 \u2227 y\u2081 = (C \u2022 W).negY x\u2081 y\u2081)`, exactly the lemma's hypothesis instantiated at `x\u2082 := x\u2081, y\u2082 := y\u2081`.",
+   "issue": "`h\u03a6y` re-proves `variableChange_negY_ne` (line 159) inline: `rw [variableChange_negY]` followed by the same `mul_left_cancel\u2080 (pow_ne_zero 3 hu) (by linear_combination \u2026)` cancellation as line 169.",
+   "line": "184"
+  },
+  {
+   "evidence": "Lines 166, 262: `mul_left_cancel\u2080 (pow_ne_zero 2 hu) (by linear_combination hX)`; lines 169, 188, 264: `mul_left_cancel\u2080 (pow_ne_zero 3 hu) (by linear_combination \u2026)`; line 199: the same fact via `simpa [mul_right_inj' (pow_ne_zero 2 hu)] using hx`.",
+   "file": "TauCeti/AlgebraicGeometry/EllipticCurve/Affine/Point.lean",
+   "fix": "Add one private lemma (e.g. injectivity of `fun p : F \u00d7 F \u21a6 ((C.u : F)^2 * p.1 + C.r, (C.u : F)^3 * p.2 + (C.u : F)^2 * C.s * p.1 + C.t)`, or an `X`-injectivity iff plus the `Y` cancellation) and use it at all six sites; that also removes the default-simp-set `simpa` at line 199.",
+   "issue": "The cancellation `u^k \u00b7 a + c = u^k \u00b7 b + c \u2192 a = b` for the change-of-variables coordinates is written out at five sites in three different shapes rather than factored: lines 166, 169, 188, 262, 264, plus the non-`only` `simpa [mul_right_inj' (pow_ne_zero 2 hu)] using hx` at line 199.",
+   "line": "262"
+  },
+  {
+   "evidence": "Lines 104-109 contain the full six-line `grobner` proof inside a `have`; `grep -rn \"variableChange\" mathlib/Mathlib/AlgebraicGeometry/EllipticCurve/Affine/*.lean` shows Mathlib has no such lemma (only `equation_iff_variableChange`/`nonsingular_iff_variableChange` for the `mk 1 x 0 y` normalisation).",
+   "file": "TauCeti/AlgebraicGeometry/EllipticCurve/Affine/Point.lean",
+   "fix": "Extract `key` as `variableChange_evalEval_polynomial : W.toAffine.polynomial.evalEval (u\u00b2x + r) (u\u00b3y + u\u00b2sx + t) = u^6 * (C \u2022 W).toAffine.polynomial.evalEval x y` next to the X/Y laws, and have `variableChange_equation_iff` `rw` with it.",
+   "issue": "The `u\u2076` scaling law of the Weierstrass polynomial \u2014 stated in the docstring at line 97-98 and the fundamental fact of the section \u2014 is a local `have key`, while the two derivative laws it parallels (`variableChange_evalEval_polynomialX/Y`, lines 116, 127) are public lemmas; anyone needing the polynomial law must re-derive it.",
+   "line": "104"
+  }
+ ],
+ "head_sha": "3865891d8e4ff4b8ae540085b85efa50f510730d",
+ "merge_base_sha": "f1d72f954880bb790cf4825443fe16e3d8aa8805",
+ "mode": "commit",
+ "model": "claude-opus-5",
+ "pr": 2247,
+ "prices_sha": "387b989081a1",
+ "prompt_policy": "reactivation",
+ "prompt_sha256": "8b6d4afa6e9099fe99b80de81894aae7e2eeb6ff5299b50510e563e508182a8e",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 3,
+ "rubric": "proof-quality",
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "b8161ef29f1bf922d3f9aea2b1b1e298bcd06078",
+ "rubrics_version": "ce88b39773d791a9",
+ "run_id": "r-20260807T235206Z-2247-proof-quality-c547dd",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-08-07T23:52:06Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "All three prior findings are fixed and the tactic mix is robust throughout. Three residual issues: a five-line hypothesis re-proves the file's own `variableChange_negY_ne`, the same coordinate-cancellation idiom is written out at five sites, and the `u\u2076` polynomial scaling law is hidden in a local `have` while its two sibling derivative laws are public.",
+ "transcript_blob": "0d25f2565a2e8876a66f27a4acf8e63b68e6336aef9b4eb192dc646c02e9e635",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 61281,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "cache_creation_input_tokens": 61281,
+  "cache_read_input_tokens": 1032391,
+  "inference_geo": "not_available",
+  "input_tokens": 34,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 2094,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 2094,
+    "cache_read_input_tokens": 75757,
+    "input_tokens": 2,
+    "output_tokens": 6284,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 18847,
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}

@@ -1,0 +1,118 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 1.4807725,
+   "model": "claude-opus-5",
+   "returncode": 0,
+   "secs": 317.3,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 56635,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 56635,
+    "cache_read_input_tokens": 667985,
+    "inference_geo": "not_available",
+    "input_tokens": 21,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 849,
+       "ephemeral_5m_input_tokens": 0
+      },
+      "cache_creation_input_tokens": 849,
+      "cache_read_input_tokens": 75155,
+      "input_tokens": 2,
+      "output_tokens": 2156,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 23213,
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "fbe4961ee9c6426eeca7d14dbfb9200dd93fe0bf",
+ "cost_usd": 1.480773,
+ "dedupe_key": "TauCetiProject/TauCeti|2254|81faf50aff66f37ab7392bb0034b8fead9fef855|generality|claude-opus-5|ce88b39773d791a9|production|1",
+ "diff_blob": "c43a48218b561d28f0df892475a0ad1859aa94d600b2f067eb39569bba401853",
+ "diff_sha256": "c43a48218b561d28f0df892475a0ad1859aa94d600b2f067eb39569bba401853",
+ "duration_s": 317.3,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "Expanding the definition twice: `a\u2082'' = D*(D*a\u2082 - n*a\u2081^2) - n*(t*a\u2081)^2 = D^2*a\u2082 - n*(2*t^2 - 4*n)*a\u2081^2`, `a\u2083'' = D^2*t^2*a\u2083`, `a\u2084'' = D^4*a\u2084 - 2*D^2*n*(2*t^2-4*n)*a\u2081*a\u2083`, `a\u2086'' = D^6*a\u2086 - D^4*n*(2*t^2-4*n)*a\u2083^2` (D = t^2-4n); these are exactly the coefficients of `E.quadraticTwistOf (t^2) (2*t^2*n-4*n^2)`, whose own D is `t^4-8t^2n+16n^2 = D^2`. Split factorization: `(t^2-2n)+(2n) = t^2`, `(t^2-2n)*(2n) = 2*t^2*n-4*n^2`. `Mathlib/Algebra/Ring/Units.lean:102: theorem IsUnit.neg_iff`.",
+   "file": "TauCeti/AlgebraicGeometry/EllipticCurve/QuadraticTwist.lean",
+   "fix": "Add the unconditional composition lemma (`ext <;> ring`) and the split-twist lemma \u2014 the latter is `quadraticTwistOf_one_zero` combined with `exists_smul_quadraticTwistOf_eq E 1 0 (b := r) (ha : IsUnit (s - r))`, since `a * 1 + 2 * b = r + s` and `b ^ 2 + a * b * 1 + a ^ 2 * 0 = r * s` for `a = s - r`, `b = r`. Then derive `exists_smul_eq_quadraticTwistOf_quadraticTwistOf` from them instead of re-running `grobner`.",
+   "issue": "`exists_smul_eq_quadraticTwistOf_quadraticTwistOf` is proved by a separate `grobner` computation, but it is a special case of two facts already within reach. (a) The double twist is unconditionally *equal* to a single twist: `(E.quadraticTwistOf t n).quadraticTwistOf t n = E.quadraticTwistOf (t^2) (2*t^2*n - 4*n^2)`, no hypothesis, `ext <;> ring`. (b) Twisting by a split quadratic is trivial: `IsUnit (s - r) \u2192 \u2203 C : VariableChange A, C \u2022 E = E.quadraticTwistOf (r + s) (r * s)`. The current statement is (a)+(b) at `r = t^2 - 2*n`, `s = 2*n` (`s - r = -(t^2 - 4*n)`, so the hypothesis is unchanged via `IsUnit.neg_iff`), and (b) also subsumes the `(1,0)` case.",
+   "line": 193
+  },
+  {
+   "evidence": "`\u0394_quadraticTwistOf : (E.quadraticTwistOf t n).\u0394 = (t ^ 2 - 4 * n) ^ 6 * E.\u0394` (line 156); `Mathlib/Algebra/Group/Commute/Units.lean:99: lemma isUnit_pow_iff (hn : n \u2260 0) : IsUnit (a ^ n) \u2194 IsUnit a`; `isUnit_of_mul_isUnit_left` (used e.g. Mathlib/RingTheory/Ideal/Nonunits.lean:39).",
+   "file": "TauCeti/AlgebraicGeometry/EllipticCurve/QuadraticTwist.lean",
+   "fix": "State `theorem isElliptic_quadraticTwistOf_iff [E.IsElliptic] : (E.quadraticTwistOf t n).IsElliptic \u2194 IsUnit (t ^ 2 - 4 * n)` (converse: `isElliptic_iff`, `\u0394_quadraticTwistOf`, `isUnit_of_mul_isUnit_left`, `isUnit_pow_iff (by norm_num)`), and keep the current implication as `.mpr` if a non-iff form is wanted.",
+   "issue": "`isElliptic_quadraticTwistOf` states only `IsUnit (t^2 - 4*n) \u2192 (E.quadraticTwistOf t n).IsElliptic`. Given `[E.IsElliptic]` the converse is free from `\u0394_quadraticTwistOf`, so the natural statement is the iff; the PR description already asserts the sharper form (\"elliptic ... exactly when D \u2260 0\") that the lemma does not provide.",
+   "line": 174
+  }
+ ],
+ "head_sha": "81faf50aff66f37ab7392bb0034b8fead9fef855",
+ "merge_base_sha": "f1d72f954880bb790cf4825443fe16e3d8aa8805",
+ "mode": "commit",
+ "model": "claude-opus-5",
+ "pr": 2254,
+ "prices_sha": "387b989081a1",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "b41a230bb68f9fd6bf98d42756e0dd656f1b3acca56eab7fa4fc0a70e4b219fb",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "generality",
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "b8161ef29f1bf922d3f9aea2b1b1e298bcd06078",
+ "rubrics_version": "ce88b39773d791a9",
+ "run_id": "r-20260808T061411Z-2254-generality-b623c6",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-08-08T06:14:11Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "The ring-level `CommRing`/`IsUnit` statements are the right level and correctly generalize the field-level roadmap seeds. Two levels are wrong: the double-twist theorem is an ad-hoc special case of a split-quadratic statement that follows in two lines from lemmas already in this file, and the ellipticity criterion is stated as an implication where the iff is free and sharp.",
+ "transcript_blob": "79cbb4fb63fb7550d41d16a87111acbe8239eb448bfb7bdd8b09b1cdcd6b6f1d",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 56635,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "cache_creation_input_tokens": 56635,
+  "cache_read_input_tokens": 667985,
+  "inference_geo": "not_available",
+  "input_tokens": 21,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 849,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 849,
+    "cache_read_input_tokens": 75155,
+    "input_tokens": 2,
+    "output_tokens": 2156,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 23213,
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}

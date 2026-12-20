@@ -1,0 +1,153 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 3.396445999999999,
+   "model": "claude-opus-5",
+   "returncode": 0,
+   "secs": 406.1,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 115629,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 115629,
+    "cache_read_input_tokens": 3109522,
+    "inference_geo": "not_available",
+    "input_tokens": 64,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 1858,
+       "ephemeral_5m_input_tokens": 0
+      },
+      "cache_creation_input_tokens": 1858,
+      "cache_read_input_tokens": 130312,
+      "input_tokens": 2,
+      "output_tokens": 3878,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 27403,
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "6c5c9cc20e3c5676bf444c54f78a37a56bc7ed8c",
+ "cost_usd": 3.396446,
+ "dedupe_key": "TauCetiProject/TauCeti|2574|f5ca5731fbe29a3b67d1ef5d397d908fc280c921|reuse|claude-opus-5|ce88b39773d791a9|production|1",
+ "diff_blob": "44f84c1ebe4c71acccdd4a3a9ac086d5002990b253eceb4dc434ce4a1307b142",
+ "diff_sha256": "44f84c1ebe4c71acccdd4a3a9ac086d5002990b253eceb4dc434ce4a1307b142",
+ "duration_s": 406.1,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "mathlib/Mathlib/Order/Bounds/Defs.lean:45 `def IsLeast (s) (a) := a \u2208 s \u2227 a \u2208 lowerBounds s` with `@[to_dual]` giving `IsGreatest`; mathlib/Mathlib/Order/Bounds/Basic.lean:830 `@[to_dual] theorem IsLeast.unique ... := le_antisymm (Ha.right Hb.left) (Hb.right Ha.left)`. code/TauCeti/Algebra/Order/Group/ConvexSubgroup.lean:148 `instance : PartialOrder (ConvexSubgroup \u0393)`. The same file already uses Mathlib's `IsGreatest` at CofinalIdealGreatest.lean:237, and TauCeti/Algebra/Order/Group/Cofinal.lean:196 states the order-theoretic half of the same Lemma 7.2 as `IsGreatest {K : ConvexSubgroup \u0393 | \u2200 \u03b3 \u2208 S, IsCofinalElement K.toSubgroup \u03b3}`.",
+   "file": "TauCeti/RingTheory/Valuation/CofinalIdealGreatest.lean",
+   "fix": "Delete both declarations. State the results with `IsGreatest {K | IdealCofinalFor v K I} H` (e.g. `isGreatestIdealCofinal_closure_singleton_of_span`, `exists_isGreatestIdealCofinal*`, `isGreatestIdealCofinal_characteristicSubgroupOfIdeal`) and use `IsGreatest.unique` for uniqueness; the `.1`/`.2` projections used throughout are unchanged.",
+   "issue": "`IsGreatestIdealCofinal v I H := IdealCofinalFor v H I \u2227 \u2200 K, IdealCofinalFor v K I \u2192 K \u2264 H` is definitionally Mathlib's `IsGreatest {K | IdealCofinalFor v K I} H` (`IsGreatest s a := a \u2208 s \u2227 a \u2208 upperBounds s`, `upperBounds s = {x | \u2200 \u2983a\u2984, a \u2208 s \u2192 a \u2264 x}`), and `IsGreatestIdealCofinal.unique` (line 154, `le_antisymm (hK.2 H hH.1) (hH.2 K hK.1)`, zero consumers) is verbatim `IsGreatest.unique`. `ConvexSubgroup` has a `PartialOrder` instance, so `IsGreatest.unique` applies directly.",
+   "line": 150
+  },
+  {
+   "evidence": "CharacteristicGroup.lean:106-109 `CofinalValue.of_le ... := fun \u03b3 h\u03b3 \u21a6 let \u27e8n, hn\u27e9 := h \u03b3 h\u03b3; \u27e8n, lt_of_le_of_lt (pow_le_pow_left' (v.restrict_le_iff.mpr hba) n) hn\u27e9` vs CofinalIdeal.lean:89-91, identical. `grep -rn \"CofinalValue\\.of_le\\|CofinalValue\\.le_one\" code/TauCeti/` returns only the two declaration sites.",
+   "file": "TauCeti/RingTheory/Valuation/CofinalIdeal.lean",
+   "fix": "Move `CofinalValueFor` into `CharacteristicGroup.lean` and define `CofinalValue v a := CofinalValueFor v \u22a4 a` (or drop `CofinalValue` entirely), deleting `CofinalValue.of_le` and `CofinalValue.le_one` in favour of `CofinalValueFor.of_le` / `CofinalValueFor.lt_one`.",
+   "issue": "`CofinalValueFor.of_le` (lines 87-91) is textually the same proof as the pre-existing `CofinalValue.of_le`, and `CofinalValueFor.lt_one` (line 168) strictly strengthens `CofinalValue.le_one`; the PR's own `cofinalValueFor_top_iff` (line 198) proves `CofinalValue v a \u2194 CofinalValueFor v \u22a4 a`. After this PR both `CofinalValue.of_le` and `CofinalValue.le_one` have zero consumers anywhere in the repo \u2014 a dead parallel API.",
+   "line": 87
+  },
+  {
+   "evidence": "CofinalIdealGreatest.lean:312-320 `private theorem exists_pow_ne_zero_mem_of_radical_eq (hrad : I.radical = J.radical) (ha : a \u2208 I) : \u2203 n, n \u2260 0 \u2227 a ^ n \u2208 J`; with `hrad.symm` and `htJ : t \u2208 J` it yields exactly `\u2203 n \u2260 0, t ^ n \u2208 I`.",
+   "file": "TauCeti/RingTheory/Valuation/CofinalIdealGreatest.lean",
+   "fix": "Replace lines 528-533 with `obtain \u27e8n, hn0, hn\u27e9 := exists_pow_ne_zero_mem_of_radical_eq hrad.symm htJ` followed by `exact cofinalValueFor_top_iff.mp ((cofinalValueFor_pow_iff (Nat.pos_of_ne_zero hn0)).mp (cofinalValueFor_top_iff.mpr (hall _ hn)))`.",
+   "issue": "Lines 528-531 re-derive the file's own private `exists_pow_ne_zero_mem_of_radical_eq` (line 312) inline: same `Ideal.mem_radical_iff` extraction plus the same `n = 0 \u21d2 ideal is \u22a4` case split. The lemma's docstring even claims it is \"used in both directions below\", but it is applied only at lines 328 and 387.",
+   "line": 528
+  },
+  {
+   "evidence": "CofinalIdeal.lean:211-213 `theorem not_cofinalValueFor_one ... : \u00ac CofinalValueFor v H 1 := fun h \u21a6 absurd h.lt_one (by simp)` vs line 255 `exact absurd hn.lt_one (by simp)` where `hn : CofinalValueFor v H.toSubgroup 1`.",
+   "file": "TauCeti/RingTheory/Valuation/CofinalIdeal.lean",
+   "fix": "Use `exact absurd hn (not_cofinalValueFor_one v H.toSubgroup)`.",
+   "issue": "`isRadical_cofinalIdeal`'s `n = 0` branch writes `exact absurd hn.lt_one (by simp)`, which is the body of `not_cofinalValueFor_one` (line 211-213) repeated verbatim instead of applied.",
+   "line": 255
+  },
+  {
+   "evidence": "`grep -rn \"idealCofinalFor_bot\\|isGreatestIdealCofinal_bot\" code/TauCeti/` gives only lines 86, 161 and the single use at 163.",
+   "file": "TauCeti/RingTheory/Valuation/CofinalIdealGreatest.lean",
+   "fix": "Delete both. If the `\u22a5` case is ever wanted it is `isGreatestIdealCofinal_top_of_forall_eq_zero (fun a ha \u21a6 by simp [Ideal.mem_bot.mp ha])`.",
+   "issue": "`isGreatestIdealCofinal_bot` is the `I = \u22a5` special case of `isGreatestIdealCofinal_top_of_forall_eq_zero` (line 303) and has no consumers; its only helper `idealCofinalFor_bot` (line 86) has no other consumer either.",
+   "line": 161
+  },
+  {
+   "evidence": "Line 107-110 `\u2203 (a : A) (_ : a \u2208 I) (h : (ofClass v) a \u2260 0), valueGroup.mk (.ofClass v) 1 a _ h \u2208 characteristicSubgroup v` vs line 169-170 `valueSet v I := {\u03b3 | \u2203 a \u2208 I, v.restrict a = (\u03b3 : ValueGroup\u2080 _)}`; `v.restrict_eq_mk` (used at line 199) is the translation between the two in both directions.",
+   "file": "TauCeti/RingTheory/Valuation/CofinalIdealGreatest.lean",
+   "fix": "Move `valueSet` above line 107 and define `IdealMeetsCharacteristic v I := (valueSet v I \u2229 (characteristicSubgroup v : Set _)).Nonempty`, or add the equivalence lemma and route the two helpers through it.",
+   "issue": "`IdealMeetsCharacteristic` re-spells, as a raw nested existential with a `valueGroup.mk` proof binder, exactly `(valueSet v I \u2229 characteristicSubgroup v).Nonempty` for the `valueSet` defined at line 169 in the same file \u2014 two parallel spellings of \"the values of `I`\", with no bridge between them, which forces `valueGroup.mk` plumbing in `lt_one_of_not_idealMeetsCharacteristic` and `not_mem_characteristicSubgroup_of_pow_mem`.",
+   "line": 107
+  },
+  {
+   "evidence": "`grep -rn \"idealCofinalFor_def\\|idealMeetsCharacteristic_def\" code/TauCeti/` returns only the declaration sites at lines 80 and 115.",
+   "file": "TauCeti/RingTheory/Valuation/CofinalIdealGreatest.lean",
+   "fix": "Delete both; the definitions unfold by `Iff.rfl` at the call sites that need it, as `cofinalValueFor_def` already does.",
+   "issue": "`idealCofinalFor_def` (line 80) and `idealMeetsCharacteristic_def` (line 115) are `Iff.rfl` restatements of the definitions immediately above them, are deliberately not `@[simp]` by their own docstrings, and have zero consumers in the repo.",
+   "line": 80
+  }
+ ],
+ "head_sha": "f5ca5731fbe29a3b67d1ef5d397d908fc280c921",
+ "merge_base_sha": "a5e1a670e970f6314e426c162658f017f35e71bd",
+ "mode": "manual",
+ "model": "claude-opus-5",
+ "pr": 2574,
+ "prices_sha": "387b989081a1",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "1a01e17dce1a1ea088cc48d721f109e53ed3a38a096a6de036a2bb0ae92a4d32",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "reuse",
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "b8161ef29f1bf922d3f9aea2b1b1e298bcd06078",
+ "rubrics_version": "ce88b39773d791a9",
+ "run_id": "r-20260809T203315Z-2574-reuse-e223d2",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-08-09T20:33:15Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "`IsGreatestIdealCofinal` and `IsGreatestIdealCofinal.unique` re-implement Mathlib's `IsGreatest` and `IsGreatest.unique` (defeq, same proof term), even though the imported `TauCeti.isGreatest_convexSubgroup_isCofinalElement` already states the same Lemma 7.2 content with Mathlib's `IsGreatest`. Several further duplications: the new `CofinalValueFor` lemmas leave the pre-existing `CofinalValue.of_le`/`le_one` as dead \u22a4-specializations, and two proofs re-derive lemmas the same files already prove.",
+ "transcript_blob": "0fd6091ad16834ae544bbf59aefbed974f9559e1177ab8e6affa43434e52a587",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 115629,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "cache_creation_input_tokens": 115629,
+  "cache_read_input_tokens": 3109522,
+  "inference_geo": "not_available",
+  "input_tokens": 64,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 1858,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 1858,
+    "cache_read_input_tokens": 130312,
+    "input_tokens": 2,
+    "output_tokens": 3878,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 27403,
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "block"
+}

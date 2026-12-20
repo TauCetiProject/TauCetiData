@@ -1,0 +1,125 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.8711334999999999,
+   "model": "claude-opus-5",
+   "returncode": 0,
+   "secs": 182.0,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 38130,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 38130,
+    "cache_read_input_tokens": 319807,
+    "inference_geo": "not_available",
+    "input_tokens": 386,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 3760,
+       "ephemeral_5m_input_tokens": 0
+      },
+      "cache_creation_input_tokens": 3760,
+      "cache_read_input_tokens": 50911,
+      "input_tokens": 2,
+      "output_tokens": 2624,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 13120,
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "88b06f05ae23aaec60ae34e014dd2f0e385b1713",
+ "cost_usd": 0.871133,
+ "dedupe_key": "TauCetiProject/TauCeti|2268|b0214509b29421f81fa26a280ce84cbabf1acc17|proof-quality|claude-opus-5|ce88b39773d791a9|production|1",
+ "diff_blob": "53cd1977404a87f24170c321df216a9eeedbc5e4209aced4c4f19db614b31b99",
+ "diff_sha256": "53cd1977404a87f24170c321df216a9eeedbc5e4209aced4c4f19db614b31b99",
+ "duration_s": 182.0,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "Mathlib/Algebra/Algebra/Equiv.lean:190 `theorem coe_toAlgHom : DFunLike.coe e.toAlgHom = e := rfl`; Mathlib/Algebra/Algebra/Hom.lean:150 `theorem coe_toRingHom (f : A \u2192\u2090[R] B) : \u21d1(f : A \u2192+* B) = f := rfl` \u2014 the stated LHS `\u21d1\u03c3.toAlgHom.toRingHom` matches the latter, not the former.",
+   "file": "TauCeti/AlgebraicGeometry/EllipticCurve/GaloisDescent.lean",
+   "fix": "Use `(AlgHom.coe_toRingHom _).trans (AlgEquiv.coe_toAlgHom \u03c3)`, or drop `hap` entirely \u2014 `AlgHom.coe_toRingHom` and `AlgEquiv.coe_toAlgHom` are both `@[simp, norm_cast]`, so the `simpa`s normalise the coercion without it.",
+   "issue": "`have hap : \u21d1\u03c3.toAlgHom.toRingHom = \u21d1\u03c3 := AlgEquiv.coe_toAlgHom \u03c3` asserts a RingHom coercion but the cited lemma is about the AlgHom coercion; the term only elaborates by unfolding both FunLike instances. The annotation makes an undocumented defeq step look lemma-backed.",
+   "line": 58
+  },
+  {
+   "evidence": "Mathlib/AlgebraicGeometry/EllipticCurve/VariableChange.lean:260-263: `@[simps] def map : VariableChange A := \u27e8Units.map \u03c6 C.u, \u03c6 C.r, \u03c6 C.s, \u03c6 C.t\u27e9`; no `map_u`/`map_r`/`map_s`/`map_t` appear literally in the file, i.e. they are the generated simp lemmas.",
+   "file": "TauCeti/AlgebraicGeometry/EllipticCurve/GaloisDescent.lean",
+   "fix": "Replace `VariableChange.map` in those simp sets with the `@[simps]`-generated `VariableChange.map_u/map_r/map_s/map_t` (these are already `@[simp]`, so plain `simpa using ...` should suffice for lines 62\u201368); keep the `VariableChange.baseChange` unfold on line 75, which has no corresponding lemma.",
+   "issue": "The four field extractions (lines 62, 64, 66, 68) and the closing step (line 75) all pass `VariableChange.map` to `simp`, unfolding the definition rather than using its generated projection lemmas. Definition-unfolding simp breaks if `map` is ever redefined (e.g. via `mapHom`), where the projection lemmas would survive.",
+   "line": 62
+  },
+  {
+   "evidence": "Mathlib/Algebra/Algebra/Hom.lean:472 `theorem ofId_apply (r) : ofId R A r = algebraMap R A r`; Mathlib/AlgebraicGeometry/EllipticCurve/Affine/Basic.lean:323 states `baseChange_nonsingular` in terms of `f`, and Point.lean:816 states `map_some` with the `f.injective` proof term, neither syntactically matching the goal here.",
+   "file": "TauCeti/AlgebraicGeometry/EllipticCurve/GaloisDescent.lean",
+   "fix": "Make the bridge explicit \u2014 `simp only [\u2190 Algebra.ofId_apply] at h \u22a2` (or `rw [Algebra.ofId_apply]`) before the `exact` \u2014 or add a one-line comment stating that `Algebra.ofId K L` and `algebraMap K L` are definitionally the same map here.",
+   "issue": "The final `exact` feeds `h : (W\u2044L).Nonsingular (algebraMap K L x\u2080) (algebraMap K L y\u2080)` to `baseChange_nonsingular (f := Algebra.ofId K L)`, whose statement is phrased in `\u21d1(Algebra.ofId K L) x\u2080`, and then closes with `Affine.Point.map_some _ _` against a goal whose coordinates are again `algebraMap`. Both steps go through unfolding `Algebra.ofId`, with nothing in the proof recording that.",
+   "line": 94
+  }
+ ],
+ "head_sha": "b0214509b29421f81fa26a280ce84cbabf1acc17",
+ "merge_base_sha": "b7168cafd2b93eb864b96cee084aeb44f2671d07",
+ "mode": "commit",
+ "model": "claude-opus-5",
+ "pr": 2268,
+ "prices_sha": "387b989081a1",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "6c239585f721c9cde950d1da7a28b7cab47d024e1a1f9035615949fe1533d156",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "proof-quality",
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "b8161ef29f1bf922d3f9aea2b1b1e298bcd06078",
+ "rubrics_version": "ce88b39773d791a9",
+ "run_id": "r-20260808T073329Z-2268-proof-quality-a3c83e",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-08-08T07:33:29Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "Proofs are short and readable, but `hap` is annotated with a type its cited lemma does not prove (it typechecks only by unfolding the AlgHom/RingHom FunLike instances), the four field `simpa`s unfold `VariableChange.map` although it is `@[simps]`, and the final `exact` in the point descent closes across `Algebra.ofId`/`algebraMap` by unfolding alone.",
+ "transcript_blob": "3b5f740d143feccde3d7e63cd709dda48cb2fec11ebbd3e836e0118638bdb817",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 38130,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "cache_creation_input_tokens": 38130,
+  "cache_read_input_tokens": 319807,
+  "inference_geo": "not_available",
+  "input_tokens": 386,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 3760,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 3760,
+    "cache_read_input_tokens": 50911,
+    "input_tokens": 2,
+    "output_tokens": 2624,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 13120,
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}

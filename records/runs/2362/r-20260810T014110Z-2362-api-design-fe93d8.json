@@ -1,0 +1,132 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 1.6303945000000004,
+   "model": "claude-opus-5",
+   "returncode": 0,
+   "secs": 276.6,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 74276,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 74276,
+    "cache_read_input_tokens": 827379,
+    "inference_geo": "not_available",
+    "input_tokens": 2089,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 2322,
+       "ephemeral_5m_input_tokens": 0
+      },
+      "cache_creation_input_tokens": 2322,
+      "cache_read_input_tokens": 88495,
+      "input_tokens": 1,
+      "output_tokens": 3653,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 18540,
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "cdd7aba4fb690ea4172e0a4ed1989b638cac928b",
+ "cost_usd": 1.630395,
+ "dedupe_key": "TauCetiProject/TauCeti|2362|1ebb2db8c4530b1e0ca7ba3be856f05454f05d79|api-design|claude-opus-5|ce88b39773d791a9|production|2",
+ "diff_blob": "c5442d9dbf3a1e8399883e049b92c7c5b5e8f543d01098c6f68ac47866c2bb64",
+ "diff_sha256": "c5442d9dbf3a1e8399883e049b92c7c5b5e8f543d01098c6f68ac47866c2bb64",
+ "duration_s": 276.6,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "grep 'hopen' LocalizationTopology.lean gives 11 occurrences across 9 declarations; no other file in TauCeti mentions `locSubring`, and `TauCeti/RingTheory/Huber/OpenIdeal.lean` (cited in Basic.lean:154) does not exist, so no criterion supplying `hopen` is available.",
+   "file": "TauCeti/RingTheory/Huber/LocalizationTopology.lean",
+   "fix": "Introduce a named predicate, e.g. `def PairOfDefinition.HasDenominatorPower (P) (T) (s) : Prop := \u2203 N, \u2200 b \u2208 P.idealOfDefinition ^ N, divByS (b : A) s \u2208 locSubring P T s`, use it uniformly in all nine signatures, and add at least one introduction lemma \u2014 the roadmap's standing hypothesis, `IsOpen (Ideal.span (T : Set A) : Set A)` (AdicSpaces/README.md \u00a70.4, lines 205-208), implies it via Wedhorn Lemma 6.6.",
+   "issue": "The standing hypothesis `hopen : \u2203 N, \u2200 b \u2208 I^N, divByS b s \u2208 locSubring P T s` is spelled inline in nine public declarations (lines 264, 295, 309, 317, 325, 332, 346, 359, 373, 383, 408), in two different spellings (`\u2200 b : P.ringOfDefinition, b \u2208 \u2026 \u2192` at 264/295 vs `\u2200 b \u2208 \u2026` elsewhere), and nothing in the repo produces it. `locTopology` and every result about it are therefore unstateable by name and uninstantiable: a consumer must reconstruct the raw existential and unfold `locSubring` by hand.",
+   "line": 309
+  },
+  {
+   "evidence": "mathlib/Mathlib/RingTheory/Localization/Away/Basic.lean:58 `noncomputable def invSelf : S := mk' S (1 : R) \u27e8x, Submonoid.mem_powers _\u27e9`; line 62 `@[simp] theorem mul_invSelf : algebraMap R S x * invSelf x = 1`.",
+   "file": "TauCeti/RingTheory/Localization/Away.lean",
+   "fix": "Either define `divByS t s := IsLocalization.Away.invSelf s * algebraMap A _ t`, or add `@[simp] theorem divByS_one (s : A) : divByS 1 s = IsLocalization.Away.invSelf s := (rfl)` so the two surfaces are linked.",
+   "issue": "`divByS 1 s` is definitionally Mathlib's `IsLocalization.Away.invSelf s` (`mk' S 1 \u27e8s, _\u27e9`), and the `@[simp]` lemma `algebraMap_mul_divByS` specialises at `t = 1` to Mathlib's `@[simp] IsLocalization.Away.mul_invSelf`. The post-PR API thus carries two unconnected names for the same element, and Mathlib's `invSelf` simp lemmas do not fire on `divByS 1 s` (its body is unexposed).",
+   "line": 37
+  },
+  {
+   "evidence": "Line 360 `{x : Localization.Away s} (hx : x \u2208 locSubring P T s)` \u2014 no `t \u2208 T` anywhere in the signature; the `t/s` statement is `isPowerBounded_divByS` at line 371.",
+   "file": "TauCeti/RingTheory/Huber/LocalizationTopology.lean",
+   "fix": "Restate as: every element of `D` is power-bounded, since `D` is bounded.",
+   "issue": "The docstring of `isPowerBounded_of_mem_locSubring` (\"The distinguished fractions `t/s` are power-bounded: they lie in `D`, which is bounded\") describes the next lemma, not this one: the statement is about an arbitrary `x \u2208 locSubring P T s`. A consumer reading the doc will miss the general lemma and reprove it.",
+   "line": 356
+  },
+  {
+   "evidence": "`locNhd` (line 165) maps `(locIdeal ^ n).toAddSubgroup` through `subtype`, so at `n = 0` it is the image of `\u22a4`, i.e. `D`; `AddSubgroup.isOpen_of_mem_nhds` is mathlib/Mathlib/Topology/Algebra/OpenSubgroup.lean:245.",
+   "file": "TauCeti/RingTheory/Huber/LocalizationTopology.lean",
+   "fix": "Add `@[simp] theorem locNhd_zero : locNhd P T s 0 = (locSubring P T s).toAddSubgroup` (from `pow_zero`/`Ideal.one_eq_top`) and `isOpen_locSubring`, via `AddSubgroup.isOpen_of_mem_nhds` applied to `hasBasis_nhds_zero_locTopology \u2026 |>.mem_of_mem trivial`.",
+   "issue": "`locSubring` is documented as \"the ring of definition `D`\" and its boundedness is exposed, but not its openness \u2014 the other half of being a ring of definition, and the fact every downstream consumer needs. It is one line from the basis, since `locNhd P T s 0` is `D`.",
+   "line": 344
+  }
+ ],
+ "head_sha": "1ebb2db8c4530b1e0ca7ba3be856f05454f05d79",
+ "merge_base_sha": "19c0256084dc3cac7d97442703c914175e127084",
+ "mode": "commit",
+ "model": "claude-opus-5",
+ "pr": 2362,
+ "prices_sha": "387b989081a1",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "b281b8d2e2edfe9dbab114335b2846586072c992509e50289aaf21d04743885d",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 2,
+ "rubric": "api-design",
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "b8161ef29f1bf922d3f9aea2b1b1e298bcd06078",
+ "rubrics_version": "ce88b39773d791a9",
+ "run_id": "r-20260810T014110Z-2362-api-design-fe93d8",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-08-10T01:41:10Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "The construction's standing hypothesis is an unnamed inline existential repeated across nine public signatures with no introduction lemma, so no consumer can instantiate `locTopology`; plus a duplicate of Mathlib's `IsLocalization.Away.invSelf`, a wrong docstring, and a missing openness lemma for the ring `D` the file names.",
+ "transcript_blob": "2ab2a58f13a27ab0ad74ade0948b22474ed9bf55910d7726eba1b0b2f9d7adb3",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 74276,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "cache_creation_input_tokens": 74276,
+  "cache_read_input_tokens": 827379,
+  "inference_geo": "not_available",
+  "input_tokens": 2089,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 2322,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 2322,
+    "cache_read_input_tokens": 88495,
+    "input_tokens": 1,
+    "output_tokens": 3653,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 18540,
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}

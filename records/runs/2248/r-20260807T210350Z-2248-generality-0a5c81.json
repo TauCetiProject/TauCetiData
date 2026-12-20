@@ -1,0 +1,125 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 1.2583795,
+   "model": "claude-opus-5",
+   "returncode": 0,
+   "secs": 354.2,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 55464,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 55464,
+    "cache_read_input_tokens": 446759,
+    "inference_geo": "not_available",
+    "input_tokens": 1542,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 3052,
+       "ephemeral_5m_input_tokens": 0
+      },
+      "cache_creation_input_tokens": 3052,
+      "cache_read_input_tokens": 71806,
+      "input_tokens": 1528,
+      "output_tokens": 5113,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 18906,
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "fbe4961ee9c6426eeca7d14dbfb9200dd93fe0bf",
+ "cost_usd": 1.258379,
+ "dedupe_key": "TauCetiProject/TauCeti|2248|1764acb49d888877638b9549d2d95a40fdb025f5|generality|claude-opus-5|ce88b39773d791a9|production|1",
+ "diff_blob": "c8f33899c0b2b7f81bb4f956c395d45821d7933dc784929f913a3bae2d9ae8a6",
+ "diff_sha256": "c8f33899c0b2b7f81bb4f956c395d45821d7933dc784929f913a3bae2d9ae8a6",
+ "duration_s": 354.2,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "Mathlib/AlgebraicGeometry/EllipticCurve/VariableChange.lean:44 `variable {R : Type u} [CommRing R]` \u2014 `VariableChange`, the `Group` instance, `variableChange_def` and the `SMul` action are all at CommRing. Hand-check of `\u27e8-1,0,-a\u2081,-a\u2083\u27e9 \u2022 E` against `variableChange_def`: a\u2081' = -1\u00b7(a\u2081-2a\u2081) = a\u2081; a\u2082' = a\u2082+a\u2081\u00b2-a\u2081\u00b2 = a\u2082; a\u2083' = -1\u00b7(a\u2083-2a\u2083) = a\u2083; a\u2084' = a\u2084+a\u2081a\u2083+a\u2081a\u2083-2a\u2081a\u2083 = a\u2084; a\u2086' = a\u2086+a\u2083\u00b2-a\u2083\u00b2 = a\u2086 \u2014 no division or cancellation anywhere.",
+   "file": "TauCeti/AlgebraicGeometry/EllipticCurve/VariableChange.lean",
+   "fix": "Change the `variable` line to `{R : Type*} [CommRing R] (E : WeierstrassCurve R)` for the definition and the three lemmas. `negVariableChange_ne_one` (L60) then needs only `[CommRing R] [Nontrivial R] [E.IsElliptic]`: its proof splits on `(2 : R) = 0` and uses `-1 = 1 \u2192 2 = 0`, both ring-level, given the generalisation in the Weierstrass.lean finding below.",
+   "issue": "`negVariableChange` and its API (`negVariableChange_u` L42, `negVariableChange_smul_self` L45, `negVariableChange_mul_self` L53) are stated over `[Field K]`, but the field is unused: the definition is `\u27e8-1, 0, -a\u2081, -a\u2083\u27e9` and the two lemmas are polynomial identities over \u2124. The `[-1]` automorphism exists for a Weierstrass curve over any commutative ring; as stated, a curve over \u2124 or a local ring cannot use it. Note the PR's own `DecidableEq` instance on L31 is already at `CommRing`.",
+   "line": 34
+  },
+  {
+   "evidence": "Mathlib/AlgebraicGeometry/EllipticCurve/Weierstrass.lean:389 `lemma j_eq_zero_iff' : W.j = 0 \u2194 W.c\u2084 ^ 3 = 0` and :395 `lemma j_eq_zero_iff [IsReduced R] : W.j = 0 \u2194 W.c\u2084 = 0`, both under `variable {R} [CommRing R] (W) [W.IsElliptic]`. Mathlib/Algebra/GroupWithZero/Basic.lean:262 `sq_eq_zero_iff` is under `[MonoidWithZero M\u2080] [IsReduced M\u2080]`. Mathlib/Algebra/GroupWithZero/Units/Basic.lean:53 `theorem ne_zero [Nontrivial M\u2080] {a : M\u2080} (ha : IsUnit a) : a \u2260 0`. `c_relation` (Weierstrass.lean:135) is at CommRing.",
+   "file": "TauCeti/AlgebraicGeometry/EllipticCurve/Weierstrass.lean",
+   "fix": "State `variable {R : Type*} [CommRing R] (E : WeierstrassCurve R) [E.IsElliptic]`. Add `[Nontrivial R]` to `a\u2081_ne_zero_or_a\u2083_ne_zero_of_two_eq_zero` and `[IsReduced R]` to `c\u2086_eq_zero_iff_j_eq_1728`; both proofs go through verbatim. Better still, mirror Mathlib exactly by also splitting off the reducedness-free `j_eq_1728_iff' : E.j = 1728 \u2194 E.c\u2086 ^ 2 = 0` (the `rw` chain minus `\u2190 sq_eq_zero_iff`), matching `j_eq_zero_iff'`/`j_eq_zero_iff`.",
+   "issue": "Both lemmas assume `[Field K]` where the proofs use strictly less. `c\u2086_eq_zero_iff_j_eq_1728` (L43) is billed as the analogue of Mathlib's `j_eq_zero_iff`, but that lemma is stated at `[CommRing R] [IsReduced R]`, so the 'analogue' is strictly weaker than its model. `a\u2081_ne_zero_or_a\u2083_ne_zero_of_two_eq_zero` (L37) uses only `IsUnit.ne_zero` and a ring identity.",
+   "line": 33
+  },
+  {
+   "evidence": "Mathlib/AlgebraicGeometry/EllipticCurve/VariableChange.lean: `instance : SMul (VariableChange R) (WeierstrassCurve R)` and the `MulAction` instance are declared under `variable {R : Type u} [CommRing R]` (line 44); the docstring at line 54 reads 'When `R` is a field, any two isomorphic Weierstrass equations are related by this.'",
+   "file": "TauCeti/AlgebraicGeometry/EllipticCurve/Aut.lean",
+   "fix": "Move `autGroup`/`mem_autGroup` into a `{R : Type*} [CommRing R]` section (the field-only results below keep their own `variable` block). If the field is intended to be essential \u2014 because 'variable changes = all isomorphisms' only holds over a field, per Mathlib's `VariableChange` docstring \u2014 say that in the docstring rather than leaving an unexplained unused assumption.",
+   "issue": "`autGroup` and `mem_autGroup` (L149) are restricted to `[Field K]`, but `stabilizer (VariableChange K) E` only needs the `MulAction` instance, which Mathlib provides at `CommRing`; `mem_autGroup` is `Iff.rfl`.",
+   "line": 147
+  }
+ ],
+ "head_sha": "1764acb49d888877638b9549d2d95a40fdb025f5",
+ "merge_base_sha": "f1d72f954880bb790cf4825443fe16e3d8aa8805",
+ "mode": "commit",
+ "model": "claude-opus-5",
+ "pr": 2248,
+ "prices_sha": "387b989081a1",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "a101e66b21ed068f43e1b97a87a275a6db174a0094c8c41b38534709ba78848b",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "generality",
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "b8161ef29f1bf922d3f9aea2b1b1e298bcd06078",
+ "rubrics_version": "ce88b39773d791a9",
+ "run_id": "r-20260807T210350Z-2248-generality-0a5c81",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-08-07T21:03:50Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "The two support files impose `[Field K]` where the statements and proofs are pure commutative-ring facts, contradicting the CommRing convention of the very Mathlib files they complement. The main Aut.lean results genuinely need a field and sit at the right level.",
+ "transcript_blob": "476eb806821c8043cc93e6e07efbaa1b772c798f3fdf41f0da37bb04f8bbe10f",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 55464,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "cache_creation_input_tokens": 55464,
+  "cache_read_input_tokens": 446759,
+  "inference_geo": "not_available",
+  "input_tokens": 1542,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 3052,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 3052,
+    "cache_read_input_tokens": 71806,
+    "input_tokens": 1528,
+    "output_tokens": 5113,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 18906,
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}

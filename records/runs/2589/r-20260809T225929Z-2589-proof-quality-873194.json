@@ -1,0 +1,132 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 1.3689449999999999,
+   "model": "claude-opus-5",
+   "returncode": 0,
+   "secs": 213.2,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 53775,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 53775,
+    "cache_read_input_tokens": 900690,
+    "inference_geo": "not_available",
+    "input_tokens": 30,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 563,
+       "ephemeral_5m_input_tokens": 0
+      },
+      "cache_creation_input_tokens": 563,
+      "cache_read_input_tokens": 72577,
+      "input_tokens": 2,
+      "output_tokens": 4972,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 15228,
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "eb0f4564349742315bf3e1cc2a7b9bf2ae7b96c0",
+ "cost_usd": 1.368945,
+ "dedupe_key": "TauCetiProject/TauCeti|2589|83931b6ccf7c3e1e49ac117bf3197a89cd78b628|proof-quality|claude-opus-5|ce88b39773d791a9|production|1",
+ "diff_blob": "86415a36be253bcb16680f4d21e5db856de324cc1717f3bb6c01bbb524bcfa74",
+ "diff_sha256": "86415a36be253bcb16680f4d21e5db856de324cc1717f3bb6c01bbb524bcfa74",
+ "duration_s": 213.2,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "Line 543-546: `/-- The coercion ... names the definitional equality so that the condensation API applies by rewriting. -/ private theorem coe_eq_mk`; line 558 `rw [coe_eq_mk, coe_eq_mk, Quotient.mk_le_mk (H := ordConnected_leftRel_fiber H)]`. New lines 580/586-587 use no such rewrite.",
+   "file": "TauCeti/Algebra/Order/Group/ConvexSubgroup.lean",
+   "fix": "Route both proofs through `coe_eq_mk` as `quotient_le_iff` does (rewrite to `Quotient.mk` form first), adding a companion named lemma for `(1 : \u0393 \u29f8 H.toSubgroup) = Quotient.mk _ 1` if needed; otherwise document why the defeq step is unavoidable.",
+   "issue": "`quotientMk_monotone` (l.580) and `quotientMk_lt_one_of_notMem` (l.586) apply `Quotient.mk_monotone` / `Quotient.mk_lt_mk` directly to goals phrased with `QuotientGroup.mk'` and `(1 : \u0393 \u29f8 H.toSubgroup)`, relying on unnamed defeq `QuotientGroup.mk' H.toSubgroup u \u2261 Quotient.mk (QuotientGroup.leftRel H.toSubgroup) u` and `1 \u2261 Quotient.mk _ 1`. The file introduced `coe_eq_mk` precisely to name the first of these, and `quotient_le_iff` reaches `Quotient.mk_le_mk` by rewriting with it.",
+   "line": 580
+  },
+  {
+   "evidence": "mathlib/Mathlib/Algebra/GroupWithZero/Units/Basic.lean:220 `theorem val_mk0 {a : G\u2080} (h : a \u2260 0) : (mk0 a h : G\u2080) = a`.",
+   "file": "TauCeti/RingTheory/Valuation/Coarsening.lean",
+   "fix": "Replace the `show ... from rfl` with the named rewrite, e.g. `conv_lhs => rw [\u2190 Units.val_mk0 ha]`, and derive `hlt` from an explicit `Units.val_mk0` rewrite rather than letting unification unfold `Units.mk0`.",
+   "issue": "`show v a = ((Units.mk0 (v a) ha : \u0393\u2080\u02e3) : \u0393\u2080) from rfl` (l.102) and `Units.val_le_val.mp hle` (l.100, where `hle : v a \u2264 1` only matches `\u2191(mk0 (v a) ha) \u2264 \u2191(1 : \u0393\u2080\u02e3)` up to defeq) both rely on `Units.val_mk0`/`Units.val_one` holding by `rfl`, with no comment.",
+   "line": 102
+  },
+  {
+   "evidence": "mathlib/Mathlib/Algebra/GroupWithZero/WithZero.lean:319-321 `lemma withZeroUnitsEquiv_symm_apply_coe ... : WithZero.withZeroUnitsEquiv.symm (a : G) = a`; mathlib/Mathlib/Algebra/Order/Hom/MonoidWithZero.lean:290-294 `@[simps!] def OrderMonoidIso.withZeroUnits ... toMulEquiv := WithZero.withZeroUnitsEquiv`.",
+   "file": "TauCeti/RingTheory/Valuation/Coarsening.lean",
+   "fix": "Prove `h` through the `@[simps!]`-generated lemmas for `OrderMonoidIso.withZeroUnits` (or a small `simp` step establishing the coercion equality), or add a comment stating that the two coercions are definitionally the same hom and why no lemma bridges them.",
+   "issue": "In `coarsenMap_coe_unit` the `have h` is stated about `(OrderMonoidIso.withZeroUnits (\u03b1 := \u0393\u2080)).symm.toMonoidWithZeroHom` but proved by `WithZero.withZeroUnitsEquiv_symm_apply_coe`, whose statement is about the bare `MulEquiv` `WithZero.withZeroUnitsEquiv.symm`. It typechecks only by unfolding `OrderMonoidIso.withZeroUnits`, `.symm`, `.toMonoidWithZeroHom` and the FunLike coercion \u2014 an undocumented cross-wrapper defeq.",
+   "line": 67
+  },
+  {
+   "evidence": "Lines 589-593: `have h1 : u\u207b\u00b9 \u2208 H.toSubgroup := ...; have h2 := H.toSubgroup.inv_mem h1; rw [inv_inv] at h2; exact h2` against goal `u \u2208 H` (statement at line 585). SetLike instance at line 85; no `mem_toSubgroup` in the file (grep for `mem_toSubgroup` returns no hit).",
+   "file": "TauCeti/Algebra/Order/Group/ConvexSubgroup.lean",
+   "fix": "Add the one-line `theorem mem_toSubgroup {x : \u0393} : x \u2208 H.toSubgroup \u2194 x \u2208 H := Iff.rfl` next to the SetLike instance and use it (collapsing the block to a `simpa`), or add a comment naming the defeq as `coe_eq_mk` does.",
+   "issue": "The four-line inner block of `quotientMk_lt_one_of_notMem` derives `h2 : u \u2208 H.toSubgroup` and closes the goal `u \u2208 H` with `exact h2`, crossing the `ConvexSubgroup`/`Subgroup` SetLike wrapper by undocumented defeq; the PR description acknowledges this but the code does not.",
+   "line": 589
+  }
+ ],
+ "head_sha": "83931b6ccf7c3e1e49ac117bf3197a89cd78b628",
+ "merge_base_sha": "65192afec3fe6f61f1c1fd0ece0b13a500a094ce",
+ "mode": "commit",
+ "model": "claude-opus-5",
+ "pr": 2589,
+ "prices_sha": "387b989081a1",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "1e28254a910ef56b9c4a68af687c2cb2e0bdc0bb0019443d524cd1a925650024",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "proof-quality",
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "b8161ef29f1bf922d3f9aea2b1b1e298bcd06078",
+ "rubrics_version": "ce88b39773d791a9",
+ "run_id": "r-20260809T225929Z-2589-proof-quality-873194",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-08-09T22:59:29Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "Proofs are short but four of them rest on undocumented definitional equality across wrappers, coercions and the quotient projection, twice bypassing named lemmas that already exist (the file's own `coe_eq_mk`, and Mathlib's `Units.val_mk0`). Each needs either the explicit lemma or a comment saying why the goal is otherwise unreachable.",
+ "transcript_blob": "4a6a97ef5729cec94fa4f555d3f95f8ae2b2c75c485bb66230acf744fbbce446",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 53775,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "cache_creation_input_tokens": 53775,
+  "cache_read_input_tokens": 900690,
+  "inference_geo": "not_available",
+  "input_tokens": 30,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 563,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 563,
+    "cache_read_input_tokens": 72577,
+    "input_tokens": 2,
+    "output_tokens": 4972,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 15228,
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}

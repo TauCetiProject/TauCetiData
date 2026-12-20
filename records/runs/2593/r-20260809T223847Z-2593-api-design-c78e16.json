@@ -1,0 +1,118 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 1.1616245,
+   "model": "claude-opus-5",
+   "returncode": 0,
+   "secs": 271.1,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 47390,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 47390,
+    "cache_read_input_tokens": 417539,
+    "inference_geo": "not_available",
+    "input_tokens": 16,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 5079,
+       "ephemeral_5m_input_tokens": 0
+      },
+      "cache_creation_input_tokens": 5079,
+      "cache_read_input_tokens": 61678,
+      "input_tokens": 2,
+      "output_tokens": 2686,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 19155,
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "c81a012e21ac99a2c4a97199eb4979a2c4a762ca",
+ "cost_usd": 1.161625,
+ "dedupe_key": "TauCetiProject/TauCeti|2593|e17310fc34a852c66c522cd80328fda63596955e|api-design|claude-opus-5|ce88b39773d791a9|production|1",
+ "diff_blob": "fb2bc4f5413df42f1030c286fc002267a1c7773386b413679a088ca328b0411a",
+ "diff_sha256": "fb2bc4f5413df42f1030c286fc002267a1c7773386b413679a088ca328b0411a",
+ "duration_s": 271.1,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "Lines 109-119 are the only `\u25b8`-in-statement occurrences under TauCeti/AlgebraicGeometry/EllipticCurve/; grep for a cast/congr lemma on `Point` in the file returns nothing, and Mathlib's `Affine.Point.map_id`/`map_map` (Point.lean:820,823) avoid the problem entirely by keeping the curve fixed, so there is no upstream lemma to fall back on.",
+   "file": "TauCeti/AlgebraicGeometry/EllipticCurve/Affine/PointMap.lean",
+   "fix": "Add the missing characteristic API: an equivalence `Point.congr (h : W = W') : W.toAffine.Point \u2243 W'.toAffine.Point` with `@[simp]` computation rules `congr_zero` and `congr_some`, and restate both laws through it (or, at minimum, add the two `@[simp]` lemmas computing `WeierstrassCurve.map_id W \u25b8 (0 : W.toAffine.Point)` and `WeierstrassCurve.map_id W \u25b8 .some x y h`, and likewise for `map_map`).",
+   "issue": "`mapRingHom_id` and `mapRingHom_mapRingHom` (line 118) state their RHS as `WeierstrassCurve.map_id W \u25b8 P` / `WeierstrassCurve.map_map W f g \u25b8 mapRingHom (g.comp f) _ P`, i.e. an `Eq.rec` over an equality of curves. The file provides no lemma computing such a transport on `.zero` or `.some`, so a consumer who rewrites with either law is stuck with a cast and cannot continue equality reasoning \u2014 including in the stated Frobenius application, where identifying `W.map f` with `W` needs exactly this.",
+   "line": 110
+  },
+  {
+   "evidence": "Line 108-110: `@[simp] lemma mapRingHom_id ... = _root_.WeierstrassCurve.map_id W \u25b8 P`. Mathlib deliberately leaves its cast-free `map_id`/`map_map` unannotated too (Point.lean:820,823), so there is no precedent for making a cast the normal form.",
+   "file": "TauCeti/AlgebraicGeometry/EllipticCurve/Affine/PointMap.lean",
+   "fix": "Drop `@[simp]` from `mapRingHom_id` until the transport has computation rules; once `Point.congr`-style rules exist, `@[simp]` is safe and `mapRingHom_mapRingHom` (line 115, currently unannotated) can be annotated consistently.",
+   "issue": "`@[simp]` on `mapRingHom_id` makes the `Eq.rec` term the simp normal form: simp turns `mapRingHom (RingHom.id R) _ P` into `WeierstrassCurve.map_id W \u25b8 P`, which no further simp lemma can reduce. That is an annotation that fires wrongly \u2014 it moves goals away from a computable form.",
+   "line": 108
+  }
+ ],
+ "head_sha": "e17310fc34a852c66c522cd80328fda63596955e",
+ "merge_base_sha": "088ee82890be2086afb297b9e6e6925ee8ab5095",
+ "mode": "commit",
+ "model": "claude-opus-5",
+ "pr": 2593,
+ "prices_sha": "387b989081a1",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "a95d043f8cdf328bceda1f7720def7967a253a566bcb24321d2d290aeb22446c",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "api-design",
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "b8161ef29f1bf922d3f9aea2b1b1e298bcd06078",
+ "rubrics_version": "ce88b39773d791a9",
+ "run_id": "r-20260809T223847Z-2593-api-design-c78e16",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-08-09T22:38:47Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "The surface is minimal and bodies stay hidden, but the two functorial laws are stated with a raw `\u25b8` over a curve equality and the file supplies no lemma to compute such a transported point, so consumers are left with `Eq.rec` terms they cannot discharge. `mapRingHom_id` additionally carries `@[simp]`, so simp rewrites clean goals into that stuck form.",
+ "transcript_blob": "d999faf562dc14dda30234a25dd06f13199f697ca209d9dd7905c23d3e824877",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 47390,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "cache_creation_input_tokens": 47390,
+  "cache_read_input_tokens": 417539,
+  "inference_geo": "not_available",
+  "input_tokens": 16,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 5079,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 5079,
+    "cache_read_input_tokens": 61678,
+    "input_tokens": 2,
+    "output_tokens": 2686,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 19155,
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}

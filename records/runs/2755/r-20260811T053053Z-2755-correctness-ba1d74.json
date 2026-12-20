@@ -1,0 +1,120 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 2.738354000000001,
+   "model": "claude-opus-5",
+   "returncode": 0,
+   "secs": 411.7,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 101849,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 101849,
+    "cache_read_input_tokens": 1849598,
+    "inference_geo": "not_available",
+    "input_tokens": 153,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 3887,
+       "ephemeral_5m_input_tokens": 0
+      },
+      "cache_creation_input_tokens": 3887,
+      "cache_read_input_tokens": 114849,
+      "input_tokens": 2,
+      "output_tokens": 3327,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 31772,
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "549bd441cbbe1dd26e8dbdc0a0f87cdf4ce42c67",
+ "cost_usd": 2.738354,
+ "dedupe_key": "TauCetiProject/TauCeti|2755|91ebe4d8b0b026bf728d52170ec2d4eec46703a0|correctness|claude-opus-5|ce88b39773d791a9|production|1",
+ "diff_blob": "d5a7e3b2e802c6cf4713878efb87827ba3c8c00bc5eda71233f7fd503866a795",
+ "diff_sha256": "d5a7e3b2e802c6cf4713878efb87827ba3c8c00bc5eda71233f7fd503866a795",
+ "duration_s": 411.7,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`mathlib/Mathlib/AlgebraicGeometry/EllipticCurve/Affine/Basic.lean:249` \u2014 `lemma equation_iff_nonsingular [Nontrivial R] [W.IsElliptic]`. `Nonsingular` is `Equation \u2227 (polynomialX \u2260 0 \u2228 polynomialY \u2260 0)` (Basic.lean:211); the two derivative transformation laws above I verified by expanding `evalEval_polynomialX`/`_polynomialY` (Basic.lean:284,297) against `variableChange_a\u2081..a\u2084` \u2014 the `W_Y` law is exactly the denominator computation the PR already performs inside `variableChange_slope` (lines 118-122), and the `W_X` law is its numerator computation (lines 123-127). Mathlib's analogous `Point.map` (Affine/Point.lean:797) carries no `IsElliptic`, precisely because `baseChange_nonsingular` exists.",
+   "file": "TauCeti/AlgebraicGeometry/EllipticCurve/Affine/PointVariableChange.lean",
+   "fix": "Add `variableChange_nonsingular : W.toAffine.Nonsingular (u\u00b2x+r) (u\u00b3y+u\u00b2sx+t) \u2194 (C \u2022 W).toAffine.Nonsingular x y` alongside `variableChange_equation`, then drop `[W.IsElliptic]` and the two `equation_iff_nonsingular` round trips in `mapVariableChangeFun`. The derivative identities needed are of the same shape as the ones already in the file: `W_Y(\u03a6(x,y)) = u\u00b3 \u00b7 (C \u2022 W)_Y(x,y)` and `W_X(\u03a6(x,y)) = u\u2074 \u00b7 (C \u2022 W)_X(x,y) \u2212 s\u00b7u\u00b3 \u00b7 (C \u2022 W)_Y(x,y)`; the matrix [[u\u2074, \u2212su\u00b3],[0, u\u00b3]] is invertible, so the disjunction `W_X \u2260 0 \u2228 W_Y \u2260 0` transfers both ways.",
+   "issue": "`variable [W.IsElliptic]` narrows `mapVariableChangeFun`/`mapVariableChange`/`equivVariableChange` to elliptic curves, but the isomorphism holds for every Weierstrass curve over a field. The hypothesis is an artefact of transporting nonsingularity through `equation_iff_nonsingular` (which needs `[W.IsElliptic]`) instead of a direct `variableChange_nonsingular`. The module docstring (lines 14-16, 20-24) states the result with no such caveat, so the advertised interface is wider than what is delivered. This rules out the group of nonsingular points of a singular Weierstrass curve \u2014 the smooth part used in the multiplicative-reduction material this repo already develops (`TauCeti/AlgebraicGeometry/EllipticCurve/NodePolynomial.lean`, `QuadraticTwist.lean`).",
+   "line": 150,
+   "verdict": "CONFIRMED"
+  },
+  {
+   "evidence": "Mathlib states the entire companion family over `CommRing`: `variableChange_a\u2081 .. a\u2086`, `variableChange_b\u2082 .. b\u2088`, `variableChange_c\u2084`, `variableChange_\u0394` all live under `variable {R : Type u} [CommRing R]` in `mathlib/Mathlib/AlgebraicGeometry/EllipticCurve/VariableChange.lean:44,176-190`; `negY`, `addX`, `negAddY`, `addY` are themselves defined for `W' : Affine R` over a `CommRing` (`Affine/Formula.lean:120,245,254,262`). This repo's own twist lane is deliberately ring-general (`QuadraticTwist.lean` docstring: \"over any commutative ring\"; `NodePolynomial.lean`: \"defined over any commutative ring\").",
+   "file": "TauCeti/AlgebraicGeometry/EllipticCurve/Affine/PointVariableChange.lean",
+   "fix": "Split the section: state the six lemmas for `W' : WeierstrassCurve R` with `[CommRing R]` (Mathlib's `W'`-vs-`W` convention in `Affine/Formula.lean`), keeping `variableChange_slope` and the `Point` material over `F`. The `field` calls become `linear_combination ... C.u.inv_mul` / `pow_mul_pow_eq_one n C.u.inv_mul`, and the `mul_left_cancel\u2080` steps in `_negY_ne` become unit cancellation.",
+   "issue": "Same problem class, second instance: `variableChange_negY` (65), `_negY_ne` (74), `_addX` (86), `_negAddY` (92), `_addY` (100) and `variableChange_equation` (137) are polynomial identities in `C.u, C.u\u207b\u00b9, C.r, C.s, C.t` that hold over any commutative ring, but the file's single `variable {F : Type*} [Field F]` restricts them to fields. Only `variableChange_slope` genuinely needs division.",
+   "line": 58,
+   "verdict": "CONFIRMED"
+  }
+ ],
+ "head_sha": "91ebe4d8b0b026bf728d52170ec2d4eec46703a0",
+ "merge_base_sha": "549bd441cbbe1dd26e8dbdc0a0f87cdf4ce42c67",
+ "mode": "manual",
+ "model": "claude-opus-5",
+ "pr": 2755,
+ "prices_sha": "387b989081a1",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "f3d3900292972fcb790f59beb4e4cef0ccb26ed5662798acf3aa2067da5a080e",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "correctness",
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "b8161ef29f1bf922d3f9aea2b1b1e298bcd06078",
+ "rubrics_version": "ce88b39773d791a9",
+ "run_id": "r-20260811T053053Z-2755-correctness-ba1d74",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-08-11T05:30:53Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "The mathematics is faithful: all five transformation formulae, the u\u2076 equation scaling, and the C\u207b\u00b9 inverse round-trip check out by hand. Two avoidable hypothesis narrowings: the whole point section is gated on [W.IsElliptic] only because nonsingularity is transported via equation_iff_nonsingular, and six pure ring identities are stated only over a field.",
+ "transcript_blob": "a414fbec3d54e4326209dc561ff54684dae6ace8de7ae6042639e44a662c7725",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 101849,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "cache_creation_input_tokens": 101849,
+  "cache_read_input_tokens": 1849598,
+  "inference_geo": "not_available",
+  "input_tokens": 153,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 3887,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 3887,
+    "cache_read_input_tokens": 114849,
+    "input_tokens": 2,
+    "output_tokens": 3327,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 31772,
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}

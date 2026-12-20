@@ -1,0 +1,139 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 1.5376159999999996,
+   "model": "claude-opus-5",
+   "returncode": 0,
+   "secs": 257.8,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 73644,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 73644,
+    "cache_read_input_tokens": 667872,
+    "inference_geo": "not_available",
+    "input_tokens": 1573,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 3800,
+       "ephemeral_5m_input_tokens": 0
+      },
+      "cache_creation_input_tokens": 3800,
+      "cache_read_input_tokens": 89215,
+      "input_tokens": 2,
+      "output_tokens": 4188,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 18375,
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "cdd7aba4fb690ea4172e0a4ed1989b638cac928b",
+ "cost_usd": 1.537616,
+ "dedupe_key": "TauCetiProject/TauCeti|2362|05bbbf7ae8a0dbe52f583d79cece08eacc5a93c0|naming|claude-opus-5|ce88b39773d791a9|production|2",
+ "diff_blob": "4d86bc5936acd74dec8e7aed88e5203fa9ff777102b9f8ddcbf64ca588d4319b",
+ "diff_sha256": "4d86bc5936acd74dec8e7aed88e5203fa9ff777102b9f8ddcbf64ca588d4319b",
+ "duration_s": 257.8,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "Basic.lean:129 `namespace PairOfDefinition` \u2026 :229 `end PairOfDefinition`, containing `idealImage (P : PairOfDefinition A)` (:135) and `hasBasis_nhds_zero (P : PairOfDefinition A)` (:195); LocalizationTopology.lean:257,268 use `P.hasBasis_nhds_zero`, `P.mem_idealImage`.",
+   "file": "TauCeti/RingTheory/Huber/LocalizationTopology.lean",
+   "fix": "Wrap the `P`-taking declarations in `namespace PairOfDefinition ... end PairOfDefinition`, so they read `P.locSubring T s`, `P.locTopology T s hopen`, matching the sibling file. `divByS` (no `P`) can stay outside.",
+   "issue": "Every declaration taking `P : PairOfDefinition A` as its first explicit argument (`locSubring`, `locIdeal`, `locNhd`, `algebraMapD`, `locBasis`, `locTopology`, and all their lemmas) is in the root `TauCeti.Huber` namespace, whereas `Huber/Basic.lean` puts all such declarations in `namespace PairOfDefinition` \u2014 this very file consumes them as `P.hasBasis_nhds_zero`, `P.mem_idealImage`.",
+   "line": 103
+  },
+  {
+   "evidence": "Line 145 `def algebraMapD ... : P.ringOfDefinition \u2192+* (locSubring P T s)`; `D` appears only in the doc comments (:21, :102, :144).",
+   "file": "TauCeti/RingTheory/Huber/LocalizationTopology.lean",
+   "fix": "Rename to `algebraMapLocSubring` / `coe_algebraMapLocSubring` (or, under the namespace fix above, `PairOfDefinition.locSubringAlgebraMap`).",
+   "issue": "`algebraMapD` (and `coe_algebraMapD`, :154) is named after the letter `D`, which exists only in the docstrings; the declaration for that object is `locSubring`. Nothing in the name lets a reader find the codomain.",
+   "line": 145
+  },
+  {
+   "evidence": "Mathlib's analogous element is `IsLocalization.Away.invSelf` (Mathlib/RingTheory/Localization/Away/Basic.lean:58), named for the object, not for the variable `x`; likewise `IsLocalization.mk'`.",
+   "file": "TauCeti/RingTheory/Huber/LocalizationTopology.lean",
+   "fix": "Rename to a name for the element itself, e.g. `divBy`/`Away.div`, and update the five derived names.",
+   "issue": "`divByS t s` names the second *argument* rather than the object: `divByS a b` is `a/b`, so the `S` is meaningless outside this file's variable convention. This propagates into `divByS_def`, `divByS_one_mul_algebraMap`, `algebraMap_mul_divByS`, `divByS_mem_locSubring`, `isPowerBounded_divByS`.",
+   "line": 73
+  },
+  {
+   "evidence": "Lines 212\u2013216: `private theorem locNhd_invS_mem ... : divByS 1 s * \u2191d \u2208 locSubring P T s`.",
+   "file": "TauCeti/RingTheory/Huber/LocalizationTopology.lean",
+   "fix": "Rename to `divByS_one_mul_mem_locSubring`; rename `locNhd_algMap_step` to describe its conclusion, e.g. `exists_algebraMap_mul_locNhd_subset`, and spell `algebraMap` in full.",
+   "issue": "`locNhd_invS_mem` states membership in `locSubring`, not in `locNhd`: its conclusion is `divByS 1 s * \u2191d \u2208 locSubring P T s`. The name points at the wrong object; `invS` is also a docstring letter, and `locNhd_algMap_step` (:254) abbreviates `algebraMap` to `algMap` and names the proof role (`_step`).",
+   "line": 212
+  },
+  {
+   "evidence": "Line 204 statement: `(locNhd P T s i : Set _) * (locNhd P T s i : Set _) \u2286 locNhd P T s i`, vs :362 `locNhd ... * locSubring ... \u2286 locNhd ...`.",
+   "file": "TauCeti/RingTheory/Huber/LocalizationTopology.lean",
+   "fix": "Rename to `locNhd_mul_self_subset` (or `locNhd_mul_locNhd_subset`).",
+   "issue": "`locNhd_mul_subset` omits the second factor, while the adjacent `locNhd_mul_locSubring_subset` (:361) spells it out \u2014 by analogy the name reads as `locNhd * ? \u2286 locNhd`, so the two names are not parseable in the same way.",
+   "line": 203
+  }
+ ],
+ "head_sha": "05bbbf7ae8a0dbe52f583d79cece08eacc5a93c0",
+ "merge_base_sha": "19c0256084dc3cac7d97442703c914175e127084",
+ "mode": "commit",
+ "model": "claude-opus-5",
+ "pr": 2362,
+ "prices_sha": "387b989081a1",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "8ec0561997bd3bb5a88fdd08c651297bb0a3518c25e4a924e6e1c8357443baa9",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 2,
+ "rubric": "naming",
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "b8161ef29f1bf922d3f9aea2b1b1e298bcd06078",
+ "rubrics_version": "ce88b39773d791a9",
+ "run_id": "r-20260809T224914Z-2362-naming-36fe19",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-08-09T22:49:14Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "Names are largely conclusion-describing and no notation is introduced, but the whole P-first API sits in the wrong namespace relative to Huber/Basic.lean, and several declarations are named after informal docstring letters (`D`, `S`) or the wrong object.",
+ "transcript_blob": "669014b732abc90b9b7bf73517082742eb431ec805a975538df3027b7899f5cd",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 73644,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "cache_creation_input_tokens": 73644,
+  "cache_read_input_tokens": 667872,
+  "inference_geo": "not_available",
+  "input_tokens": 1573,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 3800,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 3800,
+    "cache_read_input_tokens": 89215,
+    "input_tokens": 2,
+    "output_tokens": 4188,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 18375,
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}

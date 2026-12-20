@@ -1,0 +1,132 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 2.2196985000000002,
+   "model": "claude-opus-5",
+   "returncode": 0,
+   "secs": 430.3,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 89174,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 89174,
+    "cache_read_input_tokens": 1349097,
+    "inference_geo": "not_available",
+    "input_tokens": 97,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 3833,
+       "ephemeral_5m_input_tokens": 0
+      },
+      "cache_creation_input_tokens": 3833,
+      "cache_read_input_tokens": 104708,
+      "input_tokens": 2,
+      "output_tokens": 2601,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 26117,
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "0e23922e589ad7aa7d4b5f6a662c942b5e4bdf45",
+ "cost_usd": 2.219699,
+ "dedupe_key": "TauCetiProject/TauCeti|2362|b07d8bb308ddc8fe16e97340cc7b1faadd9f0f41|api-design|claude-opus-5|ce88b39773d791a9|production|2",
+ "diff_blob": "7b4321beb8942d4a88e7efca866db6a4cf9a1ebdf8fda5025d2f64a20dec95e2",
+ "diff_sha256": "7b4321beb8942d4a88e7efca866db6a4cf9a1ebdf8fda5025d2f64a20dec95e2",
+ "duration_s": 430.3,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "grep: lines 237, 284, 294, 451, 561 all begin `rw [locIdeal, \u2190 Ideal.map_pow`; only `locIdeal_def` (line 177) is exported. `Ideal.map_pow` at mathlib/Mathlib/RingTheory/Ideal/Maps.lean:669.",
+   "file": "TauCeti/RingTheory/Huber/LocalizationTopology.lean",
+   "fix": "Export `locIdeal_pow : locIdeal P T s ^ n = Ideal.map (algebraMapD P T s) (P.idealOfDefinition ^ n)` (by `locIdeal_def` + `Ideal.map_pow`), plus `algebraMapD_mem_locIdeal_pow : b \u2208 P.idealOfDefinition ^ n \u2192 algebraMapD P T s b \u2208 locIdeal P T s ^ n` and `algebraMap_mem_locNhd : b \u2208 P.idealOfDefinition ^ n \u2192 algebraMap A _ (b : A) \u2208 locNhd P T s n`, and use them in place of the seven unfoldings.",
+   "issue": "`locIdeal`'s characteristic API stops at `locIdeal_def`; the power restatement and the induced membership lemmas are missing, so every proof unfolds the definition instead \u2014 `rw [locIdeal, \u2190 Ideal.map_pow]` appears at lines 237, 284, 294, 451 and 561, and the `locNhd` witness `\u27e8algebraMapD P T s b, \u2026, rfl\u27e9` is rebuilt inline at 293\u2013294 and 450\u2013451. Since `locIdeal`'s body is not exposed, a downstream consumer cannot even write `rw [locIdeal]`.",
+   "line": 177
+  },
+  {
+   "evidence": "grep: `unfold locSubring` at LocalizationTopology.lean:506 and :515; the inline lemmas at 505\u2013523.",
+   "file": "TauCeti/RingTheory/Huber/LocalizationTopology.lean",
+   "fix": "Export `locSubring_le_iff : locSubring P T s \u2264 R \u2194 (\u2200 a \u2208 P.ringOfDefinition, algebraMap A _ a \u2208 R) \u2227 \u2200 t \u2208 T, divByS t s \u2208 R` (from `Subring.closure_le`), and derive `locSubring_empty : locSubring P \u2205 s = P.ringOfDefinition.map (algebraMap A _)` and `locSubring_mono : T \u2286 U \u2192 locSubring P T s \u2264 locSubring P U s`; replace the two `unfold`s and the inline `hempty`/`hinsert_le` with them.",
+   "issue": "`locSubring` has introduction lemmas (`algebraMap_mem_locSubring`, `divByS_mem_locSubring`) but no elimination lemma, so the universal property of the closure is re-derived by hand: `unfold locSubring` at lines 506 and 515, `hempty : locSubring P \u2205 s = S\u2080` at 505\u2013509, and `hinsert_le` at 513\u2013523 are all general facts about `locSubring` proved locally inside one theorem.",
+   "line": 100
+  },
+  {
+   "evidence": "Away.lean:50-52 `@[simp] theorem divByS_one : divByS 1 s = (IsLocalization.Away.invSelf s : S)`; Away.lean:56-58 `divByS_one_mul_algebraMap : (divByS 1 s : S) * algebraMap A S t = divByS t s`.",
+   "file": "TauCeti/RingTheory/Localization/Away.lean",
+   "fix": "State `divByS_one_mul_algebraMap` as `(IsLocalization.Away.invSelf s : S) * algebraMap A S t = divByS t s` and mark it `@[simp]` (normalising towards `divByS t s`), or drop `@[simp]` from `divByS_one`. Then update the `divByS 1 s` spellings at LocalizationTopology.lean:236, 257, 325.",
+   "issue": "`@[simp] divByS_one` declares `IsLocalization.Away.invSelf s` the normal form of `divByS 1 s`, but `divByS_one_mul_algebraMap` (line 57) states its LHS with `divByS 1 s`. After any `simp` the goal contains `invSelf s` and the only lemma connecting `1/s` to `t/s` no longer matches.",
+   "line": 51
+  },
+  {
+   "evidence": "Lines 394\u2013398 are exactly `AddSubgroup.isOpen_of_mem_nhds` applied to the `i = 0` element of `hasBasis_nhds_zero_locTopology`, with nothing specific to `n = 0` beyond the `\u2190 locNhd_zero` rewrite.",
+   "file": "TauCeti/RingTheory/Huber/LocalizationTopology.lean",
+   "fix": "Add `isOpen_locNhd \u2026 (n : \u2115) : IsOpen (locNhd P T s n : Set (Localization.Away s))` and obtain `isOpen_locSubring` from it by `locNhd_zero`.",
+   "issue": "`isOpen_locSubring` proves openness only for `n = 0` (via `locNhd_zero`), while the same two-line argument gives openness of every basic neighbourhood; there is no `isOpen_locNhd`, so a consumer wanting `locNhd P T s n` open must redo `AddSubgroup.isOpen_of_mem_nhds` + `hasBasis_nhds_zero_locTopology`.",
+   "line": 388
+  }
+ ],
+ "head_sha": "b07d8bb308ddc8fe16e97340cc7b1faadd9f0f41",
+ "merge_base_sha": "a97f9c4989cd65493d704307f5a5883cfe6b8055",
+ "mode": "commit",
+ "model": "claude-opus-5",
+ "pr": 2362,
+ "prices_sha": "387b989081a1",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "a09c992be36d838b1b5a31b29b22800b33aefa6321d5dd14b576a4aa28d17528",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 2,
+ "rubric": "api-design",
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "b8161ef29f1bf922d3f9aea2b1b1e298bcd06078",
+ "rubrics_version": "ce88b39773d791a9",
+ "run_id": "r-20260810T040013Z-2362-api-design-918c1e",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-08-10T04:00:13Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "The exported API of `locIdeal`/`locNhd`/`locSubring` is incomplete: the file's own proofs unfold `locIdeal` five times and `locSubring` twice to re-derive general facts that should be public lemmas, and `divByS_one`'s `@[simp]` normal form leaves the only introduction lemma for `t/s` keyed on a non-normal term.",
+ "transcript_blob": "d405f0e1c1bc7c29dc5a45ef35e0818e67bf28dadba9946ed4874ab60dac2d10",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 89174,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "cache_creation_input_tokens": 89174,
+  "cache_read_input_tokens": 1349097,
+  "inference_geo": "not_available",
+  "input_tokens": 97,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 3833,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 3833,
+    "cache_read_input_tokens": 104708,
+    "input_tokens": 2,
+    "output_tokens": 2601,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 26117,
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}

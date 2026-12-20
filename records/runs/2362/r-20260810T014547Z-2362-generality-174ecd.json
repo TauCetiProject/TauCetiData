@@ -1,0 +1,139 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 1.7287194999999997,
+   "model": "claude-opus-5",
+   "returncode": 0,
+   "secs": 305.8,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 81847,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 81847,
+    "cache_read_input_tokens": 684449,
+    "inference_geo": "not_available",
+    "input_tokens": 1320,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 1308,
+       "ephemeral_5m_input_tokens": 0
+      },
+      "cache_creation_input_tokens": 1308,
+      "cache_read_input_tokens": 99908,
+      "input_tokens": 2,
+      "output_tokens": 4310,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 22457,
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "cdd7aba4fb690ea4172e0a4ed1989b638cac928b",
+ "cost_usd": 1.728719,
+ "dedupe_key": "TauCetiProject/TauCeti|2362|1ebb2db8c4530b1e0ca7ba3be856f05454f05d79|generality|claude-opus-5|ce88b39773d791a9|production|2",
+ "diff_blob": "c5442d9dbf3a1e8399883e049b92c7c5b5e8f543d01098c6f68ac47866c2bb64",
+ "diff_sha256": "c5442d9dbf3a1e8399883e049b92c7c5b5e8f543d01098c6f68ac47866c2bb64",
+ "duration_s": 305.8,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "mathlib/Mathlib/RingTheory/Localization/Away/Basic.lean:38 `variable {R : Type*} [CommSemiring R]`, :50 `abbrev Away (S : Type*) [CommSemiring S] [Algebra R S]`, :58 `noncomputable def invSelf : S := mk' S (1 : R) \u27e8x, Submonoid.mem_powers _\u27e9`. The three lemmas used in the proofs \u2014 `mk'_one`, `mk'_mul`, `mk'_spec'` (Defs.lean:257,254,265) \u2014 are all in the `CommSemiring` section, so nothing here needs `CommRing`.",
+   "file": "TauCeti/RingTheory/Localization/Away.lean",
+   "fix": "State as `variable {A : Type*} [CommSemiring A] (S : Type*) [CommSemiring S] [Algebra A S] [IsLocalization.Away s S]` and `def divByS (S) (t s : A) : S := IsLocalization.mk' S t \u27e8s, Submonoid.mem_powers s\u27e9`, with `divByS_def`, `divByS_one_mul_algebraMap`, `algebraMap_mul_divByS` at the same level. The Huber file then applies them at `S := Localization.Away s`.",
+   "issue": "`divByS` and both its lemmas are fixed to the canonical model `Localization.Away s` and to `[CommRing A]`. Mathlib states exactly this material one level up: `IsLocalization.Away.invSelf x : S` (Away/Basic.lean:58) is `divByS 1 s` for an arbitrary `S` with `[IsLocalization.Away x S]`, in a `CommSemiring` section. The file docstring claims it is \"IsLocalization algebra over an arbitrary commutative ring\", but it is algebra over one chosen localization.",
+   "line": 37
+  },
+  {
+   "evidence": "LocalizationTopology.lean:182-184 and :341-342 are the same argument; :147-150 gives `locNhd n = (locIdeal ^ n).toAddSubgroup.map subtype`, so `locNhd 0` is the image of `\u22a4`.",
+   "file": "TauCeti/RingTheory/Huber/LocalizationTopology.lean",
+   "fix": "Prove `locNhd_mul_locNhd (i j : \u2115) : (locNhd P T s i : Set _) * locNhd P T s j \u2286 locNhd P T s (i + j)` (body: `pow_add _ i j \u25b8 Ideal.mul_mem_mul hd\u2081 hd\u2082`), add `locNhd_zero : locNhd P T s 0 = (locSubring P T s).toAddSubgroup`, and derive both current lemmas from them via `locNhd_antitone`.",
+   "issue": "`locNhd_mul_subset` (i * i \u2286 i) and `locNhd_mul_locSubring_subset` (line 337) are two special cases of the single general fact `locNhd i * locNhd j \u2286 locNhd (i + j)` (i.e. `J\u2071 \u00b7 J\u02b2 \u2286 J\u2071\u207a\u02b2`), proved separately with the same `rintro _ \u27e8_, \u27e8d\u2081, hd\u2081, rfl\u27e9, \u2026\u27e9; exact \u27e8d\u2081 * d\u2082, \u2026, MulMemClass.coe_mul ..\u27e9` script. `locNhd P T s 0` is the image of `locIdeal ^ 0 = \u22a4`, which is exactly `\u2191(locSubring P T s)`, so the second is the `j = 0` case.",
+   "line": 179
+  },
+  {
+   "evidence": "Basic.lean:221-227 `rw [mem_powerBoundedSubring, isPowerBounded_iff]; exact P.isBounded_ringOfDefinition.subset (by rintro _ \u27e8n, rfl\u27e9; exact P.ringOfDefinition.pow_mem ha n)` vs LocalizationTopology.lean:364-367 `rw [isPowerBounded_iff]; refine (isBounded_locSubring \u2026).subset ?_; rintro _ \u27e8m, rfl\u27e9; exact pow_mem hx m`. `grep -rn pow_mem TauCeti/RingTheory/Huber/` shows no general lemma exists.",
+   "file": "TauCeti/RingTheory/Huber/LocalizationTopology.lean",
+   "fix": "Add to `TauCeti/RingTheory/Huber/PowerBounded.lean` a general `IsBounded.isPowerBounded_of_mem {S : Submonoid M} (hS : IsBounded (S : Set M)) {x} (hx : x \u2208 S) : IsPowerBounded x` (proof: `hS.subset (by rintro _ \u27e8n, rfl\u27e9; exact pow_mem hx n)`), and derive both `le_powerBoundedSubring` and `isPowerBounded_of_mem_locSubring` from it.",
+   "issue": "`isPowerBounded_of_mem_locSubring` re-proves, for `D`, the argument already written for `A\u2080` in `PairOfDefinition.le_powerBoundedSubring`: a bounded subring consists of power-bounded elements. Neither is stated in general, so the next bounded subring will get a third copy.",
+   "line": 357
+  },
+  {
+   "evidence": "mathlib/Mathlib/Topology/Algebra/Monoid/Defs.lean:124 `theorem continuous_const_mul (m : M) : Continuous (m * \u00b7)` under `variable [SeparatelyContinuousMul M]`; Basic.lean:195 `theorem hasBasis_nhds_zero (P : PairOfDefinition A)` has no `[IsTopologicalRing A]`. The neighbouring file already follows this convention: Basic.lean:285,292 `omit [IsTopologicalRing A]` and :297 `[ContinuousConstSMul A A]` with the note \"Only continuity of multiplication by a constant is needed\".",
+   "file": "TauCeti/RingTheory/Huber/LocalizationTopology.lean",
+   "fix": "Weaken those to `[ContinuousMul A]` (or `[SeparatelyContinuousMul A]`, which is all `continuous_const_mul` needs). Keep `[IsTopologicalRing A]` on `continuous_algebraMap_locTopology` and `continuous_of_continuous_algebraMap_of_isPowerBounded`, which genuinely need the additive group topology for `continuous_of_continuousAt_zero`.",
+   "issue": "`[IsTopologicalRing A]` is stronger than what the construction uses. `locNhd_algMap_step` (:230) uses only `continuous_const_mul`, and `P.hasBasis_nhds_zero` carries no topological-ring hypothesis; so `locNhd_algMap_step`, `locNhd_leftMul` (:263), `locBasis` (:294) and the definition `locTopology` (:307) \u2014 plus the three contract lemmas and `isBounded_locSubring`/`isPowerBounded_*` that only inherit it from `locTopology` \u2014 over-assume. An over-strong hypothesis on the central *definition* propagates to every statement about it.",
+   "line": 307
+  },
+  {
+   "evidence": "LocalizationTopology.lean:356 and :369-370 carry near-identical docstrings for a general lemma and its specialization.",
+   "file": "TauCeti/RingTheory/Huber/LocalizationTopology.lean",
+   "fix": "Retitle to \"Every element of `D` is power-bounded, because `D` is bounded\" and add `isPowerBounded_of_mem_locSubring` to the Main results list.",
+   "issue": "The docstring of the general lemma `isPowerBounded_of_mem_locSubring` states its special case (\"The distinguished fractions `t/s` are power-bounded\"), which is `isPowerBounded_divByS`'s statement at :369; the general lemma is also absent from the module's Main results list (:36-38), which advertises only `isPowerBounded_divByS`.",
+   "line": 356
+  }
+ ],
+ "head_sha": "1ebb2db8c4530b1e0ca7ba3be856f05454f05d79",
+ "merge_base_sha": "19c0256084dc3cac7d97442703c914175e127084",
+ "mode": "commit",
+ "model": "claude-opus-5",
+ "pr": 2362,
+ "prices_sha": "387b989081a1",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "24e632c2125981b6e2779a47231ae4c7998b2b5d91846ef7ec1999e9c32e6a36",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 2,
+ "rubric": "generality",
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "b8161ef29f1bf922d3f9aea2b1b1e298bcd06078",
+ "rubrics_version": "ce88b39773d791a9",
+ "run_id": "r-20260810T014547Z-2362-generality-174ecd",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-08-10T01:45:47Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "The topology construction sits at the right level, but the supporting algebra does not: `divByS` is pinned to the concrete model `Localization.Away s` over `CommRing` where Mathlib states this material for any `[IsLocalization.Away s S]` over `CommSemiring`, and three proofs are special cases of general statements the PR could readily prove (or already exist one file over).",
+ "transcript_blob": "ff56e113317fdf5fa0932db44d4802a3f1adc2cda01708a5a8f13393f35e21ec",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 81847,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "cache_creation_input_tokens": 81847,
+  "cache_read_input_tokens": 684449,
+  "inference_geo": "not_available",
+  "input_tokens": 1320,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 1308,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 1308,
+    "cache_read_input_tokens": 99908,
+    "input_tokens": 2,
+    "output_tokens": 4310,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 22457,
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}

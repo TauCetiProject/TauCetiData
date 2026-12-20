@@ -1,0 +1,132 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 1.3380625,
+   "model": "claude-opus-5",
+   "returncode": 0,
+   "secs": 324.6,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 62028,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 62028,
+    "cache_read_input_tokens": 540165,
+    "inference_geo": "not_available",
+    "input_tokens": 865,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 3599,
+       "ephemeral_5m_input_tokens": 0
+      },
+      "cache_creation_input_tokens": 3599,
+      "cache_read_input_tokens": 77796,
+      "input_tokens": 2,
+      "output_tokens": 3655,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 17735,
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "4783c8e7a1bc96e370afcefcf41ad34a5734e12d",
+ "cost_usd": 1.338062,
+ "dedupe_key": "TauCetiProject/TauCeti|2609|effae585a60745e6ccdd7168d6202dcf57c0e1f4|proof-quality|claude-opus-5|ce88b39773d791a9|production|1",
+ "diff_blob": "882b4e2275ee3b4346fe98b428568a4095dbadcc058aa18f3c5e5b80ecc88e1f",
+ "diff_sha256": "882b4e2275ee3b4346fe98b428568a4095dbadcc058aa18f3c5e5b80ecc88e1f",
+ "duration_s": 324.6,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`mathlib/Mathlib/Algebra/QuadraticDiscriminant.lean:49`: `def discrim [Ring R] (a b c : R) : R := b ^ 2 - 4 * a * c`. The proof body uses only `linear_combination`, which needs `CommRing`.",
+   "file": "TauCeti/Algebra/Polynomial/QuadraticDiscriminant.lean",
+   "fix": "Restate as `theorem discrim_eq_sq_of_two_eq_zero {R : Type*} [CommRing R] (h2 : (2 : R) = 0) (a b c : R) : discrim a b c = b ^ 2`; the proof is unchanged and the char-2 use site at NodePolynomial.lean:216 still applies.",
+   "issue": "`discrim_eq_sq_of_two_eq_zero` requires `[Field k]`, but nothing in the statement or proof uses inversion: `discrim` is defined for `[Ring R]` and the proof is two `linear_combination` steps. The hypothesis is redundant, and it contradicts the file's own docstring policy (lines 33-37) of stating the field-free identities over a commutative ring.",
+   "line": 60
+  },
+  {
+   "evidence": "Lines 179-181: `rw [variableChange_nodePoly, Polynomial.map_mul, Polynomial.map_C, Polynomial.map_comp, Polynomial.map_add, Polynomial.map_mul, Polynomial.map_C, Polynomial.map_X, Polynomial.map_C, ...]`.",
+   "file": "TauCeti/AlgebraicGeometry/EllipticCurve/NodePolynomial.lean",
+   "fix": "Replace the distributive part with an order-independent `simp only [variableChange_nodePoly, Polynomial.map_mul, Polynomial.map_C, Polynomial.map_comp, Polynomial.map_add, Polynomial.map_X]`, then `rw [Polynomial.splits_mul_iff_right ...]` for the one step that needs the side conditions.",
+   "issue": "The `rw` chain in `variableChange_nodePoly_map_splits_iff` lists `Polynomial.map_C` three times and `Polynomial.map_mul` twice, so it depends on the exact number and order of matching subterms rather than on the lemmas being applicable. Any restatement of `variableChange_nodePoly`'s right-hand side breaks it positionally.",
+   "line": 179
+  },
+  {
+   "evidence": "`mathlib/Mathlib/Algebra/Polynomial/Degree/Defs.lean:111`: `theorem degree_ne_of_natDegree_ne {n : \u2115} : p.natDegree \u2260 n \u2192 degree p \u2260 n`; used exactly this way at `Mathlib/Algebra/Polynomial/Splits.lean:446` to discharge `Splits.exists_eval_eq_zero`'s hypothesis.",
+   "file": "TauCeti/Algebra/Polynomial/QuadraticDiscriminant.lean",
+   "fix": "Delete `hp0` and replace the side goal with `degree_ne_of_natDegree_ne (by omega)` (with `hdeg` in context), as Mathlib itself does.",
+   "issue": "`hp0 : p \u2260 0` exists only to feed `degree_eq_natDegree` in the `Splits.exists_eval_eq_zero` side goal, which is then closed by a six-lemma `simp only` over `WithBot \u2115` numerals \u2014 a brittle detour for a fact `hdeg` already gives directly.",
+   "line": 119
+  },
+  {
+   "evidence": "Lines 142-156: `e2`/`e1` are proved by `congrArg (Units.val ..) (by group : ..)`, then `e2p`/`e1p` restate each one under `Polynomial.C` by `rw [\u2190 Polynomial.C_pow, \u2190 Polynomial.C_mul, e_, Polynomial.C_pow]`.",
+   "file": "TauCeti/AlgebraicGeometry/EllipticCurve/NodePolynomial.lean",
+   "fix": "Prove `hu : Polynomial.C (\u2191C.u\u207b\u00b9 : A) * Polynomial.C (\u2191C.u : A) = 1` once (from `C.u.inv_mul` via `\u2190 Polynomial.C_mul`, `Polynomial.C_1`) and supply the differing powers as polynomial coefficients of `hu` in the final `linear_combination`.",
+   "issue": "`e2`, `e1`, `e2p`, `e1p` are four statements of the single fact `\u2191C.u\u207b\u00b9 * \u2191C.u = 1`, twice in `A` and twice transported through `Polynomial.C` \u2014 twelve lines of repeated reasoning inside one proof.",
+   "line": 142
+  }
+ ],
+ "head_sha": "effae585a60745e6ccdd7168d6202dcf57c0e1f4",
+ "merge_base_sha": "cd3b37ea387aeea5b6a1036fed4342b081aa3964",
+ "mode": "commit",
+ "model": "claude-opus-5",
+ "pr": 2609,
+ "prices_sha": "387b989081a1",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "8eca678e0355d819d5170d0158b2b7ed4704be06a8f20b2a4437c993539209f8",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "proof-quality",
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "b8161ef29f1bf922d3f9aea2b1b1e298bcd06078",
+ "rubrics_version": "ce88b39773d791a9",
+ "run_id": "r-20260810T064947Z-2609-proof-quality-653c66",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-08-10T06:49:47Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "Proofs are readable, commented, and free of defeq abuse, but four items should be tightened: one over-strong typeclass hypothesis, one order-dependent rw chain, one redundant nonzero-ness detour, and a four-fold repetition of the same unit cancellation.",
+ "transcript_blob": "b482b5e52a55d7ff576704bd5da1560e186d820f7533f99e3c97f29119561e82",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 62028,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "cache_creation_input_tokens": 62028,
+  "cache_read_input_tokens": 540165,
+  "inference_geo": "not_available",
+  "input_tokens": 865,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 3599,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 3599,
+    "cache_read_input_tokens": 77796,
+    "input_tokens": 2,
+    "output_tokens": 3655,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 17735,
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
