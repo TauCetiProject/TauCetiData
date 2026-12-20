@@ -1,0 +1,270 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 576.6,
+   "usage": {
+    "cache_read_input_tokens": 3297260,
+    "input_tokens": 306167,
+    "output_tokens": 67801,
+    "reasoning_output_tokens": 63464
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "0e9d92a3853f25ee45d1b1d8c857c001e078f638",
+ "cli_dirty": false,
+ "cli_sha": "c721d8f0a6733a4c0f1b1296d68620064f2b126d",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|63055|992b26a1aec13f84851a5b79d8d3db50b276c25b|generality|gemini-pro-orchestrator-neon|fd8e90c2187181ab|production|1",
+ "diff_blob": "3fdac82a90546cbda8d59c7c10e63ca759b7db2963496ca02add328e76f40419",
+ "diff_sha256": "3fdac82a90546cbda8d59c7c10e63ca759b7db2963496ca02add328e76f40419",
+ "duration_s": 576.6,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "Every element of `T_X \u2229 T_Y` lies in both crosses regardless of `Disjoint X T_X` or `Disjoint Y T_Y` (even the author's Q3 example `X = T_X = T_Y = {0}` satisfies `1 + 1 = 1 + 1`), and lines 488 and 499 only use `hYcov` on `T_X` and `hXcov` on `T_Y`.",
+   "file": "TauCeti/Data/Finset/Card.lean",
+   "fix": "Weaken to `theorem card_cross_add_card_cross_of_partition {\u03b1 : Type*} [DecidableEq \u03b1] {X T_X X' Y T_Y Y' : Finset \u03b1} (hTX : T_X \u2286 Y \u222a T_Y \u222a Y') (hTY : T_Y \u2286 X \u222a T_X \u222a X') (hX : Disjoint X X') (hY : Disjoint Y Y') : #((T_X \u2229 Y) \u222a (T_X \u2229 T_Y) \u222a (X \u2229 T_Y)) + #((T_X \u2229 Y') \u222a (T_X \u2229 T_Y) \u222a (X' \u2229 T_Y)) = #T_X + #T_Y`, proving it via `Finset.card_union_add_card_inter` since the two crosses have union `T_X \u222a T_Y` and intersection `T_X \u2229 T_Y`.",
+   "issue": "`Finset.card_cross_add_card_cross_of_partition` takes four unused disjointness hypotheses (`hX1`, `hX3`, `hY1`, `hY3`) and two universal covering hypotheses (`hXcov`, `hYcov`) that cannot hold on any infinite type `\u03b1`.",
+   "line": 463
+  },
+  {
+   "evidence": "Any `w \u2208 G.vertexBoundary (X \u2229 Y)` has a neighbor `a \u2208 X \u2229 Y` with `w \u2209 X \u2229 Y`, so casing on `w \u2208 X` and `w \u2208 Y` directly puts `w` in `(G.vertexBoundary X \u2229 Y) \u222a (G.vertexBoundary X \u2229 G.vertexBoundary Y) \u222a (X \u2229 G.vertexBoundary Y)` without any partition hypotheses.",
+   "file": "TauCeti/Combinatorics/SimpleGraph/Isoperimetric.lean",
+   "fix": "State the unconditional lemma `theorem vertexBoundary_inter_subset (X Y : Finset V) : G.vertexBoundary (X \u2229 Y) \u2286 (G.vertexBoundary X \u2229 Y) \u222a (G.vertexBoundary X \u2229 G.vertexBoundary Y) \u222a (X \u2229 G.vertexBoundary Y)` and combine it with `G.vertexBoundary X \u2286 T_X` and `G.vertexBoundary Y \u2286 T_Y` in `opposite_corner_eq_empty`.",
+   "issue": "`SimpleGraph.vertexBoundary_inter_subset` lives in the non-`Fintype` `[G.LocallyFinite]` section yet requires four extra finsets (`T_X, X', T_Y, Y'`) and four partition/non-adjacency hypotheses (`hX`, `hY`, `hXX'`, `hYY'`) that are unsatisfiable when `V` is infinite.",
+   "line": 556
+  },
+  {
+   "evidence": "Line 560 only instantiates `hmax` at `x` and `v`: `hmax x v _ ((cons_isPath_iff hadj p).mpr \u27e8hp, hx\u27e9)`.",
+   "file": "TauCeti/Combinatorics/SimpleGraph/Paths.lean",
+   "fix": "Weaken `hmax` to `\u2200 q : G.Walk x v, q.IsPath \u2192 q.length \u2264 p.length` (and update callers in `PathGraph/Basic.lean:195,199` and `LongestCycle.lean:69` to pass `hmax _ _`).",
+   "issue": "`Walk.IsPath.mem_support_of_adj_start` requires `p` to be globally longest (`\u2200 (a b : V) (q : G.Walk a b), q.IsPath \u2192 q.length \u2264 p.length`), whereas the proof only applies `hmax` to `Walk.cons hadj p : G.Walk x v`.",
+   "line": 556
+  },
+  {
+   "evidence": "Lines 77\u2013103 never reference `hnil` or `hmax`; `hp.start_notMem_support_dropUntil hmem hpen` holds unconditionally, so `hreach` handles both `p.Nil` and `\u00acp.Nil` from `hnbr` alone.",
+   "file": "TauCeti/Combinatorics/SimpleGraph/Connectivity/LongestCycle.lean",
+   "fix": "Prove the general `theorem Walk.IsPath.not_isCutVertex_of_forall_adj_mem_support {u v : V} {p : G.Walk u v} (hp : p.IsPath) (hnbr : \u2200 z, G.Adj z u \u2192 z \u2208 p.support) : \u00acG.IsCutVertex u` directly via `hreach` (lines 77\u2013103) without the `p.Nil` case split, and derive `not_isCutVertex_of_forall_length_le` in one line via `hp.mem_support_of_adj_start`.",
+   "issue": "`not_isCutVertex_of_forall_length_le` requires `p` to be a globally longest path, whereas the proof only uses that every neighbor of `u` lies in `p.support` (the `p.Nil` branch at lines 70\u201375 is unnecessary).",
+   "line": 57
+  },
+  {
+   "evidence": "Lines 548\u2013573 only invoke `hconn` on a single pair `(x, y)` in `(c.support \\ {u, v}) \u00d7 (d.support \\ {u, v})`, and `false_of_bridge_other_cycle` only needs `1 \u2264 Q.length, S.length` (which follow from `u \u2260 v`), not `P.length = Q.length`.",
+   "file": "TauCeti/Combinatorics/SimpleGraph/Connectivity/LongestCycle.lean",
+   "fix": "Strengthen to `theorem isSeparator_of_longest_cycles_inter_two {a b u v x y : V} {c : G.Walk a a} {d : G.Walk b b} (hc : c.IsCycle) (hd : d.IsCycle) (hmax : \u2200 (w : V) (e : G.Walk w w), e.IsCycle \u2192 e.length \u2264 c.length) (hmax' : \u2200 (w : V) (e : G.Walk w w), e.IsCycle \u2192 e.length \u2264 d.length) (hu : u \u2208 c.support \u2227 u \u2208 d.support) (hv : v \u2208 c.support \u2227 v \u2208 d.support) (huv : u \u2260 v) (hinter : \u2200 w \u2208 c.support, w \u2208 d.support \u2192 w = u \u2228 w = v) (hx : x \u2208 c.support) (hxu : x \u2260 u) (hxv : x \u2260 v) (hy : y \u2208 d.support) (hyu : y \u2260 u) (hyv : y \u2260 v) : G.IsSeparator x y {u, v}`, deriving `1 \u2264 P.length, Q.length, R.length, S.length` from `huv` (making `length_eq_of_longest_cycles_inter_two` unnecessary) and picking `a, b` via `IsCycle.exists_mem_support_notMem` in `three_le_card_inter_of_longest_cycles`.",
+   "issue": "`exists_isSeparator_of_longest_cycles_inter_two` only concludes `\u2203 x y : V, G.IsSeparator x y {u, v}`, which is vacuously satisfied on disconnected graphs (since `IsSeparator` does not require `G.Reachable x y`) and hides that `{u, v}` separates every other vertex of `c` from every other vertex of `d`.",
+   "line": 507
+  }
+ ],
+ "head_sha": "992b26a1aec13f84851a5b79d8d3db50b276c25b",
+ "merge_base_sha": "414f5dd11b2b211ceb58bee2c7ee1d37957de700",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 63055,
+ "prices_sha": "c233c8f129cf",
+ "prompt_policy": "reactivation",
+ "prompt_sha256": "e6f16ed5f13761e8538dfd9ea73c45657d49c9ff4b4b1824317294137d0a32dd",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "generality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "c721d8f0a6733a4c0f1b1296d68620064f2b126d",
+ "rubrics_version": "fd8e90c2187181ab",
+ "run_id": "r-20261220T073835Z-63055-generality-47ac71",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-20T07:38:35Z",
+ "submitted_by": "kim-em",
+ "summary": "All ten findings from the prior generality round are fixed, but five public declarations still carry unused or finite-only assumptions or under-generalized conclusions. Weaken those signatures to their natural forms.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Combinatorics/SimpleGraph/Transitive/LongCycle.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Combinatorics/SimpleGraph/Transitive/Connectivity.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Combinatorics/SimpleGraph/Connectivity/LongestCycle.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Combinatorics/SimpleGraph/Isoperimetric.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Combinatorics/SimpleGraph/Paths.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Combinatorics/SimpleGraph/Transitive.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Combinatorics/SimpleGraph/DistanceRegular/Cycle.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Combinatorics/SimpleGraph/Hamiltonian.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Data/Finset/Card.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/GroupTheory/GroupAction/Transitive.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Combinatorics/SimpleGraph/PathGraph/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/GraphSymmetryAndCayleyGraphs/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/GraphSymmetryAndCayleyGraphs/Suggested.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/GraphSymmetryAndCayleyGraphs/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Combinatorics/SimpleGraph/Connectivity/Separator.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Combinatorics/SimpleGraph/Connectivity/CommonCycle.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Combinatorics/SimpleGraph/Connectivity/VertexConnectivity.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Combinatorics/SimpleGraph/Degree.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Combinatorics/SimpleGraph/Isoperimetric.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Combinatorics/SimpleGraph/Connectivity/Menger.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Data/Finset/Card.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/GroupTheory/GroupAction/Transitive.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/GroupTheory/GroupAction/Orbit/Card.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Combinatorics/SimpleGraph/Paths.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Combinatorics/SimpleGraph/Paths.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Combinatorics/SimpleGraph/Paths.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Combinatorics/SimpleGraph/Connectivity/CutVertex.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Combinatorics/SimpleGraph/Connectivity/Fan.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Combinatorics/SimpleGraph/Transitive.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti.lean",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 32,
+  "total_calls": 34,
+  "trace_truncated": false
+ },
+ "transcript_blob": "a0f073db7230b1a646d012fac2de9d6fbc1b384d2708742561ce0b5316deef90",
+ "usage": {
+  "cache_read_input_tokens": 3297260,
+  "input_tokens": 306167,
+  "output_tokens": 67801,
+  "reasoning_output_tokens": 63464
+ },
+ "verdict": "request_changes"
+}

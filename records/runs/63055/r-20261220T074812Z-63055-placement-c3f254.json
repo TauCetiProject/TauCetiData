@@ -1,0 +1,320 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 538.9,
+   "usage": {
+    "cache_read_input_tokens": 8102593,
+    "input_tokens": 425711,
+    "output_tokens": 72386,
+    "reasoning_output_tokens": 58695
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "0e9d92a3853f25ee45d1b1d8c857c001e078f638",
+ "cli_dirty": false,
+ "cli_sha": "c721d8f0a6733a4c0f1b1296d68620064f2b126d",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|63055|992b26a1aec13f84851a5b79d8d3db50b276c25b|placement|gemini-pro-orchestrator-neon|fd8e90c2187181ab|production|1",
+ "diff_blob": "3fdac82a90546cbda8d59c7c10e63ca759b7db2963496ca02add328e76f40419",
+ "diff_sha256": "3fdac82a90546cbda8d59c7c10e63ca759b7db2963496ca02add328e76f40419",
+ "duration_s": 538.9,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`CutVertex.lean` defines `IsCutVertex` (line 45) and already holds `Walk.IsPath.not_isCutVertex_induce_union_support` (line 221); `not_isCutVertex_of_forall_length_le` is only called in `Transitive/Connectivity.lean:58`.",
+   "file": "TauCeti/Combinatorics/SimpleGraph/Connectivity/LongestCycle.lean",
+   "fix": "Move `not_isCutVertex_of_forall_length_le` to `TauCeti/Combinatorics/SimpleGraph/Connectivity/CutVertex.lean` (with a private `import TauCeti.Combinatorics.SimpleGraph.Paths`).",
+   "issue": "`SimpleGraph.not_isCutVertex_of_forall_length_le` is a general cut-vertex theorem about longest paths, unrelated to cycles and unused in `LongestCycle.lean`.",
+   "line": 57
+  },
+  {
+   "evidence": "Its proof depends only on `Mathlib.Combinatorics.SimpleGraph.Paths` (`IsTrail.length_le_ncard_edgeSet`), where Mathlib's `Walk.exists_isTrail_forall_isTrail_length_le_length` and `Walk.exists_isPath_forall_isPath_length_le_length` live (lines 446-471).",
+   "file": "TauCeti/Combinatorics/SimpleGraph/Connectivity/LongestCycle.lean",
+   "fix": "Move `exists_isCycle_forall_length_le` to `TauCeti/Combinatorics/SimpleGraph/Paths.lean`.",
+   "issue": "`SimpleGraph.exists_isCycle_forall_length_le` uses no connectivity theory and is unused in `LongestCycle.lean`.",
+   "line": 106
+  },
+  {
+   "evidence": "`VertexConnectivity.lean` defines `IsVertexConnected`, publicly imports `Connectivity.Menger` (`forall_exists_walk_iff_exists_paths`), and already contains `isVertexConnected_iff_forall_exists_paths` (lines 640-718); `CommonCycle.lean:179-186` had to inline this same argument for `k = 2`.",
+   "file": "TauCeti/Combinatorics/SimpleGraph/Connectivity/LongestCycle.lean",
+   "fix": "Move `IsVertexConnected.exists_disjoint_paths` to `TauCeti/Combinatorics/SimpleGraph/Connectivity/VertexConnectivity.lean` in its `Menger's theorem` section.",
+   "issue": "`SimpleGraph.IsVertexConnected.exists_disjoint_paths` is the general set-to-set Menger corollary for `k`-vertex-connected graphs, not a longest-cycle lemma.",
+   "line": 124
+  },
+  {
+   "evidence": "`Isoperimetric.lean:8-12` publicly imports `CycleGraph`, `Density`, `Connectivity.PairCutCapacity`, and `Mathlib.Algebra.Order.Archimedean.Real.Basic`, none of which `vertexBoundary` uses; placing it in `Connectivity/` mirrors `Connectivity/PairCutCapacity.lean`.",
+   "file": "TauCeti/Combinatorics/SimpleGraph/Isoperimetric.lean",
+   "fix": "Move `vertexBoundary` and its 11 lemmas to a new module `TauCeti/Combinatorics/SimpleGraph/Connectivity/VertexBoundary.lean` importing only `SimpleGraph.Connectivity.Connected`, `SimpleGraph.Finite`, and `SimpleGraph.Maps`, and import it in `Transitive/Connectivity.lean` instead of `Isoperimetric`.",
+   "issue": "`SimpleGraph.vertexBoundary` and its 11 lemmas (lines 492-619) are appended after `### Summary` in `Isoperimetric.lean`, unused there, and force consumers to pull in `Real`, `Density`, `CycleGraph`, and `PairCutCapacity`.",
+   "line": 500
+  },
+  {
+   "evidence": "Every other topic subdirectory in `TauCeti/Combinatorics/SimpleGraph/` (`Bipartite/Basic.lean`, `Cayley/Basic.lean`, `Clique/Basic.lean`, `Dart/Basic.lean`, `DistanceRegular/Basic.lean`, `Hamiltonian/Basic.lean`, `Matching/Basic.lean`, `PathGraph/Basic.lean`) has no sibling `<Topic>.lean`; confirmed callers include `CycleGraph.lean:14`, `DistanceRegular/DistanceTransitive.lean:9`, `SArc.lean:11`, and `Transitive/Connectivity.lean:8`.",
+   "file": "TauCeti/Combinatorics/SimpleGraph/Transitive.lean",
+   "fix": "Move `TauCeti/Combinatorics/SimpleGraph/Transitive.lean` to `TauCeti/Combinatorics/SimpleGraph/Transitive/Basic.lean`, delete `Transitive.lean`, and update all in-repository imports.",
+   "issue": "This PR creates `TauCeti/Combinatorics/SimpleGraph/Transitive/` (`Connectivity.lean`, `LongCycle.lean`) while leaving `Transitive.lean` outside that directory.",
+   "line": 0
+  },
+  {
+   "evidence": "Every connectivity symbol used in `LongestCycle.lean` (`IsVertexConnected`, `isVertexReachable_iff_exists_walk`, `isVertexConnected_two_iff`, `IsCutVertex`, `forall_exists_walk_iff_exists_paths`) comes from `VertexConnectivity.lean` and its public imports `CutVertex` and `Menger`.",
+   "file": "TauCeti/Combinatorics/SimpleGraph/Connectivity/LongestCycle.lean",
+   "fix": "Replace it with `public import TauCeti.Combinatorics.SimpleGraph.Connectivity.VertexConnectivity`.",
+   "issue": "`public import TauCeti.Combinatorics.SimpleGraph.Connectivity.CommonCycle` is unused; neither `CommonCycle` nor `Fan` is referenced in `LongestCycle.lean`.",
+   "line": 9
+  },
+  {
+   "evidence": "`Transitive/Connectivity.lean` only uses `not_isCutVertex_of_forall_length_le` (line 58), `VertexConnectivity`/`CutVertex`, and `IsSeparator` inside private `not_isSeparator_pair` and the proof of `isVertexConnected_three`.",
+   "file": "TauCeti/Combinatorics/SimpleGraph/Transitive/Connectivity.lean",
+   "fix": "After moving `not_isCutVertex_of_forall_length_le` to `CutVertex.lean`, replace this import with `public import TauCeti.Combinatorics.SimpleGraph.Connectivity.VertexConnectivity` and private `import TauCeti.Combinatorics.SimpleGraph.Connectivity.Separator`.",
+   "issue": "`public import TauCeti.Combinatorics.SimpleGraph.Connectivity.LongestCycle` pulls longest-cycle (and transitively `CommonCycle`) modules into `Transitive/Connectivity.lean` when no longest-cycle result is used.",
+   "line": 9
+  },
+  {
+   "evidence": "`exists_isCycle_three_mul_card_le_length_sq` (lines 41-43) only mentions `SimpleGraph.Connected`, `SimpleGraph.IsVertexTransitive`, and `Walk.IsCycle` in its signature; `isHamiltonian_of_isRegularOfDegree_two` is used only in the proof at line 53.",
+   "file": "TauCeti/Combinatorics/SimpleGraph/Transitive/LongCycle.lean",
+   "fix": "Change line 9 to a private `import TauCeti.Combinatorics.SimpleGraph.DistanceRegular.Cycle` (and add private imports of `Connectivity.LongestCycle` and `Connectivity.CommonCycle` once `Transitive/Connectivity.lean` and `Connectivity/LongestCycle.lean` stop exporting them transitively).",
+   "issue": "`public import TauCeti.Combinatorics.SimpleGraph.DistanceRegular.Cycle` exposes distance-regular and Hamiltonian modules publicly even though `DistanceRegular.Cycle` is used only in the proof body.",
+   "line": 9
+  }
+ ],
+ "head_sha": "992b26a1aec13f84851a5b79d8d3db50b276c25b",
+ "merge_base_sha": "414f5dd11b2b211ceb58bee2c7ee1d37957de700",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 63055,
+ "prices_sha": "c233c8f129cf",
+ "prompt_policy": "reactivation",
+ "prompt_sha256": "b06eff27d1fa5f322d85f05dff0f7f1af4dd12a56ee00592b8e2f285fb4ef9bc",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "placement",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "c721d8f0a6733a4c0f1b1296d68620064f2b126d",
+ "rubrics_version": "fd8e90c2187181ab",
+ "run_id": "r-20261220T074812Z-63055-placement-c3f254",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-20T07:48:12Z",
+ "submitted_by": "kim-em",
+ "summary": "Several general lemmas are misplaced in `Connectivity/LongestCycle.lean` and `Isoperimetric.lean`, `Transitive.lean` is left outside the newly created `Transitive/` directory, and three new files carry unused or over-broad public imports.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Combinatorics/SimpleGraph/Transitive.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Combinatorics/SimpleGraph/DistanceRegular/Cycle.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Combinatorics/SimpleGraph/Isoperimetric.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Combinatorics/SimpleGraph/Paths.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Data/Finset/Card.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/GroupTheory/GroupAction/Transitive.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Combinatorics/SimpleGraph/CycleGraph.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Combinatorics/SimpleGraph/Connectivity/CommonCycle.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Combinatorics/SimpleGraph/Connectivity/Separator.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Combinatorics/SimpleGraph/PathGraph/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/GraphSymmetryAndCayleyGraphs/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/GraphSymmetryAndCayleyGraphs/Suggested.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Combinatorics/SimpleGraph/Transitive/Connectivity.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Combinatorics/SimpleGraph/Transitive/LongCycle.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Combinatorics/SimpleGraph/Connectivity/LongestCycle.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Combinatorics/SimpleGraph/Connectivity/Fan.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Combinatorics/SimpleGraph/Connectivity/VertexConnectivity.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Combinatorics/SimpleGraph/Connectivity/EdgeConnectivity.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Combinatorics/SimpleGraph/Degree.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Combinatorics/SimpleGraph/Connectivity/Menger.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Combinatorics/SimpleGraph/Connectivity/CutVertex.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Combinatorics/SimpleGraph/Connectivity/Connected.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Combinatorics/SimpleGraph/Maps.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Combinatorics/SimpleGraph/Finite.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Combinatorics/SimpleGraph/DistanceRegular/DistanceTransitive.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 70,
+  "total_calls": 162,
+  "trace_truncated": true
+ },
+ "transcript_blob": "ba7b3fbd1ded59d493981e648903cc40c01dc9070441ad972575dde52ca25245",
+ "usage": {
+  "cache_read_input_tokens": 8102593,
+  "input_tokens": 425711,
+  "output_tokens": 72386,
+  "reasoning_output_tokens": 58695
+ },
+ "verdict": "request_changes"
+}

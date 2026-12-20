@@ -1,0 +1,306 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 592.9,
+   "usage": {
+    "cache_read_input_tokens": 8909083,
+    "input_tokens": 955855,
+    "output_tokens": 68937,
+    "reasoning_output_tokens": 49931
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "0e9d92a3853f25ee45d1b1d8c857c001e078f638",
+ "cli_dirty": false,
+ "cli_sha": "c721d8f0a6733a4c0f1b1296d68620064f2b126d",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|63055|992b26a1aec13f84851a5b79d8d3db50b276c25b|reuse|gemini-pro-orchestrator-neon|fd8e90c2187181ab|production|1",
+ "diff_blob": "3fdac82a90546cbda8d59c7c10e63ca759b7db2963496ca02add328e76f40419",
+ "diff_sha256": "3fdac82a90546cbda8d59c7c10e63ca759b7db2963496ca02add328e76f40419",
+ "duration_s": 592.9,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`TauCeti.ArrowWalk.exists_isPath_interior_notMem` (`TauCeti/Combinatorics/Network/Walk.lean:916-927`) and `exists_eq_comp_comp_forall_notMem` (`Network/Walk.lean:875-886`) already trim a walk between `A` and `B` into a path with `q.vertices \u2286 p.vertices`, and `Connectivity/ArrowWalk.lean:72,130,210` (already imported by `LongestCycle.lean` via `Separator.lean`) bridges `G.Walk` and `ArrowWalk G.AdjHom`.",
+   "file": "TauCeti/Combinatorics/SimpleGraph/Paths.lean",
+   "fix": "Delete `exists_isPath_between_sets_avoiding` and transport `TauCeti.ArrowWalk.exists_isPath_interior_notMem` (or `exists_eq_comp_comp_forall_notMem` on `q.bypass.toArrowWalk`) to `SimpleGraph.Walk` in `TauCeti/Combinatorics/SimpleGraph/Connectivity/ArrowWalk.lean` with `p.support \u2286 q.support`, then call it at `LongestCycle.lean:289` and `550`.",
+   "issue": "`SimpleGraph.exists_isPath_between_sets_avoiding` re-proves set-to-set walk trimming in 36 lines via `Nat.find` and bakes a single forbidden set `X` into the signature instead of preserving support inclusion.",
+   "line": 604
+  },
+  {
+   "evidence": "`TauCeti/Combinatorics/SimpleGraph/Connectivity/CommonCycle.lean:179-186` (`exists_isCycle_mem_edges_mem_edges`) contains the same 8-line proof for `k = 2`; `VertexConnectivity.lean:10,233` already imports `Connectivity.Menger` (`forall_exists_walk_iff_exists_paths`) and defines `IsVertexConnected`.",
+   "file": "TauCeti/Combinatorics/SimpleGraph/Connectivity/LongestCycle.lean",
+   "fix": "Move `IsVertexConnected.exists_disjoint_paths` to `TauCeti/Combinatorics/SimpleGraph/Connectivity/VertexConnectivity.lean` and replace `CommonCycle.lean:179-186` with `hG.exists_disjoint_paths (hcard e he).ge (hcard f hf).ge`.",
+   "issue": "`SimpleGraph.IsVertexConnected.exists_disjoint_paths` duplicates the inline `forall_exists_walk_iff_exists_paths` proof in `CommonCycle.lean` and lives downstream of `CommonCycle.lean`, so `CommonCycle.lean` cannot share it.",
+   "line": 124
+  },
+  {
+   "evidence": "`Isoperimetric.lean:526` already defines `disjoint_vertexBoundary`; the 3rd and 4th conjuncts are `disjoint_compl_right.mono_left subset_union_{left,right}`; `Transitive/Connectivity.lean:501` discards four of the five conjuncts (`obtain \u27e8hAcov, -, -, -, -\u27e9`).",
+   "file": "TauCeti/Combinatorics/SimpleGraph/Isoperimetric.lean",
+   "fix": "Replace `vertexBoundary_partition` with a standalone no-edge lemma (e.g. `not_adj_of_mem_compl_union_vertexBoundary`) and assemble the cover and disjointness hypotheses at `Transitive/Connectivity.lean:266-267,337-338,501` from `G.disjoint_vertexBoundary`, `Finset.disjoint_compl_right`, and `mem_compl`/`mem_union`.",
+   "issue": "`SimpleGraph.vertexBoundary_partition` is a public 5-conjunct `\u2227`-bundle combining `G.disjoint_vertexBoundary S`, two immediate consequences of `Finset.disjoint_compl_right`, a union/complement trichotomy, and one new no-edge fact.",
+   "line": 600
+  },
+  {
+   "evidence": "`Finset.exists_mem_notMem_of_card_lt_card` is at `Mathlib/Data/Finset/Card.lean:648`; `Walk.getVert_mem_support` and `Walk.adj_snd` are at `Mathlib/Combinatorics/SimpleGraph/Walk/Traversal.lean:88,155`; the only callers are `LongestCycle.lean:275,280` with `X := {x}`.",
+   "file": "TauCeti/Combinatorics/SimpleGraph/Paths.lean",
+   "fix": "Delete `IsCycle.exists_mem_support_notMem` and witness `c'.snd` and `d'.snd` at `LongestCycle.lean:274-283` via `Walk.getVert_mem_support` and `Walk.adj_snd` (or, if keeping the lemma, prove it in one line from `Finset.exists_mem_notMem_of_card_lt_card (hc.card_support_toFinset \u25b8 hX)`).",
+   "issue": "`SimpleGraph.Walk.IsCycle.exists_mem_support_notMem` is a thin wrapper over `hc.card_support_toFinset` and `Finset.exists_mem_notMem_of_card_lt_card` that manually re-proves the latter via `by_contra`/`card_le_card`, and its only callers just need a vertex on `c'` distinct from its base `x`.",
+   "line": 444
+  },
+  {
+   "evidence": "`ENat.one_lt_card_iff_nontrivial` (`Mathlib/SetTheory/Cardinal/Finite.lean:359`), `Preconnected.degree_pos_of_nontrivial` (`Mathlib/Combinatorics/SimpleGraph/Connectivity/Connected.lean:289`), `degree_eq_one_iff_existsUnique_adj` (`Mathlib/Combinatorics/SimpleGraph/Finite.lean:296`), `Reachable.imp_of_adj` (`TauCeti/Combinatorics/SimpleGraph/Connectivity/Connected.lean:272`), and `ENat.exists_ne_ne_of_three_le` (`Mathlib/SetTheory/Cardinal/Finite.lean:367`) replace lines 72-89 and 98-112.",
+   "file": "TauCeti/Combinatorics/SimpleGraph/Transitive/Connectivity.lean",
+   "fix": "Use `ENat.one_lt_card_iff_nontrivial`, `hG.preconnected.degree_pos_of_nontrivial v`, `SimpleGraph.degree_eq_one_iff_existsUnique_adj`, `SimpleGraph.Reachable.imp_of_adj`, and `ENat.exists_ne_ne_of_three_le hV v w`.",
+   "issue": "`SimpleGraph.IsVertexTransitive.two_le_degree` manually re-derives five existing Mathlib/Tau Ceti lemmas inline (`Nontrivial V`, `0 < G.degree v`, unique neighbor from `G.degree v = 1`, walk induction for a closed invariant predicate, and finding a third vertex from `3 \u2264 ENat.card V`).",
+   "line": 68
+  },
+  {
+   "evidence": "`SimpleGraph.IsSeparator` (`TauCeti/Combinatorics/SimpleGraph/Connectivity/Separator.lean:65-68`) is defined directly as `\u27e8left_notMem, right_notMem, not_reachable\u27e9`, matching the goal before `rw [reachable_induce_iff]`.",
+   "file": "TauCeti/Combinatorics/SimpleGraph/Transitive/Connectivity.lean",
+   "fix": "Combine the `h1` and `h2` cases into a single `\u2203 u v, s = {u, v}` witness and close `(G.induce {u, v}\u1d9c).Reachable \u27e8x, hx\u27e9 \u27e8y, hy\u27e9` directly via `by_contra hr; exact not_isSeparator_pair hvt hG hdeg \u27e8hx, hy, hr\u27e9`.",
+   "issue": "In `IsVertexTransitive.isVertexConnected_three`, the `card = 1` (lines 545-553) and `card = 2` (lines 554-562) branches copy-paste the same 8-line `{u, v}` / `not_isSeparator_pair` block and unnecessarily unfold `reachable_induce_iff` and `isSeparator_iff`.",
+   "line": 545
+  }
+ ],
+ "head_sha": "992b26a1aec13f84851a5b79d8d3db50b276c25b",
+ "merge_base_sha": "414f5dd11b2b211ceb58bee2c7ee1d37957de700",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 63055,
+ "prices_sha": "c233c8f129cf",
+ "prompt_policy": "reactivation",
+ "prompt_sha256": "e619d303a41b854921feb63df69e762e03528c991b3ea83c8820d55c9fb7dae8",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "reuse",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "c721d8f0a6733a4c0f1b1296d68620064f2b126d",
+ "rubrics_version": "fd8e90c2187181ab",
+ "run_id": "r-20261220T071819Z-63055-reuse-50a43d",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-20T07:18:19Z",
+ "submitted_by": "kim-em",
+ "summary": "The PR's main theorems are genuinely new, but it introduces a parallel walk-trimming proof, a duplicated set-to-set Menger corollary, a 5-way `\u2227`-bundle, a thin wrapper re-proving a Mathlib finset lemma, and inline re-derivations of existing connectivity lemmas. Reuse the located Mathlib and Tau Ceti APIs to eliminate these duplications.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Combinatorics/SimpleGraph/Transitive/LongCycle.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/GroupTheory/GroupAction/Transitive.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Combinatorics/SimpleGraph/Paths.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Combinatorics/SimpleGraph/Transitive.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Combinatorics/SimpleGraph/Connectivity/CommonCycle.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Combinatorics/SimpleGraph/Connectivity/Separator.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Combinatorics/SimpleGraph/Isoperimetric.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Combinatorics/SimpleGraph/DistanceRegular/Cycle.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Combinatorics/SimpleGraph/PathGraph/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Data/Finset/Card.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Combinatorics/SimpleGraph/Connectivity/Fan.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Combinatorics/SimpleGraph/Connectivity/ArrowWalk.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Combinatorics/SimpleGraph/Connectivity/PairCutCapacity.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Combinatorics/SimpleGraph/Maps.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Combinatorics/SimpleGraph/CycleGraph.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Combinatorics/SimpleGraph/Density.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Combinatorics/SimpleGraph/Connectivity/VertexConnectivity.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Combinatorics/SimpleGraph/Degree.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Combinatorics/SimpleGraph/Paths.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Combinatorics/SimpleGraph/Walk/Subwalks.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Combinatorics/SimpleGraph/Walk/Decomp.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Combinatorics/SimpleGraph/Walk/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Combinatorics/SimpleGraph/Paths.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Combinatorics/SimpleGraph/Walk/Operations.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Combinatorics/SimpleGraph/Walk/Traversal.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Combinatorics/SimpleGraph/Connectivity/EdgeConnectivity.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Combinatorics/SimpleGraph/Connectivity/Menger.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Combinatorics/SimpleGraph/Connectivity/CutVertex.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Combinatorics/SimpleGraph/Connectivity/Connected.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Combinatorics/SimpleGraph/Connectivity/EdgeConnectivity.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Combinatorics/SimpleGraph/Finite.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Combinatorics/SimpleGraph/Hamiltonian.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Combinatorics/SimpleGraph/Connectivity/Connected.lean",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 119,
+  "total_calls": 147,
+  "trace_truncated": true
+ },
+ "transcript_blob": "5061950d3925ad8a479007da13871ce9d81799f35059e98c79e22201dbb81c0f",
+ "usage": {
+  "cache_read_input_tokens": 8909083,
+  "input_tokens": 955855,
+  "output_tokens": 68937,
+  "reasoning_output_tokens": 49931
+ },
+ "verdict": "request_changes"
+}
