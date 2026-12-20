@@ -1,0 +1,296 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 865.5,
+   "usage": {
+    "cache_read_input_tokens": 7342782,
+    "input_tokens": 398010,
+    "output_tokens": 120673,
+    "reasoning_output_tokens": 114356
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "2dff457a7e804ea7005581a0250ae2bf38c2f644",
+ "cli_dirty": false,
+ "cli_sha": "c4fad1e9b1139dd19b49cd283e8b612834a227dc",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|62950|16611eaee7a168bdda28018490039d434f05f5b6|api-design|gemini-pro-orchestrator-neon|fd8e90c2187181ab|production|1",
+ "diff_blob": "f422baa4c1c09c77a1c83d223656d77a1f3ad075ea1b3875cf93284af2cdc254",
+ "diff_sha256": "f422baa4c1c09c77a1c83d223656d77a1f3ad075ea1b3875cf93284af2cdc254",
+ "duration_s": 865.5,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`finiteOrbitMap` is only referenced in `finiteOrbitFunctor.map` (line 360) and `finiteOrbitMap_val` is only used inside `finiteOrbitFunctor` and `finiteOrbitFunctor_map_val` (lines 362-395); compare `TauCeti/Algebra/Category/FrobeniusModuleCat/ExtendScalars/Basic.lean:126`.",
+   "file": "TauCeti/Analysis/Meromorphic/DifferenceEquation/LaurentModel.lean",
+   "fix": "Inline the `ModuleCat.ofHom (LinearMap.restrict ...)` expression in `finiteOrbitFunctor.map` (as in `FrobeniusModuleCat.extendScalars` and `FrobeniusModuleCat.reverse`), drop `finiteOrbitMap` and `finiteOrbitMap_val` from the public API, and share the pointwise evaluation via a `private` helper for the `Prop` obligations.",
+   "issue": "`finiteOrbitMap` and `@[simp] finiteOrbitMap_val` (lines 333-350) over-expose an internal helper for `finiteOrbitFunctor.map` and duplicate `finiteOrbitFunctor_map_val` without any lemma linking `finiteOrbitMap` to `finiteOrbitFunctor.map`.",
+   "line": 333
+  },
+  {
+   "evidence": "`finiteOrbitInclusion` is only used in `private def finiteOrbitLift` (line 417), `private theorem finiteOrbitLift_hom_f` (line 423), and the proofs of `finiteOrbitComparison_tmul` (lines 455-457) and `finiteOrbitComparison_naturality` (lines 478-479).",
+   "file": "TauCeti/Analysis/Meromorphic/DifferenceEquation/LaurentModel.lean",
+   "fix": "Make `finiteOrbitInclusion` and `finiteOrbitInclusion_apply` `private`, matching `private def finiteOrbitLift` and `private theorem finiteOrbitLift_hom_f` immediately below them.",
+   "issue": "`finiteOrbitInclusion` and `@[simp\u2193] finiteOrbitInclusion_apply` (lines 398-408) expose an internal helper wrapper around `(finiteOrbitSubmodule M r a).subtype` with no `Mono`, Frobenius-compatibility, naturality, or comparison-compatibility API.",
+   "line": 398
+  },
+  {
+   "evidence": "Lines 439-443 and 489-491; sibling `*_tmul` evaluation lemmas use plain `@[simp]` (`TauCeti/Algebra/Category/FrobeniusModuleCat/ExtendScalars/Basic.lean:156`, `TauCeti/Algebra/Category/FrobeniusModuleCat/RestrictScalars.lean:295`).",
+   "file": "TauCeti/Analysis/Meromorphic/DifferenceEquation/LaurentModel.lean",
+   "fix": "Change `@[simp\u2193]` to `@[simp]` on `finiteOrbitComparison_tmul`.",
+   "issue": "`finiteOrbitComparison_tmul` is annotated `@[simp\u2193]` (pre-step only) instead of `@[simp]`, so `simp` fails to apply it whenever the morphism or pure tensor only reaches its LHS after bottom-up child simplification (e.g., `finiteOrbitComparisonNatTrans_app`, `ModuleCat.ExtendScalars.smul_tmul`, or `FrobeniusModuleCat.extendScalars_frobenius_tmul`).",
+   "line": 439
+  },
+  {
+   "evidence": "`LaurentModel.lean` lines 356-396 omit `Functor.Additive`; compare `TauCeti/Algebra/Category/FrobeniusModuleCat/RestrictScalars.lean:169` and `TauCeti/Algebra/Category/FrobeniusModuleCat/Reversal.lean:136`.",
+   "file": "TauCeti/Analysis/Meromorphic/DifferenceEquation/LaurentModel.lean",
+   "fix": "Add `instance (q : \ud835\udd5c\u02e3) (r : \u2115) (a : \u2124) : (finiteOrbitFunctor q r a).Additive` proved from `FrobeniusModuleCat.hom_ext`, `Subtype.ext`, `FrobeniusModuleCat.add_hom_f`, and `finiteOrbitFunctor_map_val`.",
+   "issue": "`finiteOrbitFunctor` is a functor between preadditive categories with finite biproducts (`FrobeniusModuleCat`), but lacks a `(finiteOrbitFunctor q r a).Additive` instance, blocking `Functor.map_zero`, `Functor.map_add`, and automatic `PreservesFiniteBiproducts` without orphan instances downstream.",
+   "line": 356
+  },
+  {
+   "evidence": "`Laurent/Basic.lean` lines 622-646; all sibling rescaling automorphisms are `MonoidHom`s (`TauCeti/RingTheory/LaurentSeries/Rescale.lean:77`, `TauCeti/FieldTheory/RatFunc/Mobius.lean:457`, `TauCeti/Analysis/Meromorphic/Rescale.lean:53`), and `LaurentModel.lean:56` relies on `map_pow` for `meromorphicGerms.rescale`.",
+   "file": "TauCeti/Algebra/Polynomial/Laurent/Basic.lean",
+   "fix": "Bundle `rescaleEquiv` as a `MonoidHom` `A\u02e3 \u2192* (A[T;T\u207b\u00b9] \u2243\u2090[A] A[T;T\u207b\u00b9])` (proving `map_one'` and `map_mul'` via `rescale_one` and `rescale_rescale`), keeping `@[simp] rescaleEquiv_apply` and `@[simp] rescaleEquiv_symm_apply`.",
+   "issue": "`LaurentPolynomial.rescaleEquiv` is an unbundled function `A\u02e3 \u2192 (A[T;T\u207b\u00b9] \u2243\u2090[A] A[T;T\u207b\u00b9])` lacking `1`/`*`/`\u207b\u00b9`/`^ n` laws (such as `(rescaleEquiv c) ^ n = rescaleEquiv (c ^ n)` and `(rescaleEquiv c).symm = rescaleEquiv c\u207b\u00b9`) needed for iterating or reversing Laurent-polynomial difference modules.",
+   "line": 638
+  }
+ ],
+ "head_sha": "16611eaee7a168bdda28018490039d434f05f5b6",
+ "merge_base_sha": "2dff457a7e804ea7005581a0250ae2bf38c2f644",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 62950,
+ "prices_sha": "c233c8f129cf",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "0703c62ebd574fa2a06c3c47d7fba17edc442f48414e701e971511745c581dc7",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "api-design",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "c4fad1e9b1139dd19b49cd283e8b612834a227dc",
+ "rubrics_version": "fd8e90c2187181ab",
+ "run_id": "r-20261220T182140Z-62950-api-design-bf551d",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-20T18:21:40Z",
+ "submitted_by": "kim-em",
+ "summary": "The public API has over-exposed internal helpers (`finiteOrbitMap`/`finiteOrbitMap_val` and `finiteOrbitInclusion`/`finiteOrbitInclusion_apply`), a pre-only `@[simp\u2193]` annotation on `finiteOrbitComparison_tmul` that prevents bottom-up simplification, a missing `Functor.Additive` instance on `finiteOrbitFunctor`, and an unbundled `LaurentPolynomial.rescaleEquiv` lacking its group-homomorphism API.",
+ "tool_trace": [
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Meromorphic/DifferenceEquation/LaurentModel.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Meromorphic/RatFunc.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/End/OrbitSpan.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Polynomial/Laurent/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/End/AdicLocallyFinite.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Category/FrobeniusModuleCat/RestrictScalars.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Category/FrobeniusModuleCat/InvariantLattice.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/Span/FiniteRange.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Meromorphic/Rescale.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Category/ModuleCat/RestrictScalars.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/QDifferenceIsomonodromy/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/QDifferenceIsomonodromy/Suggested.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Category/FrobeniusModuleCat/ExtendScalars/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Category/FrobeniusModuleCat/SemilinearEquiv.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Polynomial/Laurent/RatFunc.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/End/Aeval.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Module/LinearMap/Iterate.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/LinearMap/TransferProduct.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Category/FrobeniusModuleCat/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Category/FrobeniusModuleCat/Subcategory.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/LaurentSeries/RatFunc.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/LaurentSeries/LaurentPolynomial.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/End/AdicLocallyFinite.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Meromorphic/DifferenceEquation/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/LaurentSeries/Rescale.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Polynomial/Laurent/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/GroupTheory/GroupAction/Hom.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Module/Torsion/Domain.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Polynomial/Laurent/Basic.lean",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 62,
+  "total_calls": 71,
+  "trace_truncated": true
+ },
+ "transcript_blob": "a53be62700ef043adf600f3cbad95bffc722b2edc91fe300029ff3244e311978",
+ "usage": {
+  "cache_read_input_tokens": 7342782,
+  "input_tokens": 398010,
+  "output_tokens": 120673,
+  "reasoning_output_tokens": 114356
+ },
+ "verdict": "request_changes"
+}
