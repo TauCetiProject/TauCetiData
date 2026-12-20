@@ -1,0 +1,226 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 1885.9,
+   "usage": {
+    "cache_read_input_tokens": 1130670,
+    "input_tokens": 222923,
+    "output_tokens": 81039,
+    "reasoning_output_tokens": 77687
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "e9109a66ba2df838d901505ae7f273c617ab1d09",
+ "cli_dirty": false,
+ "cli_sha": "f1e86290fd58ccb21ec5aee5436b954f071c8b54",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|63098|88a86add0d5a30e52c108557ce1a0b2baa5ad5a9|api-design|gemini-pro-orchestrator-neon|fdab551b32ad593e|production|1",
+ "diff_blob": "53d94ad0a868d732b46a248ebde9b8078118b70a43e8c3d827875acade0c843a",
+ "diff_sha256": "53d94ad0a868d732b46a248ebde9b8078118b70a43e8c3d827875acade0c843a",
+ "duration_s": 1885.9,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "Smooth.lean:217-225 defines `prodHalfSpaceAmbient` without `@[expose]`; the only public lemmas mentioning it (`contDiff_prodHalfSpaceAmbient`, `coe_euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph`, `prodHalfSpaceAmbient_prodHalfSpaceAmbientInv`, `prodHalfSpaceAmbientInv_prodHalfSpaceAmbient`) only constrain it on `{x | 0 \u2264 x.1 0 \u2227 0 \u2264 x.2 0}`, and Smooth.lean itself unfolds it at lines 264, 267, 284, 286, 310, and 325.",
+   "file": "TauCeti/Geometry/Manifold/Boundary/Corner/Smooth.lean",
+   "fix": "Keep the body unexposed and add `prodHalfSpaceAmbient_apply` (using `:= (rfl)`, without `@[simp]` so it does not shadow `prodHalfSpaceAmbientInv_prodHalfSpaceAmbient`) together with `@[simp]` coordinate lemmas `prodHalfSpaceAmbient_apply_zero` and `euclideanHalfSpaceBoundaryProj_prodHalfSpaceAmbient`.",
+   "issue": "`prodHalfSpaceAmbient` is a public definition in a `module` file without `@[expose]`, so its body is opaque downstream, yet no public defining (`prodHalfSpaceAmbient_apply`) or coordinate-projection lemmas are exposed; importers cannot evaluate it outside `{x | 0 \u2264 x.1 0 \u2227 0 \u2264 x.2 0}` or compute its ambient derivative.",
+   "line": 217
+  },
+  {
+   "evidence": "Smooth.lean:230-239 defines `prodHalfSpaceAmbientInv` without `@[expose]`; no public lemma exposes its coordinates or nonnegativity, and Smooth.lean unfolds `prodHalfSpaceAmbientInv` at lines 284, 286, 310, 345, 348, and 427.",
+   "file": "TauCeti/Geometry/Manifold/Boundary/Corner/Smooth.lean",
+   "fix": "Keep the body unexposed and add `prodHalfSpaceAmbientInv_apply` (using `:= (rfl)`, without `@[simp]`), `@[simp]` projection lemmas (`prodHalfSpaceAmbientInv_fst_apply_zero`, `prodHalfSpaceAmbientInv_snd_apply_zero`, `euclideanHalfSpaceBoundaryProj_prodHalfSpaceAmbientInv_fst`, `euclideanHalfSpaceBoundaryProj_prodHalfSpaceAmbientInv_snd`), and nonnegativity lemmas (`prodHalfSpaceAmbientInv_fst_apply_zero_nonneg`, `prodHalfSpaceAmbientInv_snd_apply_zero_nonneg`, parallel to `Collar/Basic.lean:121`); use them in (or state as an ambient coercion equality matching `Collar/Basic.lean:211`) `euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph_symm_apply`.",
+   "issue": "`prodHalfSpaceAmbientInv` is opaque downstream with no defining (`prodHalfSpaceAmbientInv_apply`), coordinate-projection, or nonnegativity lemmas; importers cannot read its normal or boundary coordinates or prove `0 \u2264 (prodHalfSpaceAmbientInv p q v).1 0` and `0 \u2264 (prodHalfSpaceAmbientInv p q v).2 0`, and `euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph_symm_apply` embeds `by simp only [prodHalfSpaceAmbientInv, ...]` proofs in its type to compensate.",
+   "line": 230
+  },
+  {
+   "evidence": "Smooth.lean:270-273 proves `euclideanHalfSpaceBoundaryProj n (euclideanHalfSpaceBoundaryNormalEquiv n (x, t)) = x` using only `euclideanHalfSpaceBoundaryNormalEquiv_symm_apply_fst` (Boundary/Model.lean:181) and `ContinuousLinearEquiv.symm_apply_apply`; Boundary/Model.lean:211 currently has only the `t = 0` special case `euclideanHalfSpaceBoundaryProj_param`.",
+   "file": "TauCeti/Geometry/Manifold/Boundary/Corner/Smooth.lean",
+   "fix": "Move it to `TauCeti/Geometry/Manifold/Boundary/Model.lean` as a public `@[simp]` theorem (e.g. `euclideanHalfSpaceBoundaryProj_boundaryNormalEquiv`) alongside `euclideanHalfSpaceBoundaryProj_param`.",
+   "issue": "`boundaryProj_boundaryNormalEquiv` is marked `private` in `Corner/Smooth.lean`, although its statement and proof depend only on `euclideanHalfSpaceBoundaryProj` and `euclideanHalfSpaceBoundaryNormalEquiv` from `Boundary/Model.lean` and have nothing to do with corners.",
+   "line": 270
+  },
+  {
+   "evidence": "Smooth.lean:295-299 proves `euclideanHalfSpaceBoundaryNormalEquiv n (euclideanHalfSpaceBoundaryProj n y, y 0) = y` using only `euclideanHalfSpaceBoundaryNormalEquiv_symm_apply_fst` (Boundary/Model.lean:181), `euclideanHalfSpaceBoundaryNormalEquiv_symm_apply_snd` (Boundary/Model.lean:198), and `ContinuousLinearEquiv.apply_symm_apply`; Boundary/Model.lean:218 currently has only the `y 0 = 0` special case `euclideanHalfSpaceBoundaryParam_proj`.",
+   "file": "TauCeti/Geometry/Manifold/Boundary/Corner/Smooth.lean",
+   "fix": "Move it to `TauCeti/Geometry/Manifold/Boundary/Model.lean` as a public `@[simp]` theorem (e.g. `euclideanHalfSpaceBoundaryNormalEquiv_boundaryProj`) alongside `euclideanHalfSpaceBoundaryParam_proj`.",
+   "issue": "`boundaryNormalEquiv_boundaryProj` is marked `private` in `Corner/Smooth.lean`, although it is a general round-trip identity for `Boundary/Model.lean`'s `euclideanHalfSpaceBoundaryNormalEquiv` and `euclideanHalfSpaceBoundaryProj` with no dependence on corners.",
+   "line": 295
+  }
+ ],
+ "head_sha": "88a86add0d5a30e52c108557ce1a0b2baa5ad5a9",
+ "merge_base_sha": "0e9d92a3853f25ee45d1b1d8c857c001e078f638",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 63098,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "2645a68dbb981b8b8f4fe854628f10833590ceebcb315336558f61fe7bcfa86b",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "api-design",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "f1e86290fd58ccb21ec5aee5436b954f071c8b54",
+ "rubrics_version": "fdab551b32ad593e",
+ "run_id": "r-20261219T224216Z-63098-api-design-12f5e9",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-19T22:42:16Z",
+ "submitted_by": "kim-em",
+ "summary": "The opaque public ambient maps `prodHalfSpaceAmbient` and `prodHalfSpaceAmbientInv` lack characteristic evaluation and coordinate lemmas, leaving them unusable without unfolding downstream. In addition, two general round-trip lemmas for `euclideanHalfSpaceBoundaryProj` and `euclideanHalfSpaceBoundaryNormalEquiv` are hidden as `private` here instead of being exported as `@[simp]` lemmas in `Boundary/Model.lean`.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Boundary/Corner/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Boundary/Corner/Smooth.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Boundary/Collar/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Instances/EuclideanProd/HalfSpace.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/TangentialBordism/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/TangentialBordism/Suggested.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Boundary/Model.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Boundary/Charts.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Topology/ImplicitAtlas/Boundary/Prod.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Topology/Stratification/CellLike.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/ModelTransport/Diffeomorph.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Boundary/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Geometry/Manifold/ChartedSpace.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Diffeomorph/Prod.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Instances/EuclideanProd.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Geometry/Manifold/ChartedSpace.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Geometry/Manifold/ChartedSpace.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/IsManifold/Prod.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Data/Fin/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/Calculus/ContDiff/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Geometry/Manifold/ContMDiff/Defs.lean",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 26,
+  "total_calls": 27,
+  "trace_truncated": false
+ },
+ "transcript_blob": "f3e173b3050dfd13e33be8ef361f73b343abc36dd88f17ba6a6392dc376ddf3d",
+ "usage": {
+  "cache_read_input_tokens": 1130670,
+  "input_tokens": 222923,
+  "output_tokens": 81039,
+  "reasoning_output_tokens": 77687
+ },
+ "verdict": "request_changes"
+}

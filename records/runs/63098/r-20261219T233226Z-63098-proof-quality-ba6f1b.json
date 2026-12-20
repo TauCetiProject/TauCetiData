@@ -1,0 +1,168 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 360.4,
+   "usage": {
+    "cache_read_input_tokens": 942573,
+    "input_tokens": 123878,
+    "output_tokens": 52174,
+    "reasoning_output_tokens": 49444
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "e9109a66ba2df838d901505ae7f273c617ab1d09",
+ "cli_dirty": false,
+ "cli_sha": "f1e86290fd58ccb21ec5aee5436b954f071c8b54",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|63098|88a86add0d5a30e52c108557ce1a0b2baa5ad5a9|proof-quality|gemini-pro-orchestrator-neon|fdab551b32ad593e|production|1",
+ "diff_blob": "53d94ad0a868d732b46a248ebde9b8078118b70a43e8c3d827875acade0c843a",
+ "diff_sha256": "53d94ad0a868d732b46a248ebde9b8078118b70a43e8c3d827875acade0c843a",
+ "duration_s": 360.4,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`Mathlib/Basic/NNReal/Defs.lean:79-82` (`NNReal.mk` docstring warns against `\u27e8_, _\u27e9` defeq abuse); `quadrantSq_coe` (line 91) and `halfPlaneSqrt_coe` (line 98) are already proved in this file; lines 137\u2013138 omit `NNReal.coe_mul`/`NNReal.coe_ofNat` from `simp only`.",
+   "file": "TauCeti/Geometry/Manifold/Boundary/Corner/Smooth.lean",
+   "fix": "Construct the `\u211d\u22650` pairs with `NNReal.mk`, prove `((q'.1 : \u211d), q'.2) = q` (resp. `((p'.1 : \u211d), (p'.2 : \u211d)) = p`) via `NNReal.coe_mk`, and close each proof by `rw [\u2190 hq', halfPlaneSqrt_coe, quadrantSq_coe, Homeomorph.apply_symm_apply]` (resp. `rw [\u2190 hp', quadrantSq_coe, halfPlaneSqrt_coe, Homeomorph.symm_apply_apply]`).",
+   "issue": "`quadrantSq_halfPlaneSqrt` (lines 124\u2013129) and `halfPlaneSqrt_quadrantSq` (lines 135\u2013139) construct `\u211d\u22650` via anonymous `\u27e8_, _\u27e9` (abusing `\u211d\u22650 =def= {r : \u211d // 0 \u2264 r}`), bypass `quadrantSq_coe`/`halfPlaneSqrt_coe`, and close via `exact Prod.ext h.1 h.2` relying on undocumented `NNReal` coercion defeq (including `((2 * a * b : \u211d\u22650) : \u211d) =def= 2 * \u2191a * \u2191b` on line 139).",
+   "line": 124
+  },
+  {
+   "evidence": "Lines 170\u2013174 rely on defeq between `A q'` and `(halfPlaneSqrt q').1` via `Prod.ext rfl` and `change`.",
+   "file": "TauCeti/Geometry/Manifold/Boundary/Corner/Smooth.lean",
+   "fix": "Introduce `have hA_eq : (halfPlaneSqrt q').1 = A q' := rfl` and rewrite explicitly (`refine Prod.ext hA_eq ?_; rw [\u2190 hA_eq, eq_div_iff (by positivity)]`), removing `change`.",
+   "issue": "`contDiffWithinAt_halfPlaneSqrt_of_pos` uses `change (halfPlaneSqrt q').2 = q'.1 / (2 * (halfPlaneSqrt q').1)` without documenting why the goal cannot be reached otherwise (the comment only states the defeq).",
+   "line": 173
+  },
+  {
+   "evidence": "Lines 326, 333, 335; `modelWithCorners_prod_coe` (`Mathlib/Geometry/Manifold/IsManifold/Basic.lean:564`), `Prod.map_apply'` (`Mathlib/Data/Prod/Basic.lean:59`), and `modelWithCornersEuclideanHalfSpace_apply` (`Mathlib/Geometry/Manifold/Instances/Real.lean:282`) are explicit API lemmas (used in `Collar/Basic.lean:254-255`).",
+   "file": "TauCeti/Geometry/Manifold/Boundary/Corner/Smooth.lean",
+   "fix": "In `hpos`, rewrite `I z` via `simp only [I, modelWithCorners_prod_coe, Prod.map_apply', modelWithCornersEuclideanHalfSpace_apply, prodHalfSpaceAmbient, euclideanHalfSpaceBoundaryNormalEquiv_apply_zero]`. Replace lines 330\u2013336 with `refine (J.contMDiffOn_symm.comp_contMDiff hcoord hrange).congr fun z \u21a6 J.injective ?_; rw [Function.comp_apply, Function.comp_apply, J.right_inv (hrange z)]; simp only [I, J, modelWithCorners_prod_coe, Prod.map_apply', modelWithCornersEuclideanHalfSpace_apply, coe_euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph]`.",
+   "issue": "`contMDiff_euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph` uses `change` (line 333, comment does not explain why a rewrite cannot reach the goal), an uncommented `show` (line 335), and silent defeq in `hpos` (line 326), all relying on `((\ud835\udce1\u2202 (p + 1)).prod (\ud835\udce1\u2202 (q + 1))) z =def= (z.1.val, z.2.val)` across `ModelWithCorners.prod`/`ModelProd`/`\ud835\udce1\u2202`.",
+   "line": 333
+  },
+  {
+   "evidence": "Lines 420\u2013422 and 438\u2013440; `modelWithCornersEuclideanHalfSpace_apply` (`Mathlib/Geometry/Manifold/Instances/Real.lean:282`), `Prod.map_apply`, and `Prod.mk.eta` (`Mathlib/Data/Prod/Basic.lean:38,55`) are `@[simp]` lemmas.",
+   "file": "TauCeti/Geometry/Manifold/Boundary/Corner/Smooth.lean",
+   "fix": "In `hG` (line 420), rewrite with `rw [range_modelWithCornersEuclideanHalfSpace, modelWithCornersEuclideanHalfSpace_apply]`. Replace lines 438\u2013440 with `rw [Function.comp_apply, Function.comp_apply, I.right_inv (hrange _)]; simp only [I, J, modelWithCorners_prod_coe, euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph_symm_apply, Prod.map_apply, modelWithCornersEuclideanHalfSpace_apply, Prod.mk.eta]`.",
+   "issue": "`contMDiffAt_euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph_symm` closes the `I.injective` congruence step with a bare `rfl` (line 440) that unfolds `Prod.map`, `\ud835\udce1\u2202` on both sides (including `J v =def= v.val`), and `Prod.mk.eta`, and relies on silent `J y =def= y.val` defeq in `hG` (line 421).",
+   "line": 440
+  }
+ ],
+ "head_sha": "88a86add0d5a30e52c108557ce1a0b2baa5ad5a9",
+ "merge_base_sha": "0e9d92a3853f25ee45d1b1d8c857c001e078f638",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 63098,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "4059bc10c3daa1f0c507dd894e9f45c8b7fb28fae51b0dfac5eedadd4dd6ae2a",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "proof-quality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "f1e86290fd58ccb21ec5aee5436b954f071c8b54",
+ "rubrics_version": "fdab551b32ad593e",
+ "run_id": "r-20261219T233226Z-63098-proof-quality-ba6f1b",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-19T23:32:26Z",
+ "submitted_by": "kim-em",
+ "summary": "Several proofs rely on undocumented definitional equality across `\u211d\u22650` and `ModelWithCorners` wrappers, and use `change`/`show` where explicit API lemmas are available. Replacing these with `NNReal.mk`, `quadrantSq_coe`/`halfPlaneSqrt_coe`, and `ModelWithCorners` simp lemmas will make the proofs more robust.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Boundary/Corner/Smooth.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Boundary/Corner/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Boundary/Collar/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Instances/EuclideanProd/HalfSpace.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Boundary/Model.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Geometry/Manifold/Instances/Real.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Geometry/Manifold/IsManifold/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Geometry/Manifold/IsManifold/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Data/NNReal/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Basic/NNReal/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/SpecialFunctions/Sqrt.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Basic/NNReal/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/Calculus/ContDiff/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Data/Prod/Basic.lean",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 15,
+  "total_calls": 15,
+  "trace_truncated": false
+ },
+ "transcript_blob": "450a9f328d1be7b678cbc4b0912cf5a9448a5ffab9bceb061435f7dd7644de36",
+ "usage": {
+  "cache_read_input_tokens": 942573,
+  "input_tokens": 123878,
+  "output_tokens": 52174,
+  "reasoning_output_tokens": 49444
+ },
+ "verdict": "request_changes"
+}
