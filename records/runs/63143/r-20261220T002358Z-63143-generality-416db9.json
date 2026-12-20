@@ -1,0 +1,307 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 543.1,
+   "usage": {
+    "cache_read_input_tokens": 4459141,
+    "input_tokens": 317432,
+    "output_tokens": 76296,
+    "reasoning_output_tokens": 68691
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "e9109a66ba2df838d901505ae7f273c617ab1d09",
+ "cli_dirty": false,
+ "cli_sha": "f1e86290fd58ccb21ec5aee5436b954f071c8b54",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|63143|54b3623b1cca607ae8dab71a5f28f865aafc8d3e|generality|gemini-pro-orchestrator-neon|fdab551b32ad593e|production|1",
+ "diff_blob": "e67eeb02690c18c9feb745544e8798702839571842da6f5ba650e625751fd391",
+ "diff_sha256": "e67eeb02690c18c9feb745544e8798702839571842da6f5ba650e625751fd391",
+ "duration_s": 543.1,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`KS/IndexedWall/Basic.lean:30\u201333` explicitly works around the restriction by telling callers over `R` to manually apply `restrictScalars \u211a` and `completedBCHRestrictScalarsEquiv`, while `KS/Ray.lean:195\u2013198` (`KSComplex.labelSubgroup_eq_rayLieSubalgebra`) already handles arbitrary `R`.",
+   "file": "TauCeti/Geometry/ScatteringDiagram/KS/IndexedWall/Basic.lean",
+   "fix": "Generalize `PositiveDegrees.completedRaySubgroup` in `TauCeti/Algebra/Lie/Graded/Ray/Completion.lean` to `{R : Type*} [CommRing R] [SMul \u211a R] [LieAlgebra R L] [LieAlgebra \u211a L] [IsScalarTower \u211a R L]` and `\u2112 : N \u2192 Submodule R L` via `((rayLieSubalgebra (d.truncatedGrading \u2112 k) w).incl.restrictScalars \u211a).range.bchSubgroup` (already used in `KS/Basic.lean:57` and `KS/Ray.lean:198`), then parameterize `IndexedWall`, `IndexedWallPresentation`, and `IndexedWall.hyperplane` over the same `R`.",
+   "issue": "`IndexedWall` (lines 55\u201380), `IndexedWallPresentation` (lines 166\u2013170), and `IndexedWall.hyperplane` (`KS/IndexedWall/Hyperplane.lean:68\u201387`) hardcode `\u2112 : N \u2192 Submodule \u211a L` instead of a grading over a commutative `\u211a`-algebra `R`, contradicting `KSComplex` (`KS/Basic.lean:42\u201348`, `KS/Ray.lean:162\u2013169`), `PositiveDegrees.completedBCHGroup`, and Roadmap Convention 2.",
+   "line": 65
+  },
+  {
+   "evidence": "Lines 131\u2013156 prove `orthogonalLieSubalgebra \u2112 (s.evaluation '' \u03c3)` is either `rayLieSubalgebra \u2112 w` or `\u22a5` using `n` only for `finrank_ker_add_one_of_ne_zero`; on line 247, `D : KSComplex s d \u2112 C k` does not appear anywhere in the types of `P`, `hg`, `hg'`, or `Commute g g'`.",
+   "file": "TauCeti/Geometry/ScatteringDiagram/KS/Ray.lean",
+   "fix": "Prove `KSSpace.isLieAbelian_orthogonalLieSubalgebra (d : PositiveDegrees N) [HasUniqueDiv N] [IsPositiveGrading d \u2112] [IsAbelianRays d \u2112] {\u03c3 : Set V} (hdim : Module.finrank \u211d V \u2264 Module.finrank \u211d (vectorSpan \u211d \u03c3) + 1) : IsLieAbelian (orthogonalLieSubalgebra \u2112 (s.evaluation '' \u03c3))` over arbitrary `[CommRing R]`, derive `commute_of_log_mem_orthogonalLieSubalgebra` under `hdim` in one line, and replace `KSComplex.commute_of_mem_labelSubgroup` with `KSSpace.commute_of_mem_labelSubgroup` taking `hdim` (applying to any `P : C.walls` without `D`).",
+   "issue": "`KSSpace.commute_of_log_mem_orthogonalLieSubalgebra` bundles the `R`-linear abelianness proof inside BCH commutation and requires a rational-normal witness `{n : N} (hker : LinearMap.ker (s.normal n) \u2264 vectorSpan \u211d \u03c3)` rather than a codimension bound; this forces `KSComplex.commute_of_mem_labelSubgroup` (line 246\u2013254) to take an unused-in-statement `(D : KSComplex s d \u2112 C k)` parameter.",
+   "line": 123
+  },
+  {
+   "evidence": "The 5-line proof at lines 267\u2013272 works verbatim for distinct `D : KSComplex s d \u2112 C k` and `E : KSComplex s d \u2112 C' k` using only `(affineSpan \u211d _).direction` (cf. `KSComplex.normal_pos_iff_of_label_eq` at line 213 and `DirectedWall.commute_label_of_direction_eq` at `DirectedWall/Basic.lean:162`).",
+   "file": "TauCeti/Geometry/ScatteringDiagram/KS/Ray.lean",
+   "fix": "Prove the general theorem `KSComplex.commute_label_of_direction_eq [HasUniqueDiv N] [IsAbelianRays d \u2112] {C' : FinitePolyhedralComplex h} (E : KSComplex s d \u2112 C' k) (P : C.walls) (Q : C'.walls) (hPQ : (affineSpan \u211d (P : Set V)).direction = (affineSpan \u211d (Q : Set V)).direction) : Commute (D.label P) (E.label Q)` first and derive `commute_label` and `commute_label_of_affineSpan_eq` as one-line corollaries.",
+   "issue": "`KSComplex.commute_label` (lines 258\u2013260, two complexes on one wall `P : C.walls`) and `KSComplex.commute_label_of_affineSpan_eq` (lines 264\u2013272, one complex `D` on two coplanar walls) are both special cases of two-complex coplanar wall-label commutation.",
+   "line": 258
+  },
+  {
+   "evidence": "Lines 147\u2013150 use only `W.ray`/`W'.ray`, forcing `KS/IndexedWall/Hyperplane.lean:116\u2013117` to construct dummy `hyperplane` walls solely to prove `v = w`; `d.commute_of_mem_completedRaySubgroup \u2112` (`Ray/Completion.lean:120\u2013123`) already requires only `[IsLieAbelian (rayLieSubalgebra \u2112 w)]`, which `IsAbelianRays.isLieAbelian` (`Ray/Abelian.lean:38`) synthesizes automatically.",
+   "file": "TauCeti/Geometry/ScatteringDiagram/KS/IndexedWall/Basic.lean",
+   "fix": "Prove `SupportedRay.eq_of_nsmul_mem_rayDegrees [HasUniqueDiv N] {v w : SupportedRay d} {m : N} {p q : \u2115} (hv : p \u2022 m \u2208 v.rayDegrees) (hw : q \u2022 m \u2208 w.rayDegrees) : v = w` in `Algebra/PositiveDegrees/Ray/Commensurable.lean` and derive `IndexedWall.ray_eq_of_nsmul_mem_rayDegrees` and `IndexedWall.hyperplane_support_eq_of_nsmul_mem_rayDegrees` (`KS/IndexedWall/Hyperplane.lean:111\u2013118`) from it; weaken `[IsAbelianRays d \u2112]` to `[IsLieAbelian (rayLieSubalgebra \u2112 W.ray)]` on `IndexedWall.commute_label` and `IndexedWall.commute_label_of_nsmul_mem_rayDegrees`.",
+   "issue": "`IndexedWall.ray_eq_of_nsmul_mem_rayDegrees` does not use `IndexedWall`, `KSSpace`, `V`, `L`, or `\u2112`; additionally, `IndexedWall.commute_label` (line 137) and `IndexedWall.commute_label_of_nsmul_mem_rayDegrees` (line 154) assume global `[IsAbelianRays d \u2112]` rather than single-ray `[IsLieAbelian (rayLieSubalgebra \u2112 W.ray)]`.",
+   "line": 144
+  },
+  {
+   "evidence": "Lines 51\u201362 repeat `DirectedWall/Basic.lean:237\u2013246` (`{x | \u2113 x \u2264 c} \u2229 {x | (-\u2113) x \u2264 -c}`) and use `KSSpace` only to get `Toric.IsRationalFunctional h (s.normal n)` via `s.normal_eq_realCharacter n`; the offsets are `0 : \u211a`, so `IsRationalPolyhedron` holds directly.",
+   "file": "TauCeti/Geometry/ScatteringDiagram/KS/IndexedWall/Hyperplane.lean",
+   "fix": "In `Analysis/Convex/Polyhedron/Rational/Basic.lean`, prove general `isRationalNormalPolyhedron_setOf_eq` (for any rational functional and real offset `b`) and `isRationalPolyhedron_ker` (for any `f : Module.Dual \u211d V` with `Toric.IsRationalFunctional h f` under `[IsTopologicalAddGroup V] [ContinuousSMul \u211d V] [T2Space V]`), then derive `KSSpace.isRationalPolyhedron_ker_normal` / `isRationalNormalPolyhedron_ker_normal` (and `DirectedWall.ofAffineHyperplane`'s `rational_support`) in one line.",
+   "issue": "`KSSpace.isRationalNormalPolyhedron_ker_normal` duplicates the hyperplane-polyhedrality proof from `DirectedWall.ofAffineHyperplane` for the special case `s.normal n` at offset `0`, and states only `IsRationalNormalPolyhedron` rather than `IsRationalPolyhedron`.",
+   "line": 49
+  },
+  {
+   "evidence": "Lines 72\u201373 and 79\u201380 only apply `comm k` and `fun j : D.active k => h\u03bd j.val`; global quantification blocks using `product` at a single low cutoff where `F.obj (op k)` is abelian (e.g., `g\u22641` of the graded Heisenberg algebra) and contrasts with `IndexedWallPresentation.levelPathProduct_eq_wallPathProduct` (`KS/IndexedWall/Basic.lean:218\u2013220`), which already quantifies `comm` at a single `k`.",
+   "file": "TauCeti/Geometry/ScatteringDiagram/Path/Completed.lean",
+   "fix": "Take `(k : \u2115)` and single-level `(comm : \u2200 a b : D.active k, affineSpan \u211d (D.support a) = affineSpan \u211d (D.support b) \u2192 Commute (projection k (D.label a)) (projection k (D.label b)))` in `product` and `product_reverse` (with `h\u03bd : \u2200 j : D.active k, ...` in `product_reverse`), and pass `comm_k`/`comm_l` in `map_product`.",
+   "issue": "`CompletedWallFamily.product` (lines 64\u201373) and `CompletedWallFamily.product_reverse` (lines 76\u201380) require `comm` quantified over all cutoffs `k : \u2115` (and `product_reverse` requires `h\u03bd` on all `j : \u03b9`), even though both only evaluate at a single cutoff `k` on `D.active k`.",
+   "line": 70
+  }
+ ],
+ "head_sha": "54b3623b1cca607ae8dab71a5f28f865aafc8d3e",
+ "merge_base_sha": "e9109a66ba2df838d901505ae7f273c617ab1d09",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 63143,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "c2fc867218227fa5de0c48ed5841d29fd74e6bba17044a647ce89d36bfa63ebd",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "generality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "f1e86290fd58ccb21ec5aee5436b954f071c8b54",
+ "rubrics_version": "fdab551b32ad593e",
+ "run_id": "r-20261220T002358Z-63143-generality-416db9",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-20T00:23:58Z",
+ "submitted_by": "kim-em",
+ "summary": "Several new definitions and theorems sit below their natural generality: `IndexedWall`/`IndexedWallPresentation`/`hyperplane` hardcode `\u211a` instead of a commutative `\u211a`-algebra `R`, `KSSpace.commute_of_log_mem_orthogonalLieSubalgebra` and `KSComplex.commute_of_mem_labelSubgroup` carry stronger-than-needed hypotheses (including an unused-in-statement `KSComplex` parameter), and several results (`KSComplex.commute_label*`, `IndexedWall.ray_eq_of_nsmul_mem_rayDegrees`, `KSSpace.isRationalNormalPolyhedron_ker_normal`, `CompletedWallFamily.product*`) should be stated at their general level first.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/ScatteringDiagrams/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/ScatteringDiagram/KS/Space.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/ScatteringDiagram/KS/Ray.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/ScatteringDiagram/KS/IndexedWall/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/ScatteringDiagram/KS/IndexedWall/Hyperplane.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/ScatteringDiagram/Path/Completed.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/ScatteringDiagram/DirectedDiagram/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/ScatteringDiagrams/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/ScatteringDiagram/KS/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Lie/Graded/Ray/Completion.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Lie/Graded/Ray/Abelian.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/PositiveDegrees/Ray/Commensurable.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/PositiveDegrees/Ray/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Lie/Graded/CompletedBCHGroup.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/ScatteringDiagram/DirectedWall/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/ScatteringDiagram/Path/Restriction.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Lie/Graded/Ray/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Lie/Graded/Orthogonal.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/Dual/Lemmas.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Convex/Polyhedron/Rational/Cone.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Convex/Polyhedron/Rational/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/ScatteringDiagram/Path/Product.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/PositiveDegrees/RestrictScalars.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Lie/Graded/RestrictScalars.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/ScatteringDiagram/Path/Consistency.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Lie/Graded/BCHGroup.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Toric/Algebraic/Lattice/Dual.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Toric/Algebraic/RationalFunctional.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/ScatteringDiagram/WallSpace/Group.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/ScatteringDiagram/Path/Subdivision.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Convex/PolyhedralComplex/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/GroupTheory/CompletedGroup/OrderedProduct.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/ScatteringDiagram/WallSpace/RestrictScalars.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 47,
+  "total_calls": 76,
+  "trace_truncated": true
+ },
+ "transcript_blob": "59c0535b7c83ff0925812ccf7d7570999049660d4b4213c81afdca613bae998b",
+ "usage": {
+  "cache_read_input_tokens": 4459141,
+  "input_tokens": 317432,
+  "output_tokens": 76296,
+  "reasoning_output_tokens": 68691
+ },
+ "verdict": "request_changes"
+}

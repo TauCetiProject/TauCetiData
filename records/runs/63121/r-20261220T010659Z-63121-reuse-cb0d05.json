@@ -1,0 +1,306 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 705.2,
+   "usage": {
+    "cache_read_input_tokens": 9578220,
+    "input_tokens": 768480,
+    "output_tokens": 84199,
+    "reasoning_output_tokens": 65271
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "e9109a66ba2df838d901505ae7f273c617ab1d09",
+ "cli_dirty": false,
+ "cli_sha": "f1e86290fd58ccb21ec5aee5436b954f071c8b54",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|63121|55faf9ea4d262df2d72a54ad7a373192a01a2163|reuse|gemini-pro-orchestrator-neon|fdab551b32ad593e|production|1",
+ "diff_blob": "b5ad7b5c8f4202e8d989354182e656c1d33a22e20f7404b85c6d5b9697c45aa1",
+ "diff_sha256": "b5ad7b5c8f4202e8d989354182e656c1d33a22e20f7404b85c6d5b9697c45aa1",
+ "duration_s": 705.2,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`TauCeti.mul_pow_of_mul_eq_sq_smul_mul` (`TauCeti/Algebra/Algebra/Basic.lean:55`) already reorders `(u * x) ^ n = r ^ (n * (n - 1)) \u2022 (u ^ n * x ^ n)` from `x * u = r ^ 2 \u2022 (u * x)`, and `TauCeti.pow_smul_eq_of_smul_eq` (`TauCeti/Algebra/Group/Action/Pow.lean:129`) computes `simpleK D q i ^ n \u2022 m` from `simpleK_smul_of_mem_weightSpace`.",
+   "file": "TauCeti/QuantumGroups/QuantizedEnvelopingAlgebra/Module/Weight.lean",
+   "fix": "Drop `normalizedF_pow_smul_of_mem_weightSpace` if `RankOneString.lean` uses `quantumDividedPower_normalizedF` directly; if kept, replace the induction with `TauCeti.mul_pow_of_mul_eq_sq_smul_mul` (on `simpleK_mul_f`) and `TauCeti.pow_smul_eq_of_smul_eq (simpleK_smul_of_mem_weightSpace hm i) n`.",
+   "issue": "`normalizedF_pow_smul_of_mem_weightSpace` re-derives the commuting-power reordering of `(F\u1d62 K\u1d62)\u207f` by a 15-line induction on `n` and is only called once (in `RankOneString.lean:494`).",
+   "line": 275
+  },
+  {
+   "evidence": "`TauCeti.QuantizedEnvelopingAlgebra.quantumDividedPower_normalizedF` (`TauCeti/QuantumGroups/QuantizedEnvelopingAlgebra/Antipode.lean:87`) already proves unconditionally that `quantumDividedPower (q ^ D.symmetrizer i) (normalizedF D q i) n = ((q ^ D.symmetrizer i)\u207b\u00b9) ^ (n * (n - 1)) \u2022 (quantumDividedPower (q ^ D.symmetrizer i) (f D q i) n * simpleK D q i ^ n)`.",
+   "file": "TauCeti/QuantumGroups/QuantizedEnvelopingAlgebra/Module/RankOneString.lean",
+   "fix": "Import `TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Antipode` and prove `divPow_normalizedF_smul` in one `rw` chain via `quantumDividedPower_normalizedF` and `pow_smul_eq_of_smul_eq (simpleK_smul_of_mem_weightSpace hw i) n`, using the closed-form scalar `((q ^ D.symmetrizer i)\u207b\u00b9) ^ (n * (n - 1)) * ((q ^ D.symmetrizer i) ^ D.pairing (lam + n \u2022 D.root i) (D.coroot i)) ^ n`.",
+   "issue": "`stringScalar`, `stringScalar_ne_zero`, and `divPow_normalizedF_smul` (lines 480\u2013494) route through `normalizedF_pow_smul_of_mem_weightSpace` instead of the existing algebra-level divided-power formula for `normalizedF`.",
+   "line": 480
+  },
+  {
+   "evidence": "`TauCeti.QuantizedEnvelopingAlgebra.e_mul_negativeHalf_sub_negativeHalf_mul_e` (`TauCeti/QuantumGroups/QuantizedEnvelopingAlgebra/Basic.lean:517`), `TauCeti.freeRemove_\u03b9_pow_succ` (`TauCeti/QuantumGroups/HalfAlgebra/SkewDerivative.lean:160`), `TauCeti.freeRemoveRight_eq_star` (`SkewDerivative.lean:207`), `FreeAlgebra.star_smul` (`TauCeti/Algebra/Star/Free.lean:29`), and `TauCeti.mul_pow_of_mul_eq_smul_mul` (`TauCeti/Algebra/Algebra/Basic.lean:48`).",
+   "file": "TauCeti/QuantumGroups/QuantizedEnvelopingAlgebra/Module/RankOneString.lean",
+   "fix": "Delete `simpleK_add_simpleKInv_mul_f` and prove `exists_e_mul_f_pow_succ` by instantiating `e_mul_negativeHalf_sub_negativeHalf_mul_e D q i (halfMk _ (cartanBraiding_symm D q) (FreeAlgebra.\u03b9 K i ^ (n + 1)))`, simplifying with `halfRemove_halfMk`, `halfRemoveRight_halfMk`, `freeRemove_\u03b9_pow_succ`, `freeRemoveRight_eq_star`, `FreeAlgebra.star_smul`, and moving `simpleK D q i` past `f D q i ^ n` via `mul_pow_of_mul_eq_smul_mul (simpleK_mul_f D q i i) n`.",
+   "issue": "`simpleK_add_simpleKInv_mul_f` and `exists_e_mul_f_pow_succ` (lines 111\u2013136) re-derive by induction on `n` the `F\u1d62\u207f\u207a\u00b9` special case of the existing `[E\u1d62, x(F)]` commutator formula.",
+   "line": 111
+  },
+  {
+   "evidence": "`Module.End.maxGenEigenspace`, `Module.End.mem_maxGenEigenspace`, and `Module.End.mapsTo_maxGenEigenspace_of_comm` (`Mathlib/LinearAlgebra/Eigenspace/Basic.lean:557,569,627`) with `Algebra.lsmul` (`Mathlib/Algebra/Algebra/Tower.lean:64`); the same idiom is already used in `TauCeti/QuantumGroups/UqSl2/Weights.lean:351`.",
+   "file": "TauCeti/QuantumGroups/QuantizedEnvelopingAlgebra/Module/RankOneString.lean",
+   "fix": "Delete `fNil`, `mem_fNil`, and `f_pow_smul_mem_fNil`, and use `(Algebra.lsmul K K M (f D q i)).maxGenEigenspace 0`, obtaining membership via `Module.End.mem_maxGenEigenspace` (`simp [\u2190 map_pow]`) and `f D q i ^ k`-invariance via `Module.End.mapsTo_maxGenEigenspace_of_comm ((Commute.refl _).pow_right k) 0`.",
+   "issue": "`fNil`, the unused `mem_fNil`, and `f_pow_smul_mem_fNil` (lines 192\u2013209) manually rebuild the maximal generalized `0`-eigenspace of the action of `F\u1d62` as a `Submodule K M`.",
+   "line": 192
+  },
+  {
+   "evidence": "`IsPowStringDecomposition` (`RankOneString.lean:401-404`) matches `IsStringDecomposition` (`RankOneString.lean:513-516`) except for `f D q i` vs `normalizedF D q i`, and lines 444\u2013455 duplicate `IsStringDecomposition.sub` (`RankOneString.lean:556-582`).",
+   "file": "TauCeti/QuantumGroups/QuantizedEnvelopingAlgebra/Module/RankOneString.lean",
+   "fix": "Delete `IsPowStringDecomposition`, `exists_isPowStringDecomposition`, `IsPowStringDecomposition.unique`, and both rescaling lemmas; prove `exists_isStringDecomposition` directly from `exists_pow_string` by including `(stringScalar D q i lam n)\u207b\u00b9` in the `Finsupp.indicator` factor, and prove `IsStringDecomposition.unique` directly from `hus.sub hvs` (`IsStringDecomposition.sub`) and `divPow_normalizedF_smul`.",
+   "issue": "`IsPowStringDecomposition` (lines 401\u2013473) and its rescaling lemmas (`isStringDecomposition_rescale_inv`, `isPowStringDecomposition_rescale`, lines 616\u2013638) build a parallel private copy of `IsStringDecomposition`, and `IsPowStringDecomposition.unique` (lines 444\u2013455) re-proves the four subtraction-closure facts of `IsStringDecomposition.sub` inline.",
+   "line": 401
+  },
+  {
+   "evidence": "`Finsupp.pointwiseScalar` (`Mathlib/Data/Finsupp/Pointwise.lean:109`, built via `Finsupp.ofSupportFinite` and `Finsupp.pointwise_smul_support_finite` at line 100), `Finsupp.ofSupportFinite_coe` (`Mathlib/Data/Finsupp/Defs.lean:279`), and `Finsupp.sum_of_support_subset` (`Mathlib/Algebra/BigOperators/Finsupp/Basic.lean:58`).",
+   "file": "TauCeti/QuantumGroups/QuantizedEnvelopingAlgebra/Module/RankOneString.lean",
+   "fix": "Remove `scaleEntries` entirely once `IsPowStringDecomposition` is dropped; if entrywise scaling is retained, import `Mathlib.Data.Finsupp.Pointwise` and use `Finsupp.pointwiseScalar.smul g us` with `Finsupp.ofSupportFinite_coe` and `Finsupp.sum_of_support_subset`.",
+   "issue": "`scaleEntries`, `scaleEntries_apply`, and `scaleEntries_sum` (lines 497\u2013506) assemble entrywise `K`-scaling of `\u2115 \u2192\u2080 M` from raw `Finsupp.onFinset` plumbing.",
+   "line": 497
+  }
+ ],
+ "head_sha": "55faf9ea4d262df2d72a54ad7a373192a01a2163",
+ "merge_base_sha": "e9109a66ba2df838d901505ae7f273c617ab1d09",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 63121,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "c63d59dbf0ddc6b4287ea6e5cc1dede52d969464c44449f5da9624cb6b88e504",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "reuse",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "f1e86290fd58ccb21ec5aee5436b954f071c8b54",
+ "rubrics_version": "fdab551b32ad593e",
+ "run_id": "r-20261220T010659Z-63121-reuse-cb0d05",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-20T01:06:59Z",
+ "submitted_by": "kim-em",
+ "summary": "The string decomposition itself is new over arbitrary fields, but the PR re-derives several existing TauCeti and Mathlib constructions (`quantumDividedPower_normalizedF`, `e_mul_negativeHalf_sub_negativeHalf_mul_e`, `Module.End.maxGenEigenspace`, and `Finsupp.pointwiseScalar`) and duplicates `IsStringDecomposition` via a parallel private `IsPowStringDecomposition` API.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/Matrix/Cartan/Datum/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/QuantumGroups/QuantizedEnvelopingAlgebra/Module/Weight.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/QuantumGroups/QuantizedEnvelopingAlgebra/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/QuantumGroups/QuantumInteger/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/QuantumGroups/QuantumInteger/Factorial.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Group/Action/Pow.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/QuantumGroups/QuantizedEnvelopingAlgebra/Module/RankOneString.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/QuantumGroups/UqSl2/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/QuantumGroups/QuantizedEnvelopingAlgebra/Presentation.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Module/Submodule/ISupRange.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/lakefile.toml",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/KacMoodyPartII/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/KacMoodyPartII/Suggested.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/KacMoody/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/QuantumGroups/QuantizedEnvelopingAlgebra/WithoutSerre.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/QuantumGroups/QuantumInteger/Binomial.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/QuantumGroups/QuantizedEnvelopingAlgebra/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Algebra/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/QuantumGroups/QuantizedEnvelopingAlgebra/Kashiwara.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/QuantumGroups/QuantizedEnvelopingAlgebra/RankOne.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/QuantumGroups/QuantizedEnvelopingAlgebra/Antipode.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/QuantumGroups/QuantizedEnvelopingAlgebra/Serre/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/QuantumGroups/QuantizedEnvelopingAlgebra/Triangular/Decomposition.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/QuantumGroups/UqSl2/PBW.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/QuantumGroups/UqSl2/HighestWeight.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 126,
+  "total_calls": 153,
+  "trace_truncated": true
+ },
+ "transcript_blob": "4cf70343de83f6e2dd22dc1e0f3e63279db5fb84bdbb110911b895bba6e1cea8",
+ "usage": {
+  "cache_read_input_tokens": 9578220,
+  "input_tokens": 768480,
+  "output_tokens": 84199,
+  "reasoning_output_tokens": 65271
+ },
+ "verdict": "request_changes"
+}

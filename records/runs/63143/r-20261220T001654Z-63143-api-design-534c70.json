@@ -1,0 +1,303 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 424.1,
+   "usage": {
+    "cache_read_input_tokens": 1568098,
+    "input_tokens": 248230,
+    "output_tokens": 64124,
+    "reasoning_output_tokens": 59831
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "e9109a66ba2df838d901505ae7f273c617ab1d09",
+ "cli_dirty": false,
+ "cli_sha": "f1e86290fd58ccb21ec5aee5436b954f071c8b54",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|63143|54b3623b1cca607ae8dab71a5f28f865aafc8d3e|api-design|gemini-pro-orchestrator-neon|fdab551b32ad593e|production|1",
+ "diff_blob": "e67eeb02690c18c9feb745544e8798702839571842da6f5ba650e625751fd391",
+ "diff_sha256": "e67eeb02690c18c9feb745544e8798702839571842da6f5ba650e625751fd391",
+ "duration_s": 424.1,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`CompletedWallFamily` (lines 27\u201337) has data fields `support`, `normal`, `label` and `Prop` field `finite_active`, so `@[ext]` holds directly.",
+   "file": "TauCeti/Geometry/ScatteringDiagram/Path/Completed.lean",
+   "fix": "Annotate `structure CompletedWallFamily` with `@[ext]`.",
+   "issue": "`CompletedWallFamily` has no `@[ext]` attribute, unlike the other bundled wall/diagram structures (`KSSpace`, `KSComplex`, `DirectedWall`, `DirectedDiagram`, `IndexedWall`, `IndexedWallPresentation`).",
+   "line": 27
+  },
+  {
+   "evidence": "`DirectedDiagram/Basic.lean:151,192` and `KS/IndexedWall/Basic.lean:189,193` use `Iff.rfl` and `Set.finite_coe_iff.mpr (D.finite_active k)` instead of `D.toCompletedWallFamily.{mem_active,finiteActive}`.",
+   "file": "TauCeti/Geometry/ScatteringDiagram/Path/Completed.lean",
+   "fix": "Remove `@[expose]` from `CompletedWallFamily.active`, add `theorem active_def (k : \u2115) : D.active k = Function.mulSupport (fun j => projection k (D.label j)) := (rfl)`, and prove `DirectedDiagram.{mem_active,finiteActive}` and `IndexedWallPresentation.{mem_active,finiteActive}` via `D.toCompletedWallFamily.mem_active` and `D.toCompletedWallFamily.finiteActive`.",
+   "issue": "`CompletedWallFamily.active` is annotated `@[expose]` solely so `DirectedDiagram` and `IndexedWallPresentation` can unfold it to `Function.mulSupport`, and it lacks an `active_def` lemma.",
+   "line": 45
+  },
+  {
+   "evidence": "`DirectedDiagram/Basic.lean:227` and `KS/IndexedWall/Basic.lean:216\u2013237` unfold `CompletedWallFamily.product` via `(rfl)` and `wallPathProduct_{nil,comp}` because `Path/Completed.lean` defines only `product_reverse` and `map_product`.",
+   "file": "TauCeti/Geometry/ScatteringDiagram/Path/Completed.lean",
+   "fix": "Remove `@[expose]` from `CompletedWallFamily.product`, add `product_def := (rfl)`, `@[simp] product_nil`, `@[simp] product_comp`, and `@[simp]` on `product_reverse` (matching `Quiver.Path.wallPathProduct_{nil,comp,reverse}`), then prove `DirectedDiagram.levelPathProduct_{def,nil,comp}` and `IndexedWallPresentation.levelPathProduct_{eq_wallPathProduct,nil,comp}` from them.",
+   "issue": "`CompletedWallFamily.product` is annotated `@[expose]` to compensate for missing characteristic lemmas (`product_def`, `@[simp] product_nil`, `@[simp] product_comp`), and `product_reverse` lacks `@[simp]`.",
+   "line": 69
+  },
+  {
+   "evidence": "`DirectedDiagram/Basic.lean:138\u2013143` defines `toCompletedWallFamily` in `public section` without `@[expose]` and provides zero lemmas mentioning it.",
+   "file": "TauCeti/Geometry/ScatteringDiagram/DirectedDiagram/Basic.lean",
+   "fix": "Either mark `toCompletedWallFamily` `private` (as an internal factoring helper, like `private def projectedLabel` at line 60) or add `@[simp]` projection lemmas `toCompletedWallFamily_{support,normal,label,active}` and a lemma relating `toCompletedWallFamily.product` to `levelPathProduct`.",
+   "issue": "`DirectedDiagram.toCompletedWallFamily` is a public opaque `def` with no projection or bridge lemmas and no appearance in any public theorem signature, making it unusable downstream without unfolding.",
+   "line": 138
+  },
+  {
+   "evidence": "`KS/IndexedWall/Basic.lean:177\u2013181` defines `toCompletedWallFamily` in `public section` without `@[expose]` and provides zero lemmas mentioning it.",
+   "file": "TauCeti/Geometry/ScatteringDiagram/KS/IndexedWall/Basic.lean",
+   "fix": "Either mark `toCompletedWallFamily` `private` (matching `DirectedDiagram.toCompletedWallFamily`) or add `@[simp]` projection lemmas `toCompletedWallFamily_{support,normal,label,active}` and a lemma relating `toCompletedWallFamily.product` to `levelPathProduct`.",
+   "issue": "`IndexedWallPresentation.toCompletedWallFamily` is a public opaque `def` with no projection or bridge lemmas and no appearance in any public theorem signature, making it unusable downstream without unfolding.",
+   "line": 177
+  },
+  {
+   "evidence": "`KS/Basic.lean` is publicly imported and `KSComplex.truncate` has `@[simp]` compatibility lemmas on every other `KSComplex` operation (`truncate_degree`, `truncate_label`, `KS/Path.lean:122` `pathProduct_truncate`, `KS/Path.lean:202` `IsConsistent.transport_truncate`).",
+   "file": "TauCeti/Geometry/ScatteringDiagram/KS/Ray.lean",
+   "fix": "Add `wallRay_eq_iff : D.wallRay P = w \u2194 (D.degree P : N) \u2208 w.rayDegrees` and `@[simp] theorem wallRay_truncate [HasUniqueDiv N] {l : \u2115} (D : KSComplex s d \u2112 C l) (hkl : k \u2264 l) (P : C.walls) : (D.truncate hkl).wallRay P = D.wallRay P`.",
+   "issue": "`KSComplex.wallRay` only provides `degree_mem_wallRay` and lacks its uniqueness characterization (`wallRay_eq_iff`) and its `@[simp]` interaction with `KSComplex.truncate`.",
+   "line": 172
+  }
+ ],
+ "head_sha": "54b3623b1cca607ae8dab71a5f28f865aafc8d3e",
+ "merge_base_sha": "e9109a66ba2df838d901505ae7f273c617ab1d09",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 63143,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "9b2c6cbf18eba7312b1f044bef6afdaf1c26a378d4f98a0015f79e7259dce09a",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "api-design",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "f1e86290fd58ccb21ec5aee5436b954f071c8b54",
+ "rubrics_version": "fdab551b32ad593e",
+ "run_id": "r-20261220T001654Z-63143-api-design-534c70",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-20T00:16:54Z",
+ "submitted_by": "kim-em",
+ "summary": "`CompletedWallFamily` exposes the bodies of `active` and `product` via `@[expose]` to compensate for missing characteristic lemmas and lacks `@[ext]`, while `toCompletedWallFamily` is exported as an opaque definition with zero lemmas in both `DirectedDiagram` and `IndexedWallPresentation`. Additionally, `KSComplex.wallRay` lacks its equality characterization and `@[simp]` truncation law.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/ScatteringDiagrams/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/ScatteringDiagram/DirectedDiagram/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/ScatteringDiagram/KS/Space.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/ScatteringDiagram/KS/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/ScatteringDiagrams/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/ScatteringDiagram/KS/Ray.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/ScatteringDiagram/KS/IndexedWall/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/ScatteringDiagram/KS/IndexedWall/Hyperplane.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/ScatteringDiagram/Path/Completed.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/ScatteringDiagram/Path/Restriction.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/ScatteringDiagram/Path/Consistency.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/ScatteringDiagram/DirectedWall/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/PositiveDegrees/Ray/Commensurable.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Lie/Graded/Ray/Abelian.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Lie/Graded/Ray/Completion.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/Dual/Lemmas.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/AffineSpace/Span.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/PositiveDegrees/Ray/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/ScatteringDiagram/Path/Product.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Lie/Graded/Ray/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Lie/Graded/Orthogonal.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Convex/Polyhedron/Rational/Cone.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/ScatteringDiagram/KS/Path.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/ScatteringDiagram/KS/Equivalence.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/AffineSpace/AffineSubspace/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/AffineSpace/AffineSubspace/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Convex/Polyhedron/Rational/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/GroupTheory/CompletedGroup/OrderedProduct.lean",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 37,
+  "total_calls": 43,
+  "trace_truncated": true
+ },
+ "transcript_blob": "ba78890d9710b9cca308ce682e6d8eaf7bcd96457fab309f3eda976464c4b23d",
+ "usage": {
+  "cache_read_input_tokens": 1568098,
+  "input_tokens": 248230,
+  "output_tokens": 64124,
+  "reasoning_output_tokens": 59831
+ },
+ "verdict": "request_changes"
+}

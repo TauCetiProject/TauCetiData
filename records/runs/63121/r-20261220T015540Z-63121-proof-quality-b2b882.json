@@ -1,0 +1,222 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 444.0,
+   "usage": {
+    "cache_read_input_tokens": 1418951,
+    "input_tokens": 174445,
+    "output_tokens": 67301,
+    "reasoning_output_tokens": 63731
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "e9109a66ba2df838d901505ae7f273c617ab1d09",
+ "cli_dirty": false,
+ "cli_sha": "f1e86290fd58ccb21ec5aee5436b954f071c8b54",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|63121|55faf9ea4d262df2d72a54ad7a373192a01a2163|proof-quality|gemini-pro-orchestrator-neon|fdab551b32ad593e|production|1",
+ "diff_blob": "b5ad7b5c8f4202e8d989354182e656c1d33a22e20f7404b85c6d5b9697c45aa1",
+ "diff_sha256": "b5ad7b5c8f4202e8d989354182e656c1d33a22e20f7404b85c6d5b9697c45aa1",
+ "duration_s": 444.0,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "Declared `private` at lines 67-71 with zero references in lines 72-680; callers of `stringScalar_ne_zero` pass `hgen.ne_zero` directly.",
+   "file": "TauCeti/QuantumGroups/QuantizedEnvelopingAlgebra/Module/RankOneString.lean",
+   "fix": "Delete `ne_zero_of_isGenericQuantumParameter` (lines 67-71).",
+   "issue": "`private theorem ne_zero_of_isGenericQuantumParameter` is unused dead code.",
+   "line": 69
+  },
+  {
+   "evidence": "`f_pow_smul_mem_fNil` (lines 208-209), `e_smul_mem_fNil` (lines 214, 218), and `mem_stringSpan_one` (line 270) destructure/construct `_ \u2208 fNil D q i` directly as `\u2203 N, ...`, and `exists_isPowStringDecomposition` (lines 413, 435) silently passes `hF` and `hFus n` across the wrapper.",
+   "file": "TauCeti/QuantumGroups/QuantizedEnvelopingAlgebra/Module/RankOneString.lean",
+   "fix": "Use `mem_fNil.mp` / `mem_fNil.mpr` (or `rw [mem_fNil]`) explicitly at all five sites, matching how `stringSpan_def` is used.",
+   "issue": "`private theorem mem_fNil` is never used; instead, five proof sites cross the `fNil` `Submodule` wrapper by undocumented definitional equality.",
+   "line": 204
+  },
+  {
+   "evidence": "Lines 313-314 vs 353-354, 322 vs 358, and 327 vs 362 are verbatim duplicates, and lines 307-360 repeat `beta_reduce; split_ifs` six times.",
+   "file": "TauCeti/QuantumGroups/QuantizedEnvelopingAlgebra/Module/RankOneString.lean",
+   "fix": "Factor out a private helper that builds `fun | 0 => u\u2080 | k + 1 => c k \u2022 y k` from `u\u2080 \u2208 M_\u03bb` (killed by `E\u1d62`, in `fNil`), `B'`, and `c : \u2115 \u2192 K` with `u = u\u2080 + \u2211 k \u2208 Finset.range B', f D q i ^ (k + 1) \u2022 c k \u2022 y k`.",
+   "issue": "`exists_pow_string_of_nonneg` and `exists_pow_string_of_neg` duplicate the shifted-witness construction `fun n => if n = 0 then _ else c (n - 1) \u2022 y (n - 1)` and repeat six `beta_reduce; split_ifs` blocks with `n - 1` casts.",
+   "line": 284
+  },
+  {
+   "evidence": "`IsPowStringDecomposition.unique` is `private`, called only at line 656, and lines 444-455 duplicate `IsStringDecomposition.add`/`neg`/`sub` (lines 556-582).",
+   "file": "TauCeti/QuantumGroups/QuantizedEnvelopingAlgebra/Module/RankOneString.lean",
+   "fix": "Replace `IsPowStringDecomposition.unique` with a vanishing lemma `IsPowStringDecomposition D q i lam 0 d \u2192 d = 0` (keeping lines 456-473) and apply it in `IsStringDecomposition.unique` to `isPowStringDecomposition_rescale i (sub_self u \u25b8 hus.sub hvs)`.",
+   "issue": "`IsPowStringDecomposition.unique` (lines 442-455) re-proves all four conjuncts of subtraction closure for `us - vs`, duplicating `IsStringDecomposition.sub` even though its only caller is `IsStringDecomposition.unique`.",
+   "line": 437
+  },
+  {
+   "evidence": "Lines 288-290 chain 14 rewrites including `(_ : K)` wildcards and `Nat.cast_zero, mul_zero, sub_zero`; lines 270-271 chain 12 rewrites ending with `\u2190 pow_succ'` to revert the RHS rewrite.",
+   "file": "TauCeti/QuantumGroups/QuantizedEnvelopingAlgebra/Module/Weight.lean",
+   "fix": "In `normalizedF_pow_smul_of_mem_weightSpace`, reduce the LHS separately (e.g. via `calc`), then use `congr 1`, `rw [Finset.prod_range_succ', mul_comm]`, and `simp` before `Finset.prod_congr`; in `e_smul_f_pow_succ_smul`, start from `\u2190 hf (n + 1) m` (or a short `calc`) to avoid the `pow_succ'` round-trip.",
+   "issue": "`normalizedF_pow_smul_of_mem_weightSpace` uses a 14-step `rw` with four positional/type-annotated disambiguations and manual zero-simplification, and `e_smul_f_pow_succ_smul` (lines 270-271) uses a 12-step `rw` that rewrites `pow_succ'` on both sides only to undo it at the end.",
+   "line": 288
+  },
+  {
+   "evidence": "Lines 115-116 duplicate three lemma names; lines 142-143 list 14 rewrites duplicating `mul_smul_comm`, `smul_smul`, and `\u2190 smul_mul_assoc` while bouncing `\u2190 mul_smul` and `mul_smul`.",
+   "file": "TauCeti/QuantumGroups/QuantizedEnvelopingAlgebra/Module/RankOneString.lean",
+   "fix": "Replace the chain in `simpleK_add_simpleKInv_mul_f` with `simp only [add_mul, mul_add, smul_mul_assoc, mul_smul_comm, simpleK_mul_f, simpleKInv_mul_f, smul_smul]`, and factor the symmetric algebra identity `e * (\u03b1 \u2022 simpleK + \u03b2 \u2022 simpleKInv) = (...) * e` by the same `simp only` so `e_smul_simpleK_add_simpleKInv_smul` reduces to `rw [\u2190 mul_smul, ..., mul_smul, he, smul_zero]`.",
+   "issue": "`e_smul_simpleK_add_simpleKInv_smul` (lines 142-143) and `simpleK_add_simpleKInv_mul_f` (lines 115-116) rely on 14-step and 10-step `rw` chains that repeat `smul_mul_assoc`, `mul_smul_comm`, and `smul_smul` twice each.",
+   "line": 142
+  }
+ ],
+ "head_sha": "55faf9ea4d262df2d72a54ad7a373192a01a2163",
+ "merge_base_sha": "e9109a66ba2df838d901505ae7f273c617ab1d09",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 63121,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "c12826e30a69ed29f329e7c5ccdc64c4374cdc866618e6c19bfa2e75e8a033d2",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "proof-quality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "f1e86290fd58ccb21ec5aee5436b954f071c8b54",
+ "rubrics_version": "fdab551b32ad593e",
+ "run_id": "r-20261220T015540Z-63121-proof-quality-b2b882",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-20T01:55:40Z",
+ "submitted_by": "kim-em",
+ "summary": "The proofs contain dead private code, undocumented definitional equality across the `fNil` submodule wrapper despite an unused `mem_fNil` lemma, two duplicated proof patterns that should be factored out, and several brittle long `rw` chains. Addressing these will make the proofs shorter, clearer, and more robust.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/Matrix/Cartan/Datum/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/QuantumGroups/QuantizedEnvelopingAlgebra/Module/Weight.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/QuantumGroups/QuantizedEnvelopingAlgebra/Module/RankOneString.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Group/Action/Pow.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/QuantumGroups/QuantumInteger/Factorial.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/QuantumGroups/QuantizedEnvelopingAlgebra/Module/Weight.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/QuantumGroups/QuantizedEnvelopingAlgebra/Module/Weight.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/QuantumGroups/QuantumInteger/Factorial.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/QuantumGroups/QuantizedEnvelopingAlgebra/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/QuantumGroups/QuantumInteger/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/QuantumGroups/QuantizedEnvelopingAlgebra/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/Matrix/Cartan/Datum/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Data/Int/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Data/Int/Order/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Data/Int/Cast/Lemmas.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Data/Int/Init.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Data/Int/Init.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Group/Action/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Group/Action/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Group/Action/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Group/Action/Defs.lean",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 22,
+  "total_calls": 23,
+  "trace_truncated": false
+ },
+ "transcript_blob": "e34a2aedd81e5e11abf5fdceed8dc8542b5180d95bb2e3265ea98855e52346e7",
+ "usage": {
+  "cache_read_input_tokens": 1418951,
+  "input_tokens": 174445,
+  "output_tokens": 67301,
+  "reasoning_output_tokens": 63731
+ },
+ "verdict": "request_changes"
+}
