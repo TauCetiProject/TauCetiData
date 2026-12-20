@@ -1,0 +1,210 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 411.8,
+   "usage": {
+    "cache_read_input_tokens": 622338,
+    "input_tokens": 133216,
+    "output_tokens": 62585,
+    "reasoning_output_tokens": 59707
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "4114ef75c359874e7100fe1cc28768a47068434c",
+ "cli_dirty": false,
+ "cli_sha": "04c64cacfb822fb9b4e1c4dfa1822b17812e9927",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|63346|691f677fb1623160d07286e83d62d8ee730046a2|api-design|gemini-pro-orchestrator-neon|df6e40887dd50942|production|1",
+ "diff_blob": "49854f9f50f1c96a24e9263ce962b3eb92563e5c2001b6b641e9c4ee7e732b24",
+ "diff_sha256": "49854f9f50f1c96a24e9263ce962b3eb92563e5c2001b6b641e9c4ee7e732b24",
+ "duration_s": 411.8,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "Lines 40 and 63\u201364 define `smul` without `@[expose]`, and lines 79\u201380 already had to use `change lift g x \u226b (G \u25c1 (iso G).hom \u226b GrpObj.conj G \u226b (iso G).inv) \u226b (iso G).hom = _` internally; compare `TauCeti/CategoryTheory/Monoidal/Mod/Basic.lean` lines 147, 200, and 240.",
+   "file": "TauCeti/CategoryTheory/Monoidal/Cartesian/Conjugation.lean",
+   "fix": "Add `theorem smul_def (G : C) [GrpObj G] : \u03b3[G, ConjSpace G] = G \u25c1 (iso G).hom \u226b GrpObj.conj G \u226b (iso G).inv := (rfl)` (not `@[simp]`) and `@[reassoc] theorem smul_comp_iso_hom (G : C) [GrpObj G] : \u03b3[G, ConjSpace G] \u226b (iso G).hom = G \u25c1 (iso G).hom \u226b GrpObj.conj G`, and rewrite `smul_iso_hom` using `smul_def` instead of `change`.",
+   "issue": "The `ModObj G (ConjSpace G)` instance is in an unexposed `public section`, but no public lemma exposes its action morphism `\u03b3[G, ConjSpace G]` or relates it to `GrpObj.conj G`, blocking morphism-level consumers (e.g. monoidal functor transport via `F.modObjObj`, `Mod.mkIso`, or `GrpObj.conj_eq_snd_of_isCommMonObj`).",
+   "line": 63
+  },
+  {
+   "evidence": "`ConjSpace` (line 51) and `iso` (line 57) are opaque downstream, so `g \u2022 (x \u226b (iso G).inv)` does not reduce under `simp` and `smul_iso_hom` (line 76) only fires when post-composed with `(iso G).hom`.",
+   "file": "TauCeti/CategoryTheory/Monoidal/Cartesian/Conjugation.lean",
+   "fix": "Add `@[simp] theorem smul_iso_inv {T : C} (g x : T \u27f6 G) : g \u2022 (x \u226b (iso G).inv) = (g * x * g\u207b\u00b9) \u226b (iso G).inv`.",
+   "issue": "Only the `(iso G).hom` elimination rule (`smul_iso_hom`) is provided; consumers starting from points `x : T \u27f6 G` injected via `(iso G).inv` (such as instantiating `stabilizer.fiberSmulIso` or `stabilizer.smulIso` on `x \u226b (iso G).inv`) have no `@[simp]` lemma for `g \u2022 (x \u226b (iso G).inv)`.",
+   "line": 75
+  },
+  {
+   "evidence": "Lines 85\u201396 define `pow` opaquely and provide only `pow_iso_hom` and `isModHom_pow`; without these lemmas, `x \u226b (iso G).inv \u226b pow G n`, `pow G 0`, `pow G 1`, and `pow G m \u226b pow G n` do not simplify downstream without manual `cancel_mono (iso G).hom` proofs.",
+   "file": "TauCeti/CategoryTheory/Monoidal/Cartesian/Conjugation.lean",
+   "fix": "Add `@[reassoc (attr := simp)] theorem comp_iso_inv_pow {T : C} (x : T \u27f6 G) (n : \u2115) : x \u226b (iso G).inv \u226b pow G n = x ^ n \u226b (iso G).inv`, `@[simp] theorem pow_zero : pow G 0 = (1 : ConjSpace G \u27f6 G) \u226b (iso G).inv`, `@[simp] theorem pow_one : pow G 1 = \ud835\udfd9 (ConjSpace G)`, and `@[reassoc] theorem pow_comp_pow (m n : \u2115) : pow G m \u226b pow G n = pow G (m * n)`.",
+   "issue": "The unexposed `ConjSpace.pow` definition only exposes `pow_iso_hom` and `isModHom_pow`; it lacks its `(iso G).inv` evaluation rule and its basic algebraic normal-form laws for `0`, `1`, and composition.",
+   "line": 85
+  }
+ ],
+ "head_sha": "691f677fb1623160d07286e83d62d8ee730046a2",
+ "merge_base_sha": "4114ef75c359874e7100fe1cc28768a47068434c",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 63346,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "96866a95ec3227f9ff3e002992a370c59c3de0586b6189788a1ff635062b3ef3",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "api-design",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "04c64cacfb822fb9b4e1c4dfa1822b17812e9927",
+ "rubrics_version": "df6e40887dd50942",
+ "run_id": "r-20261220T041355Z-63346-api-design-47de85",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-20T04:13:55Z",
+ "submitted_by": "kim-em",
+ "summary": "The unexposed conjugation action and power-map definitions lack characteristic API needed to use them downstream without unfolding: there is no morphism-level equation for `\u03b3[G, ConjSpace G]`, no `(iso G).inv` transport lemmas for points injected from `G`, and no algebraic normal-form laws for `ConjSpace.pow`.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Monoidal/Cartesian/Conjugation.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Monoidal/Cartesian/Stabilizer/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/LanglandsParameterStacks/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Monoidal/Cartesian/Action.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory/Monoidal/Cartesian/Grp.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory/Monoidal/Cartesian/Mod.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Monoidal/Mod/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Monoidal/Grp/Translation.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Monoidal/Cartesian/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory/Monoidal/Mod.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory/Monoidal/Cartesian/Mon.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/LanglandsParameterStacks/Suggested.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/lakefile.toml",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Group/Conj.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory/Monoidal/Grp.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/GroupTheory/GroupAction/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/GroupTheory/GroupAction/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/GroupTheory/GroupAction/Defs.lean",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 21,
+  "total_calls": 25,
+  "trace_truncated": false
+ },
+ "transcript_blob": "a8605d2e92a13f62a0688b5e32bb81bb60eca36f484411e4533b2ca993f71ecb",
+ "usage": {
+  "cache_read_input_tokens": 622338,
+  "input_tokens": 133216,
+  "output_tokens": 62585,
+  "reasoning_output_tokens": 59707
+ },
+ "verdict": "request_changes"
+}
