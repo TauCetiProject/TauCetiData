@@ -1,0 +1,285 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 351.0,
+   "usage": {
+    "cache_read_input_tokens": 4098331,
+    "input_tokens": 296386,
+    "output_tokens": 40658,
+    "reasoning_output_tokens": 35932
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "9c8134debbbd9deaa4c9e0b0bf056a122a438d8a",
+ "cli_dirty": false,
+ "cli_sha": "f1e86290fd58ccb21ec5aee5436b954f071c8b54",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|62818|9ab8f6af93dfd3718571b9a191218404efc516aa|generality|gemini-pro-orchestrator-neon|fdab551b32ad593e|production|1",
+ "diff_blob": "c1e9f7fe1ed63665b0e38f0cba46e4d47130ca5ef086051187eae34916da29d3",
+ "diff_sha256": "c1e9f7fe1ed63665b0e38f0cba46e4d47130ca5ef086051187eae34916da29d3",
+ "duration_s": 351.0,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`Mathlib/RingTheory/AdicCompletion/Basic.lean` defines `AdicCompletion I M` (L172), `AdicCompletion.eval_surjective` (L395), `IsHausdorff.subsingleton` (L182), and `IsAdicComplete.subsingleton` (L877) for any `[AddCommGroup M] [Module R M]`; `Submodule.Quotient.subsingleton_iff` (`Mathlib/LinearAlgebra/Quotient/Basic.lean:79`), `Submodule.mul_smul` (`Mathlib/RingTheory/Ideal/Operations.lean:90`), `Ideal.smul_eq_mul` (L70), and `Ideal.mul_top` (L509) handle both the module proof and its ring specialization directly.",
+   "file": "TauCeti/NumberTheory/NumberField/Unramified/LocalizationAwayCompletion.lean",
+   "fix": "Prove `theorem subsingleton_adicCompletion_iff {R : Type*} [CommRing R] (I : Ideal R) (M : Type*) [AddCommGroup M] [Module R M] : Subsingleton (AdicCompletion I M) \u2194 (I \u2022 \u22a4 : Submodule R M) = \u22a4` first (via `AdicCompletion.eval_surjective`, `Submodule.Quotient.subsingleton_iff`, and induction using `pow_succ` and `Submodule.mul_smul`), then derive `subsingleton_adicCompletion_iff_eq_top` in one line via `Ideal.smul_eq_mul` and `Ideal.mul_top`.",
+   "issue": "`subsingleton_adicCompletion_iff_eq_top` is stated only for a ring `AdicCompletion I R`, although `AdicCompletion I M` and its Mathlib API are defined for arbitrary `R`-modules and the proof never uses the ring structure on `AdicCompletion I R`.",
+   "line": 41
+  },
+  {
+   "evidence": "`NumberField.RingOfIntegers` (`Mathlib/NumberTheory/NumberField/Basic.lean:112`) takes only `[Field K]`, with `Algebra.IsIntegral \u2124 (\ud835\udcde K)` (L301) and `CharZero (\ud835\udcde K)` under `[CharZero K]` (L314, giving `FaithfulSMul \u2124 (\ud835\udcde K)` via `Mathlib/Algebra/Algebra/Basic.lean:403`). For any injective integral `A \u2192 B`, the induced map `Localization.Away \u0394 \u2192+* R` is injective (`IsLocalization.map_injective_of_injective`, `Mathlib/RingTheory/Localization/Defs.lean:719`, with the instance at `Away/Basic.lean:248`) and integral (`isIntegral_localization`, `Mathlib/RingTheory/Localization/Integral.lean:219`), so `Ideal.map_eq_top_iff` (`Mathlib/RingTheory/Ideal/GoingUp.lean:371`) reduces directly to `IsLocalization.Away.algebraMap_isUnit_iff` (`Away/Basic.lean:93`) or `IsLocalization.map_algebraMap_ne_top_iff_disjoint` (`Localization/Ideal.lean:89`), and `Prime.dvd_of_dvd_pow` (`Mathlib/Algebra/Prime/Defs.lean:80`) gives the prime case.",
+   "file": "TauCeti/NumberTheory/NumberField/Unramified/LocalizationAwayCompletion.lean",
+   "fix": "Prove the general result first: `theorem isUnit_algebraMap_iff_exists_dvd_pow {A : Type*} (B : Type*) {R : Type*} [CommRing A] [CommRing B] [CommRing R] [Algebra A B] [Algebra.IsIntegral A B] [FaithfulSMul A B] [Algebra B R] [Algebra A R] [IsScalarTower A B R] (\u0394 : A) [IsLocalization.Away (algebraMap A B \u0394) R] (a : A) : IsUnit (algebraMap A R a) \u2194 \u2203 n : \u2115, a \u2223 \u0394 ^ n` (or at the ideal level `I.map (algebraMap A R) = \u22a4 \u2194 \u0394 \u2208 I.radical`), derive the `Prime p` specialization `IsUnit (algebraMap A R p) \u2194 p \u2223 \u0394` via `Prime.dvd_of_dvd_pow`, and if a `RingOfIntegers` corollary is kept, state it under `[Field K] [CharZero K]` without `[NumberField K]`.",
+   "issue": "`isUnit_natCast_iff_dvd` assumes `[NumberField K]` (whose `FiniteDimensional \u211a K` field is unused, as `NumberField.RingOfIntegers` only needs `[Field K]`), specializes unnecessarily to `\u2124 \u2192 \ud835\udcde K` and `IsIntegrallyClosed \u2124`, and restricts to a natural prime `p` when the underlying unit criterion holds for any element of the base ring in any injective integral extension.",
+   "line": 80
+  },
+  {
+   "evidence": "Lines 116\u2013122 prove `subsingleton_adicCompletion_span_natCast_iff` purely by rewriting with `subsingleton_adicCompletion_iff_eq_top`, `Ideal.span_singleton_eq_top` (`Mathlib/RingTheory/Ideal/Span.lean:207`), and `isUnit_natCast_iff_dvd`, so every overly strong hypothesis from `isUnit_natCast_iff_dvd` is inherited here.",
+   "file": "TauCeti/NumberTheory/NumberField/Unramified/LocalizationAwayCompletion.lean",
+   "fix": "Prove the completion triviality criterion at the general injective-integral level \u2014 `Subsingleton (AdicCompletion (Ideal.span {algebraMap A R a}) R) \u2194 \u2203 n : \u2115, a \u2223 \u0394 ^ n` (or for any `I : Ideal A`, `Subsingleton (AdicCompletion (I.map (algebraMap A R)) R) \u2194 \u0394 \u2208 I.radical`) \u2014 then derive the `Prime p` case `\u2194 p \u2223 \u0394` and, if needed for consumers, specialize to `\ud835\udcde K` under `[Field K] [CharZero K]` without `[NumberField K]`.",
+   "issue": "`subsingleton_adicCompletion_span_natCast_iff` inherits all over-strong hypotheses of `isUnit_natCast_iff_dvd` (unused `[NumberField K]`, specialization to `\u2124 \u2192 \ud835\udcde K`, and primality of `p`).",
+   "line": 116
+  }
+ ],
+ "head_sha": "9ab8f6af93dfd3718571b9a191218404efc516aa",
+ "merge_base_sha": "9c8134debbbd9deaa4c9e0b0bf056a122a438d8a",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 62818,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "d9fcf7b0f0619de178c47eb87851853c7d263973b8202a775f22c8ce75948254",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "generality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "f1e86290fd58ccb21ec5aee5436b954f071c8b54",
+ "rubrics_version": "fdab551b32ad593e",
+ "run_id": "r-20261219T135818Z-62818-generality-05e0bd",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-19T13:58:18Z",
+ "submitted_by": "kim-em",
+ "summary": "All three declarations sit below the natural Mathlib generality level: the completion triviality criterion is restricted from modules to rings, and the two localization criteria carry an unused `[NumberField K]` assumption and unnecessary specializations to `\u2124`, `\ud835\udcde K`, and prime elements. Prove the module-level completion criterion and the general injective-integral localization criterion first, then derive the `Prime` and `RingOfIntegers` specializations in one line each.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti/NumberTheory/NumberField/Unramified/LocalizationAwayCompletion.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/HabiroRings/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/HabiroRings/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/HabiroRings/Suggested.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/AdicCompletion/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/Localization/Away/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/AdicCompletion/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/NumberTheory/NumberField/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/IntegralClosure/IntegrallyClosed.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/AdicCompletion/Algebra.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/Ideal/GoingUp.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/IntegralClosure/Algebra/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/IntegralClosure/IsIntegral/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/Ideal/Quotient/PowTransition.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/Ideal/Operations.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/Quotient/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/Localization/Ideal.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/Ideal/Prime.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/Localization/Integral.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/IntegralClosure/IsIntegral/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/Ideal/Maps.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/Localization/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/Localization/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/Localization/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Prime/Lemmas.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Prime/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/lakefile.toml",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/Ideal/Span.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/Localization/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/Localization/Algebra.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/CharZero/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Ring/Action/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Algebra/Defs.lean",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 41,
+  "total_calls": 45,
+  "trace_truncated": true
+ },
+ "transcript_blob": "ac8673e3133f62eadb9e733f2a1b998053de00bc83ed17258c8777fb880b47ad",
+ "usage": {
+  "cache_read_input_tokens": 4098331,
+  "input_tokens": 296386,
+  "output_tokens": 40658,
+  "reasoning_output_tokens": 35932
+ },
+ "verdict": "request_changes"
+}
