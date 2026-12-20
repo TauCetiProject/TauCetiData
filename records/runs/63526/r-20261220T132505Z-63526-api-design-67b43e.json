@@ -1,0 +1,327 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 633.9,
+   "usage": {
+    "cache_read_input_tokens": 7598220,
+    "input_tokens": 745889,
+    "output_tokens": 82224,
+    "reasoning_output_tokens": 64978
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "e1a52ec7c05999d5b63b65bc5ba0f34aadf2cc28",
+ "cli_dirty": false,
+ "cli_sha": "c4fad1e9b1139dd19b49cd283e8b612834a227dc",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|63526|328e25870af7de3d2db5a4ae06e6ba9fb7ede93e|api-design|gemini-pro-orchestrator-neon|fd8e90c2187181ab|production|1",
+ "diff_blob": "65ba88dc2682dd48cbc266291c624da0dc7769ff8f6f19a7cf2ded3125fba1de",
+ "diff_sha256": "65ba88dc2682dd48cbc266291c624da0dc7769ff8f6f19a7cf2ded3125fba1de",
+ "duration_s": 633.9,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`Selmer/Tame.lean:412-467`; compare `NumberField.RingOfIntegers.mapRingEquiv_symm` and `Ideal.under_map_mapRingEquiv` in `TauCeti/NumberTheory/NumberField/RingOfIntegers/Transport.lean:104-130, 205`.",
+   "file": "TauCeti/NumberTheory/GaloisRepresentation/Selmer/Tame.lean",
+   "fix": "Make `coe_integralClosureRingEquiv` (`@[simp]`) and `under_map_integralClosureRingEquiv` public with docstrings, and add `integralClosureRingEquiv_symm` (`@[simp]`), `integralClosureRingEquiv_refl`, and `integralClosureRingEquiv_trans`.",
+   "issue": "`integralClosureRingEquiv` is a public opaque `def` appearing in the public signature of `IsArithFrobAtIntegralPrime.algAutCongr` (line 467), but its only evaluation and contraction lemmas (`coe_integralClosureRingEquiv` at line 426 and `under_map_integralClosureRingEquiv` at line 434) are `private`, leaving downstream callers unable to evaluate it or identify the ideal it produces.",
+   "line": 412
+  },
+  {
+   "evidence": "`Selmer/Tame.lean:77-135` (and repeated manual cocycle shifting at lines 254-278, 376-404); `LowDegree.lean:828` and `H1/RelationValue.lean:75` use `[Monoid G]`, and `TameGenerator.lean:158` marks `isTameGeneratorAt_inv_iff` `@[simp]`.",
+   "file": "TauCeti/NumberTheory/GaloisRepresentation/Selmer/Tame.lean",
+   "fix": "Relax `[Group G]` to `[Monoid G]` for `H1.evalCoinvariants` and its first three lemmas, add `H1.evalCoinvariants_eq_zero_iff` and `@[simp] H1.evalCoinvariants_one`, and annotate `H1.evalCoinvariants_inv_eq_zero_iff` with `@[simp]`.",
+   "issue": "`H1.evalCoinvariants` lacks a class-level elimination lemma (`H1.evalCoinvariants g x = 0 \u2194 \u2203 z : Z1 G M, (z : H1 G M) = x \u2227 (z : G \u2192 M) g = 0`) and `@[simp] H1.evalCoinvariants_one`, `H1.evalCoinvariants_inv_eq_zero_iff` (line 117) is missing `@[simp]`, and `H1.evalCoinvariants` through line 114 unnecessarily require `[Group G]` instead of `[Monoid G]`.",
+   "line": 83
+  },
+  {
+   "evidence": "`Selmer/Tame.lean:108-114`; `TauCeti/RepresentationTheory/Homological/ContCohomology/H1/RelationValue.lean:115, 169, 230` defines and uses `H1.valueAt` polymorphically over `R` with no scalar-change lemma.",
+   "file": "TauCeti/NumberTheory/GaloisRepresentation/Selmer/Tame.lean",
+   "fix": "Generalize the theorem to arbitrary `{R : Type*} [Semiring R] [Module R M] [SMulCommClass G R M] [ContinuousConstSMul R M]`; the proof via `H1.valueAt_mk` is unchanged and `R := \u2124` remains automatically inferred.",
+   "issue": "`H1.evalCoinvariants_eq_zero_iff_valueAt_eq_zero` hardcodes `H1.valueAt (R := \u2124)`, preventing `O`-module consumers using `H1.valueAt (R := O)` (as in `H1.tieDefect_eq_valueAt` and `H1.normalizedValue_apply`) from applying it.",
+   "line": 108
+  },
+  {
+   "evidence": "`Selmer/Tame.lean:283-300`; `H1/RelationValue.lean:115, 169`.",
+   "file": "TauCeti/NumberTheory/GaloisRepresentation/Selmer/Tame.lean",
+   "fix": "Generalize to arbitrary `{R : Type*} [Semiring R] [Module R M] [SMulCommClass (Field.absoluteGaloisGroup E) R M] [ContinuousConstSMul R M]` using the generalized `H1.evalCoinvariants_eq_zero_iff_valueAt_eq_zero`.",
+   "issue": "`explicitRes1_inertiaGroup_eq_zero_iff_valueAt_eq_zero` likewise hardcodes `H1.valueAt (R := \u2124)`, blocking `O`-module callers from matching `H1.valueAt (R := O)`.",
+   "line": 283
+  },
+  {
+   "evidence": "`Selmer/Tame.lean:552-565, 584-589`; `ShortGRH/IdelicReciprocityCountsAndCyclotomicClassGroups/README.md:775-778`.",
+   "file": "TauCeti/NumberTheory/GaloisRepresentation/Selmer/Tame.lean",
+   "fix": "Include `(Q'.valuationSubringAtPrime (AlgebraicClosure E)).IsTameGeneratorAt v (if b then \u03b3 else ((complexConj E).toRingEquiv.algAutCongr c hc \u03b3)\u207b\u00b9)` (or membership in `inertiaGroup E Q'`) in the existential conjunction\u2014already proved in both branches by `hgen` and `hgen'.inv`.",
+   "issue": "`exists_conj_side_detects_H1` existentially quantifies `b` and `Q'` without returning that `if b then \u03b3 else (\u03b3^c)\u207b\u00b9` is a tame generator at `Q'` over `v` (or lies in `inertiaGroup E Q'`), so callers cannot deduce trivial action on `M` to form `H1.valueAt` as required by ShortGRH \u00a73.2(d).",
+   "line": 537
+  },
+  {
+   "evidence": "`Selmer/Tame.lean:147-150`; `TauCeti/Algebra/CharP/Quotient.lean:24-27`.",
+   "file": "TauCeti/NumberTheory/GaloisRepresentation/Selmer/Tame.lean",
+   "fix": "Relocate and export it in `TauCeti/Algebra/CharP/Quotient.lean` (already imported at line 16) in general `iff` form `Ideal.ringChar_quotient_dvd_iff : ringChar (R \u29f8 I) \u2223 m \u2194 (m : R) \u2208 I` for `[Ring R]` and `[I.IsTwoSided]`.",
+   "issue": "`private theorem not_ringChar_dvd_of_notMem` (`omit [NumberField E] in`) uses only Mathlib types and is general quotient-ring characteristic infrastructure hidden inside `Selmer/Tame.lean`.",
+   "line": 148
+  },
+  {
+   "evidence": "`Selmer/Tame.lean:164-182`; `TauCeti/NumberTheory/NumberField/AbsoluteGaloisGroup/Place/Padic/Embedding.lean:80-98`.",
+   "file": "TauCeti/NumberTheory/GaloisRepresentation/Selmer/Tame.lean",
+   "fix": "Relocate and export it in `TauCeti/NumberTheory/NumberField/AbsoluteGaloisGroup/Place/Padic/Embedding.lean` alongside `ValuationSubring.LiesOver.exists_comap_integerValuationSubring_eq`.",
+   "issue": "`private theorem exists_padicEmbedding_of_liesOver` depends only on `PadicAlgCl` embeddings and `Q.valuationSubringAtPrime`, not on cohomology or Selmer groups, so hiding it as `private` under-exposes reusable `p`-adic place infrastructure.",
+   "line": 164
+  },
+  {
+   "evidence": "`Selmer/Tame.lean:303-324`; `TauCeti/RepresentationTheory/Homological/ContCohomology/Conjugation/Restriction.lean:87-98`.",
+   "file": "TauCeti/NumberTheory/GaloisRepresentation/Selmer/Tame.lean",
+   "fix": "Relocate and export it (in `iff` form `explicitRes1_eq_zero_iff_of_eq_map_conj`) in `TauCeti/RepresentationTheory/Homological/ContCohomology/Conjugation/Restriction.lean`.",
+   "issue": "`private theorem explicitRes1_eq_zero_of_eq_map_conj` holds for arbitrary topological groups `G` and continuous `G`-modules `M` using only `explicitMap1_explicitRes1_of_conj`, so it is general continuous-cohomology infrastructure hidden as `private`.",
+   "line": 303
+  },
+  {
+   "evidence": "`Place/Padic/Tame.lean:221-253`; compare `LocalField/WildInertia/Basic.lean:584` and `Topology/Algebra/Group/Profinite/ProP/Basic.lean:209-226`.",
+   "file": "TauCeti/NumberTheory/NumberField/AbsoluteGaloisGroup/Place/Padic/Tame.lean",
+   "fix": "Relocate and export it for an arbitrary nonarchimedean local field in `TauCeti/NumberTheory/LocalField/WildInertia/Basic.lean` (parallel to `wildInertiaSubgroup_le_ker_of_coprime_card`), with its pro-`p` core (`IsProP.ker_eq_top_of_pow_eq_one` or `IsProP.apply_eq_one_of_pow_eq_one`) in `TauCeti/Topology/Algebra/Group/Profinite/ProP/Basic.lean`.",
+   "issue": "`private theorem wildInertiaSubgroup_smul_eq_self` (`omit [Normal K \u03a9] [IsAlgClosed \u03a9] in`) does not depend on `K`, `\u03a9`, `e`, or `PadicAlgCl`, and is general local-field wild-inertia / pro-`p` infrastructure hidden as `private`.",
+   "line": 224
+  }
+ ],
+ "head_sha": "328e25870af7de3d2db5a4ae06e6ba9fb7ede93e",
+ "merge_base_sha": "e1a52ec7c05999d5b63b65bc5ba0f34aadf2cc28",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 63526,
+ "prices_sha": "c233c8f129cf",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "c14bc27f9bc1ec2cf2d173c164a5ae2b3189edcb23426fd881fa39bbdabb950c",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "api-design",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "c4fad1e9b1139dd19b49cd283e8b612834a227dc",
+ "rubrics_version": "fd8e90c2187181ab",
+ "run_id": "r-20261220T132505Z-63526-api-design-67b43e",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-20T13:25:05Z",
+ "submitted_by": "kim-em",
+ "summary": "The public API has an opaque definition (`integralClosureRingEquiv`) with zero public characterizing lemmas, incomplete and `\u2124`-hardcoded API around `H1.evalCoinvariants` and `H1.valueAt`, an existential signature in `exists_conj_side_detects_H1` that blocks forming `H1.valueAt`, and four general infrastructure lemmas hidden as `private` instead of exported from their canonical homes.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/NumberTheory/GaloisRepresentation/Selmer/Tame.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/NumberTheory/NumberField/AbsoluteGaloisGroup/Place/Padic/Tame.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/Valuation/Ramification/TameGenerator.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/ShortGRH/IdelicReciprocityCountsAndCyclotomicClassGroups/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/ShortGRH/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/ShortGRH/IdelicReciprocityCountsAndCyclotomicClassGroups/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/ShortGRH/IdelicReciprocityCountsAndCyclotomicClassGroups/Suggested.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RepresentationTheory/Homological/ContCohomology/H1/RelationValue.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RepresentationTheory/Homological/ContCohomology/Conjugation/Restriction.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RepresentationTheory/Homological/ContCohomology/Unramified.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/NumberTheory/LocalField/Tame/Cohomology.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/NumberTheory/NumberField/AbsoluteGaloisGroup/Frobenius/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/NumberTheory/NumberField/AbsoluteGaloisGroup/Frobenius/Cocycle.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/NumberTheory/NumberField/AbsoluteGaloisGroup/Place/Padic/Embedding.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/NumberTheory/NumberField/AbsoluteGaloisGroup/Place/Padic/Frobenius.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/NumberTheory/NumberField/AbsoluteGaloisGroup/Place/Padic/ArtinMap.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/NumberTheory/NumberField/CMField/FinitePlace.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Algebra/Equiv.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/CharP/Quotient.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/CharP/LocalRing.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/NumberTheory/NumberField/AbsoluteGaloisGroup/Transitivity.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/NumberTheory/NumberField/AbsoluteGaloisGroup/Decomposition.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/NumberTheory/NumberField/AbsoluteGaloisGroup/ValuationSubring.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/Valuation/Ramification/Group.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/NumberTheory/Padics/AlgebraicClosure/Galois.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/NumberTheory/LocalField/WildInertia/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/NumberTheory/Padics/AlgebraicClosure/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Topology/Algebra/Group/Profinite/ProP/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/NumberTheory/NumberField/IntegralClosure.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/Frobenius.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/Valuation/LocalizationAtCenter.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/NumberTheory/Padics/AlgebraicClosure/Topology.lean",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 104,
+  "total_calls": 111,
+  "trace_truncated": true
+ },
+ "transcript_blob": "21530153c9af3b2afed69f8c7ad7cad42271fec858257b40f1391168834d6d91",
+ "usage": {
+  "cache_read_input_tokens": 7598220,
+  "input_tokens": 745889,
+  "output_tokens": 82224,
+  "reasoning_output_tokens": 64978
+ },
+ "verdict": "request_changes"
+}
