@@ -1,0 +1,300 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 596.6,
+   "usage": {
+    "cache_read_input_tokens": 9246818,
+    "input_tokens": 330177,
+    "output_tokens": 70903,
+    "reasoning_output_tokens": 63338
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "4e8db4f9d0f5fe23856161a2fa1151e15d6a6ff1",
+ "cli_dirty": false,
+ "cli_sha": "f1e86290fd58ccb21ec5aee5436b954f071c8b54",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|62884|f6fb0811632b70ca818645ff3bb60f079fb6f40d|proof-quality|gemini-pro-orchestrator-neon|fdab551b32ad593e|production|1",
+ "diff_blob": "4b4e2625a5655f9625efcdef5d6ae443b446f068d477119541cf2f0204b19807",
+ "diff_sha256": "4b4e2625a5655f9625efcdef5d6ae443b446f068d477119541cf2f0204b19807",
+ "duration_s": 596.6,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`VectorBundle/LocalLattice.lean:174-178,339,344,369-370` and `DifferenceConnection/LocalLattice.lean:175,184-190`; `LinearMap.restrictScalars_apply` is in `Mathlib/Algebra/Module/LinearMap/Defs.lean:437`.",
+   "file": "TauCeti/AlgebraicGeometry/VectorBundle/LocalLattice.lean",
+   "fix": "Factor out a reusable characterization of `L.map (e.hom.hom.hom.restrictScalars (X.stalkSubring x)) = M` for `e : (genericFiber X).obj E \u2245 (genericFiber X).obj F`, proved once using `Submodule.mem_map` and `LinearMap.restrictScalars_apply`, and rewrite all four proofs through it (with explicit `Functor.mapIso_hom`/`inv` in `map_localLattice_eq_of_iso`).",
+   "issue": "Four proofs repeat the equivalence `L.map (e.hom.hom.hom.restrictScalars _) = M \u2194 (\u2200 v \u2208 L, e.hom.hom v \u2208 M) \u2227 (\u2200 w \u2208 M, e.inv.hom w \u2208 L)` while relying on undocumented defeqs across `LinearMap.restrictScalars` (and `Functor.mapIso_hom`/`inv`) or an avoidable `change`: `map_localLattice_eq_of_iso` (`:169-178`), `existsUnique_mapIso_genericFiber_eq_iff_forall_point` (`:338-346`), `existsUnique_mapIso_genericFiber_eq_iff_forall_codimensionOnePoint` (`:369-370`), and `TauCeti/AlgebraicGeometry/DifferenceConnection/LocalLattice.lean:170-193` (`connectionIso_map_localLattice_eq_iff_frobenius`).",
+   "line": 169
+  },
+  {
+   "evidence": "`IsBaseChange.basis` (`Mathlib/RingTheory/TensorProduct/IsBaseChangeFree.lean:34`), `Module.Basis.span_eq` (`Mathlib/LinearAlgebra/Basis/Basic.lean:75`), `LinearMap.range_eq_map` (`Mathlib/Algebra/Module/Submodule/Range.lean:79`), `Submodule.map_span` (`Mathlib/LinearAlgebra/Span/Basic.lean:75`), and `Scheme.Modules.isScalarTower_sectionStalk` (`TauCeti/AlgebraicGeometry/Modules/Stalk.lean:120`).",
+   "file": "TauCeti/AlgebraicGeometry/VectorBundle/LocalLattice.lean",
+   "fix": "Drop `[Finite I]` and `Fintype.ofFinite I`, use the existing `E.obj.isScalarTower_sectionStalk y`, and prove the equality directly from `LinearMap.range_eq_map`, `ex.span_eq`, and `Submodule.map_span`.",
+   "issue": "`localLattice_eq_span_of_basis` takes a redundant `[Finite I]` hypothesis (only used for `Fintype.ofFinite I` and `ex.sum_repr`) and manually rebuilds `IsScalarTower \u0393(X, U) (X.presheaf.stalk y.val) (E.obj.presheaf.stalk y.val)` on lines 191-192.",
+   "line": 182
+  },
+  {
+   "evidence": "`ModuleCat.extendScalarsHomEquivSemilinearMap` and `extendScalarsHomEquivSemilinearMap_apply` at `TauCeti/Algebra/Category/ModuleCat/ChangeOfRings.lean:680-688` (already transitively imported via `Pullback.GlobalSections` \u2192 `Tilde.Basic`).",
+   "file": "TauCeti/AlgebraicGeometry/VectorBundle/GenericFiber.lean",
+   "fix": "Define `pullbackGenericSemilinear g E` via `ModuleCat.extendScalarsHomEquivSemilinearMap g.functionFieldMap.hom _ _ (genericFiberPullbackIso g E).hom` (or `(genericFiberPullbackIso g E).hom.hom.comp (ModuleCat.ExtendScalars.oneTmul g.functionFieldMap.hom _)`), which keeps `pullbackGenericSemilinear_apply` definitional and removes the manual proof.",
+   "issue": "`pullbackGenericSemilinear` builds `map_add'` and `map_smul'` by hand, passing an explicit `(ModuleCat.restrictScalars g.functionFieldMap.hom).obj (ModuleCat.of Y.functionField Y.functionField)` to `TensorProduct.smul_tmul` and relying on undocumented defeq with `ModuleCat.ExtendScalars.smul_tmul`.",
+   "line": 474
+  },
+  {
+   "evidence": "`Scheme.Hom.functionFieldMap_algebraMap_stalk` (`TauCeti/AlgebraicGeometry/Morphisms/Dominant.lean:351`) holds for any dominant morphism; `Scheme.Hom.comp_apply` is at `Mathlib/AlgebraicGeometry/Scheme.lean:380`.",
+   "file": "TauCeti/AlgebraicGeometry/Scheme/Stalk/Subring.lean",
+   "fix": "Factor out `functionFieldMap_mem_stalkSubring` for any dominant `g : X \u27f6 Y` (`f \u2208 Y.stalkSubring (g x) \u2192 g.functionFieldMap f \u2208 X.stalkSubring x`) using `g.functionFieldMap_algebraMap_stalk`, and apply it to both `e.hom` and `e.inv` (using `e.inv (e.hom x) = x` via `Scheme.Hom.comp_apply` and `e.hom_inv_id`).",
+   "issue": "`stalkSubringEquivOfIso` proves stalk-subring pullback inline for `toFun` (`:124-127`) and uses an 8-line asymmetric detour through `(asIso (e.hom.stalkMap x)).inv` and injectivity of `e.hom.functionFieldMap` for `invFun` (`:128-135`).",
+   "line": 118
+  },
+  {
+   "evidence": "`DifferenceConnection/LocalLattice.lean:84-90` vs. `:94-95`; `forgetBundle_map` (`Basic.lean:154`), `toWithRationalHom_map_fiberMap` (`Basic.lean:420`), and `WithRationalHom.fiberIso_hom` (`Basic.lean:457`) are `@[simp]`.",
+   "file": "TauCeti/AlgebraicGeometry/DifferenceConnection/LocalLattice.lean",
+   "fix": "Rewrite with `Functor.mapIso_hom`, `forgetBundle_map`, `toWithRationalHom_map_fiberMap`, and `WithRationalHom.fiberIso_hom` (e.g., via `simp` or `rw`) rather than chaining `congrArg`/`.trans` across those wrappers.",
+   "issue": "In `existsUnique_toWithRationalHom_mapIso_eq_iff_bundle`, the forward existence and uniqueness terms (`:84-90`) pass `toWithRationalHom_map_fiberMap \u03c6.hom` and `congrArg` of `h\u03c6` directly into `Iso.ext` and `(genericFiber X).map_injective`, silently relying on undocumented defeqs across `Functor.mapIso_hom` and `forgetBundle_map` (whereas lines 94-95 rewrite `Functor.mapIso_hom` explicitly).",
+   "line": 84
+  }
+ ],
+ "head_sha": "f6fb0811632b70ca818645ff3bb60f079fb6f40d",
+ "merge_base_sha": "4e8db4f9d0f5fe23856161a2fa1151e15d6a6ff1",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 62884,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "1a02a6eeabd32cdd2024352f5ca3c6ffcc2f7321686a4fc7deb60087d1d99049",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "proof-quality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "f1e86290fd58ccb21ec5aee5436b954f071c8b54",
+ "rubrics_version": "fdab551b32ad593e",
+ "run_id": "r-20261220T022620Z-62884-proof-quality-ba46a3",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-20T02:26:20Z",
+ "submitted_by": "kim-em",
+ "summary": "Five proof-quality issues need cleanup: repeated submodule-map proofs resting on undocumented `LinearMap.restrictScalars` defeqs and an avoidable `change`, a redundant `[Finite I]` hypothesis in `localLattice_eq_span_of_basis`, a manual `ModuleCat.restrictScalars` defeq in `pullbackGenericSemilinear` duplicating `ModuleCat.extendScalarsHomEquivSemilinearMap`, an unfactored dominant-pullback lemma in `stalkSubringEquivOfIso`, and undocumented `Functor.mapIso_hom`/`forgetBundle_map` defeqs in `existsUnique_toWithRationalHom_mapIso_eq_iff_bundle`.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Scheme/Stalk/Subring.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Scheme/Stalk/Subring.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Scheme/Stalk/FunctionField.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/DifferenceConnection/LocalLattice.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/VectorBundle/LocalLattice.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/VectorBundle/GenericFiber.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/DifferenceConnection/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Modules/AffineGlobalSections.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Modules/Quasicoherent/Stalk.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Modules/Pullback/BaseChange.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Modules/Pullback/BaseChange.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Modules/Pullback/GlobalSections.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Modules/Stalk.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/DifferenceConnection/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Modules/Pullback/Sections.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/VectorBundle/Stalk.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Module/Lattice.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Module/Submodule/Map.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Module/LinearMap/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Module/LinearMap/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Module/LinearMap/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Module/LinearMap/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Module/LinearMap/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Category/ModuleCat/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Category/ModuleCat/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory/ConcreteCategory/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory/ConcreteCategory/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Modules/AffineGlobalSections.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Modules/AffineGlobalSections.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Modules/Tilde/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Modules/Tilde/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Modules/Pullback/BaseChange.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Modules/Pullback/BaseChange.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Topology/Sheaves/CommRingCat.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Topology/Sheaves/CommRingCat.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Topology/Sheaves/CommRingCat.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/AlgebraicGeometry/AffineScheme.lean",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 69,
+  "total_calls": 73,
+  "trace_truncated": true
+ },
+ "transcript_blob": "7d5c2f1f41e5964520bfa8caa011a6b136caca5833734ccec9ff36ac95ddec2c",
+ "usage": {
+  "cache_read_input_tokens": 9246818,
+  "input_tokens": 330177,
+  "output_tokens": 70903,
+  "reasoning_output_tokens": 63338
+ },
+ "verdict": "request_changes"
+}
