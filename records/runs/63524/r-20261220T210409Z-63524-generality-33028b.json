@@ -1,0 +1,313 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 569.3,
+   "usage": {
+    "cache_read_input_tokens": 5036795,
+    "input_tokens": 333027,
+    "output_tokens": 79782,
+    "reasoning_output_tokens": 74001
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "e1a52ec7c05999d5b63b65bc5ba0f34aadf2cc28",
+ "cli_dirty": false,
+ "cli_sha": "c4fad1e9b1139dd19b49cd283e8b612834a227dc",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|63524|bfe35a3f11081908be0d6cdb5adf4db8573545d4|generality|gemini-pro-orchestrator-neon|fd8e90c2187181ab|production|1",
+ "diff_blob": "85b2edc8d8929fcb602d588628e350d772edd3752977e490df147de3799952bc",
+ "diff_sha256": "85b2edc8d8929fcb602d588628e350d772edd3752977e490df147de3799952bc",
+ "duration_s": 569.3,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "When `\u00ac DifferentiableAt \ud835\udd5c O x`, `fun y \u21a6 O y * c` is also not differentiable at `x` (else `h.mul_const c\u207b\u00b9\u02b3` recovers `DifferentiableAt \ud835\udd5c O x` via `Ring.mul_inverse_cancel _ hc`), so both sides vanish by `fderiv_zero_of_not_differentiableAt`; compare `Mathlib/Analysis/Calculus/FDeriv/Equiv.lean:139` and `Mathlib/Analysis/Calculus/FDeriv/Add.lean:131`.",
+   "file": "TauCeti/Analysis/PDE/YangMills/GaugeIdentities.lean",
+   "fix": "Drop `hO : DifferentiableAt \ud835\udd5c O x` (matching `ContinuousLinearEquiv.comp_fderiv` and `fderiv_const_smul_of_invertible`): `theorem rightMaurerCartan_mul_const {c : \ud835\udd38} (hc : IsUnit c) : rightMaurerCartan \ud835\udd5c (fun y \u21a6 O y * c) x = rightMaurerCartan \ud835\udd5c O x` (or unapplied in `x`, matching `rightMaurerCartan_const`).",
+   "issue": "`rightMaurerCartan_mul_const` assumes `hO : DifferentiableAt \ud835\udd5c O x`, which is redundant given `hc : IsUnit c`.",
+   "line": 213
+  },
+  {
+   "evidence": "`GaugeIdentities.lean:221\u2013228` never varies `z : Z` and only uses `hG\u2080.ringInverse` to invoke `rightMaurerCartan_mul_const` followed by `rightMaurerCartan_mul`.",
+   "file": "TauCeti/Analysis/PDE/YangMills/GaugeIdentities.lean",
+   "fix": "Remove `{Z : Type*}` and `{z : Z}` and state it directly on maps `G B : E \u2192 \ud835\udd38` with an arbitrary constant unit `{c : \ud835\udd38} (hc : IsUnit c)` (or `(G s\u2080)\u207b\u00b9\u02b3` without `Z`/`z`): `rightMaurerCartan \ud835\udd5c (fun t \u21a6 G t * B t * c) s = rightMaurerCartan \ud835\udd5c G s + mulLeftRight \ud835\udd5c \ud835\udd38 (G s) (G s)\u207b\u00b9\u02b3 \u2218L rightMaurerCartan \ud835\udd5c B s`.",
+   "issue": "`rightMaurerCartan_gauge` takes unused wrapper parameters `{Z : Type*}` and `{z : Z}` (unlike every other declaration in `GaugeIdentities.lean`) and specializes the constant right factor to `(G z s\u2080)\u207b\u00b9\u02b3`.",
+   "line": 221
+  },
+  {
+   "evidence": "`TauCeti/Algebra/Ring/SquareZero.lean:84\u201391` already proves `(1 \u00b1 x) * (1 \u2213 x) = 1` over `[Ring A]` (and Mathlib has `IsNilpotent.isUnit_one_add` at `Mathlib/RingTheory/Nilpotent/Basic.lean:79`); bundling forces `ContinuousTime.lean:552\u2013555` to pass a dummy `0` and `differentiableAt_fst`/`differentiableAt_snd` just to extract `IsUnit`.",
+   "file": "TauCeti/Analysis/PDE/YangMills/GaugeIdentities.lean",
+   "fix": "Factor out `isUnit_one_add_of_mul_self_eq_zero` and `ringInverse_one_add_of_mul_self_eq_zero` at `[Ring A]` (e.g. in `TauCeti/Algebra/Ring/SquareZero.lean`) and state `rightMaurerCartan_one_add_smul_const` as the unapplied CLM equality `rightMaurerCartan \ud835\udd5c (fun q \u21a6 1 + \u03c6 q \u2022 N) p = (fderiv \ud835\udd5c \u03c6 p).smulRight N`.",
+   "issue": "`rightMaurerCartan_one_add_smul_const` bundles the pure `[Ring A]` facts `IsUnit (1 + x)` and `(1 + x)\u207b\u00b9\u02b3 = 1 - x` for `x * x = 0` inside a calculus theorem requiring `h\u03c6 : DifferentiableAt \ud835\udd5c \u03c6 p` and `(v : E)`, and states the Maurer\u2013Cartan identity applied to `v`.",
+   "line": 231
+  },
+  {
+   "evidence": "Lines 400\u2013407 already prove `hconst`; this mirrors Mathlib's `IsOpen.exists_eq_add_of_fderiv_eq` \u2192 `IsOpen.eqOn_of_fderiv_eq` (`Mathlib/Analysis/Calculus/MeanValue.lean:656\u2013672`) and this PR's own `IsOpen.conjugate_eq_of_fderiv_eq` \u2192 `IsOpen.mul_eq_mul_of_fderiv_eq` (`ContinuousTime.lean:218\u2013261`).",
+   "file": "TauCeti/Analysis/PDE/YangMills/GaugeIdentities.lean",
+   "fix": "Prove the general constancy lemma first \u2014 `IsOpen.ringInverse_mul_eq_of_rightMaurerCartan_eq` giving `(O' x)\u207b\u00b9\u02b3 * O x = (O' y)\u207b\u00b9\u02b3 * O y` (or `\u2203 c, \u2200 y \u2208 U, O y = O' y * c`) without `x\u2080`/`hinit` \u2014 and derive `IsOpen.eqOn_of_rightMaurerCartan_eq` from it.",
+   "issue": "`IsOpen.eqOn_of_rightMaurerCartan_eq` proves constancy of `y \u21a6 (O' y)\u207b\u00b9\u02b3 * O y` on `U` inside its proof (`hconst`) and immediately discards it by requiring `{x\u2080 : E} (hx\u2080 : x\u2080 \u2208 U) (hinit : O x\u2080 = O' x\u2080)`.",
+   "line": 391
+  },
+  {
+   "evidence": "None of `E`, `Z`, `\u03c3` (including `Z \u2243 Z` at line 90), `z`, `t`, `s\u2080`, `s\u2081` vary in lines 56\u201395, and `hinit`/`hG\u2080` are never used in the intertwining calculation at lines 79\u201387; the current `\u03c3 : Z \u2192 Z` signatures cannot even specialize to ring-endomorphism shifts `B.map \u03c3` as in `PairTransport.lean`.",
+   "file": "TauCeti/Analysis/Analytic/DilationEquation/ContinuousTime.lean",
+   "fix": "State all three on elements of `[MonoidWithZero \ud835\udd38]`: `a * b = b' * a\u2080 \u2192 a\u2081 * b\u2081 = b'\u2081 * a\u2080 \u2192 IsUnit b\u2081 \u2192 IsUnit b'\u2081 \u2192 a * (b * b\u2081\u207b\u00b9\u02b3) = (b' * b'\u2081\u207b\u00b9\u02b3) * a\u2081`; `a * b = b' * a\u2080 \u2192 IsUnit g \u2192 IsUnit g'\u2080 \u2192 (g' * a * g\u207b\u00b9\u02b3) * (g * b * c) = (g' * b' * g'\u2080\u207b\u00b9\u02b3) * (g'\u2080 * a\u2080 * c)` (dropping `hinit`/`hG\u2080` and the trivial normalization conjunct); and `IsUnit a \u2192 IsUnit a\u2080 \u2192 (a\u207b\u00b9\u02b3 * b' = b * a\u2080\u207b\u00b9\u02b3 \u2194 a * b = b' * a\u2080)`.",
+   "issue": "`changeBasePoint_trivialization` (line 56), `gauge_trivialization` (line 71), and `mul_eq_mul_reverse_iff` (line 90) wrap pure element-level `[MonoidWithZero \ud835\udd38]` identities in fixed unused `{E Z : Type*}`, `{\u03c3 : Z \u2192 Z}` / `{\u03c3 : Z \u2243 Z}`, `{z : Z}`, `{t s\u2080 s\u2081 : E}` parameters, and `gauge_trivialization` bundles `B' z s\u2080 = 1` so `hinit` and `hG\u2080` are forced on callers despite being unused in the intertwining proof.",
+   "line": 56
+  },
+  {
+   "evidence": "In all seven proofs (`ContinuousTime.lean:107\u2013280`), `Z`, `\u03c3`, and `z` appear only in the fixed expressions `A z`, `B z`, `B (\u03c3 z)` (or `A (\u03c3.symm z)` at line 182, where `\u03c3 : Z \u2243 Z` is never used as an equivalence).",
+   "file": "TauCeti/Analysis/Analytic/DilationEquation/ContinuousTime.lean",
+   "fix": "Replace `{\u03c3 : Z \u2192 Z} {A B : Z \u2192 E \u2192 \ud835\udd38} {z : Z}` with independent maps `{A B\u2081 B\u2082 : E \u2192 \ud835\udd38}` (and `{A : E \u2192 \ud835\udd38}` in `fderiv_reverse_eq_mul_sub_mul`), which specializes directly to `B z` and `B (\u03c3 z)` by first-order unification while also covering unshifted Lax pairs (`B\u2081 = B\u2082`) and ring-endomorphism shifts (`B\u2082 = \u03c3 \u2218 B\u2081`).",
+   "issue": "`fderiv_eq_rightMaurerCartan_mul_sub_mul` (line 107), `fderiv_comp_eq_rightMaurerCartan_mul_sub_mul` (line 134), `fderiv_reverse_eq_mul_sub_mul` (line 182), `fderiv_ringInverse_mul_mul_eq_zero` (line 199), `IsOpen.conjugate_eq_of_fderiv_eq` (line 218), `IsOpen.mul_eq_mul_of_fderiv_eq` (line 245), and `IsOpen.mul_pairTransport_eq_of_fderiv_eq` (line 265) hardcode `{\u03c3 : Z \u2192 Z}` (or `{\u03c3 : Z \u2243 Z}` at line 182) and `{z : Z}`, even though `Z`, `\u03c3`, and `z` never vary.",
+   "line": 107
+  },
+  {
+   "evidence": "Lines 189\u2013279 only ever evaluate `\u03a9` at a vector `v : E` as an element of `\ud835\udd38`; requiring `E \u2192L[\ud835\udd5c] \ud835\udd38` prevents directly passing raw one-forms such as pointwise evaluations of `rationalRightMaurerCartan p_c P_c s v` (`ContinuousTime.lean:330`), which has type `E \u2192 E \u2192 Matrix \u03b9 \u03b9 (RatFunc \ud835\udd5c)`.",
+   "file": "TauCeti/Analysis/Analytic/DilationEquation/ContinuousTime.lean",
+   "fix": "Generalize `{\u03a9 : Z \u2192 E \u2192L[\ud835\udd5c] \ud835\udd38}` to `{X Y : \ud835\udd38}` in `fderiv_reverse_eq_mul_sub_mul` and `{\u03a9\u2081 \u03a9\u2082 : E \u2192 \ud835\udd38}` in `fderiv_ringInverse_mul_mul_eq_zero`, and `{\u03a9 : Z \u2192 E \u2192 E \u2192L[\ud835\udd5c] \ud835\udd38}` to `{\u03a9\u2081 \u03a9\u2082 : E \u2192 E \u2192 \ud835\udd38}` in the three `IsOpen.*` theorems.",
+   "issue": "`fderiv_reverse_eq_mul_sub_mul` (line 182), `fderiv_ringInverse_mul_mul_eq_zero` (line 199), `IsOpen.conjugate_eq_of_fderiv_eq` (line 218), `IsOpen.mul_eq_mul_of_fderiv_eq` (line 245), and `IsOpen.mul_pairTransport_eq_of_fderiv_eq` (line 265) require `\u03a9` to be a `ContinuousLinearMap` (`E \u2192L[\ud835\udd5c] \ud835\udd38`), although linearity and continuity of `\u03a9` are never used.",
+   "line": 182
+  }
+ ],
+ "head_sha": "bfe35a3f11081908be0d6cdb5adf4db8573545d4",
+ "merge_base_sha": "e1a52ec7c05999d5b63b65bc5ba0f34aadf2cc28",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 63524,
+ "prices_sha": "c233c8f129cf",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "db16c4d7c4415c6aa261dea1f50f9e6b59af30b298d385018df358800879ef31",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "generality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "c4fad1e9b1139dd19b49cd283e8b612834a227dc",
+ "rubrics_version": "fd8e90c2187181ab",
+ "run_id": "r-20261220T210409Z-63524-generality-33028b",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-20T21:04:09Z",
+ "submitted_by": "kim-em",
+ "summary": "Several new lemmas in `GaugeIdentities.lean` and `ContinuousTime.lean` carry unused or overly strong assumptions (redundant `DifferentiableAt`, unused `ContinuousLinearMap` structure on `\u03a9`, and fixed `Z`/`\u03c3`/`z` family wrappers) or bury more general algebraic and constancy results inside special cases. Generalizing these signatures puts the API at the natural Mathlib level and removes unnecessary friction for callers.",
+ "tool_trace": [
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/PDE/YangMills/GaugeIdentities.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Analytic/DilationEquation/ContinuousTime.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Category/FrobeniusModuleCat/Matrix/PairTransport.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Category/FrobeniusModuleCat/Matrix/Category.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Category/FrobeniusModuleCat/Matrix/TimeTransport.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/Matrix/Polynomial/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Group/Action/PairTransport.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Polynomial/OfFn.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Codiscrete.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/QDifferenceIsomonodromy/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/QDifferenceIsomonodromy/Suggested.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/QDifferenceIsomonodromy/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Ring/SquareZero.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Data/Matrix/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/FieldTheory/RatFunc/NumDenom.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Calculus/FDeriv/Mul.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Group/AutomorphyFactor/Functor.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Group/AutomorphyFactor/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Polynomial/OfFn.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/Calculus/FDeriv/Mul.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/Calculus/FDeriv/Linear.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/Calculus/FDeriv/Equiv.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/Calculus/FDeriv/Add.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/Calculus/MeanValue.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/Matrix/Normed.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/Matrix/Normed.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Topology/Algebra/Module/ContinuousLinearMap/Matrix.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/Matrix/Normed.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Polynomial/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Polynomial/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Polynomial/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/GroupWithZero/Units/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/Nilpotent/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/GroupWithZero/Units/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/Calculus/Deriv/Inv.lean",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 40,
+  "total_calls": 42,
+  "trace_truncated": true
+ },
+ "transcript_blob": "0b4cc8c959911599f114bcbd5e5accff97dcf5e14e34202833e536b1e1795d0c",
+ "usage": {
+  "cache_read_input_tokens": 5036795,
+  "input_tokens": 333027,
+  "output_tokens": 79782,
+  "reasoning_output_tokens": 74001
+ },
+ "verdict": "request_changes"
+}

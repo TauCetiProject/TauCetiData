@@ -1,0 +1,299 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 657.5,
+   "usage": {
+    "cache_read_input_tokens": 7112437,
+    "input_tokens": 816004,
+    "output_tokens": 84532,
+    "reasoning_output_tokens": 68174
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "e1a52ec7c05999d5b63b65bc5ba0f34aadf2cc28",
+ "cli_dirty": false,
+ "cli_sha": "c4fad1e9b1139dd19b49cd283e8b612834a227dc",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|63524|bfe35a3f11081908be0d6cdb5adf4db8573545d4|reuse|gemini-pro-orchestrator-neon|fd8e90c2187181ab|production|1",
+ "diff_blob": "85b2edc8d8929fcb602d588628e350d772edd3752977e490df147de3799952bc",
+ "diff_sha256": "85b2edc8d8929fcb602d588628e350d772edd3752977e490df147de3799952bc",
+ "duration_s": 657.5,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`Mathlib/Algebra/Group/DivInvMonoid.lean:249` (`div_eq_mul_inv`), `Mathlib/Algebra/Group/Defs.lean:71` (`div_self'`), `Mathlib/Algebra/Group/Basic.lean:405` (`inv_div`), `Basic.lean:717` (`mul_div_mul_right_eq_div`), `Basic.lean:742` (`div_mul_div_cancel`); `TauCeti/Algebra/Category/FrobeniusModuleCat/Matrix/PairTransport.lean:62,94,98,148`.",
+   "file": "TauCeti/Algebra/Group/Action/PairTransport.lean",
+   "fix": "Delete `TauCeti/Algebra/Group/Action/PairTransport.lean` and write `B s' / B s` directly in `TauCeti/Algebra/Category/FrobeniusModuleCat/Matrix/PairTransport.lean`, replacing `pairTransport_def`, `pairTransport_self`, `pairTransport_mul`, `pairTransport_mul_const`, `pairTransport_comp`, and `pairTransport_left_mul` with `div_eq_mul_inv`, `div_self'`, `div_mul_div_cancel`, `mul_div_mul_right_eq_div`, `rfl`, and `rw [mul_div_mul_right_eq_div]; simp [div_eq_mul_inv, mul_assoc]`.",
+   "issue": "`pairTransport B s' s := B s' * (B s)\u207b\u00b9` and all seven lemmas in this file form an unnecessary thin wrapper and parallel API over group division `B s' / B s` (`pairTransport_inv` is also unused, while its sole consumer `Matrix/PairTransport.lean` writes `B s * (B s\u2081)\u207b\u00b9` directly at line 94 and unfolds `pairTransport_def` at lines 62 and 98).",
+   "line": 24
+  },
+  {
+   "evidence": "`TauCeti/Analysis/PDE/YangMills/GaugeIdentities.lean:221-228` is proved by those two rewrites from `rightMaurerCartan_mul` (line 202) and `rightMaurerCartan_mul_const` (line 213) and has no callers in the PR.",
+   "file": "TauCeti/Analysis/PDE/YangMills/GaugeIdentities.lean",
+   "fix": "Delete `rightMaurerCartan_gauge`; at any call site rewrite directly with `rw [rightMaurerCartan_mul_const (hG.mul hB) hG\u2080.ringInverse, rightMaurerCartan_mul hG hB hBs]`.",
+   "issue": "`rightMaurerCartan_gauge` is an unused two-rewrite special case of `rightMaurerCartan_mul_const` and `rightMaurerCartan_mul` (with inert `{Z : Type*}` and `{z : Z}` parameters).",
+   "line": 221
+  },
+  {
+   "evidence": "`Mathlib/RingTheory/Nilpotent/Basic.lean:58,79` (`IsNilpotent.smul`, `IsNilpotent.isUnit_one_add`), `TauCeti/Algebra/Ring/SquareZero.lean:84-91` (`one_sub_mul_one_add_of_mul_self_eq_zero`, `one_add_mul_one_sub_of_mul_self_eq_zero`), `TauCeti/Analysis/Analytic/DilationEquation/ContinuousTime.lean:530-533,552-555`.",
+   "file": "TauCeti/Analysis/PDE/YangMills/GaugeIdentities.lean",
+   "fix": "Drop the first two conjuncts from `rightMaurerCartan_one_add_smul_const` (leaving only the `rightMaurerCartan` identity, or put the purely algebraic `Ring.inverse (1 + x) = 1 - x` helper in `TauCeti/Algebra/Ring/SquareZero.lean`) and obtain `hu1`/`hu2` in `ContinuousTime.lean:552-555` via `((\u27e82, by rw [sq, hE\u2081\u2082]\u27e9 : IsNilpotent E\u2081\u2082).smul p.1).isUnit_one_add`.",
+   "issue": "`rightMaurerCartan_one_add_smul_const` `\u2227`-bundles algebraic invertibility (`IsUnit (1 + \u03c6 p \u2022 N)`, already covered by `IsNilpotent.isUnit_one_add` and `TauCeti/Algebra/Ring/SquareZero.lean`) and `(1 + \u03c6 p \u2022 N)\u207b\u00b9\u02b3 = 1 - \u03c6 p \u2022 N` into a calculus lemma taking `v : E`, forcing `ContinuousTime.lean:552-555` to call it with dummy `v := 0` just to extract `IsUnit`.",
+   "line": 231
+  },
+  {
+   "evidence": "`TauCeti/Analysis/Analytic/DilationEquation/ContinuousTime.lean:59-61` proves the first conjunct as `Ring.mul_inverse_cancel _ hBu` (`Mathlib/Algebra/GroupWithZero/Units/Basic.lean:102`).",
+   "file": "TauCeti/Analysis/Analytic/DilationEquation/ContinuousTime.lean",
+   "fix": "Drop the `B z s\u2081 * (B z s\u2081)\u207b\u00b9\u02b3 = 1` conjunct from `changeBasePoint_trivialization` and let callers use `Ring.mul_inverse_cancel` directly.",
+   "issue": "The first conjunct `B z s\u2081 * (B z s\u2081)\u207b\u00b9\u02b3 = 1` of `changeBasePoint_trivialization` is an `\u2227`-bundle of `Ring.mul_inverse_cancel`.",
+   "line": 56
+  },
+  {
+   "evidence": "`TauCeti/Analysis/Analytic/DilationEquation/ContinuousTime.lean:343-356` (`RingHom.map_rationalRightMaurerCartanNum`), `380-381`, `388-402`, `456`.",
+   "file": "TauCeti/Analysis/Analytic/DilationEquation/ContinuousTime.lean",
+   "fix": "Delete `eval_rationalRightMaurerCartanNum` and specialize `((Polynomial.evalRingHom z).map_rationalRightMaurerCartanNum p_c P_c s v)` inline in `map_eval_rationalRightMaurerCartan`, matching `rationalRightMaurerCartan_eq_mul_inv_sub` at lines 380\u2013381.",
+   "issue": "`private theorem eval_rationalRightMaurerCartanNum` restates the public `RingHom.map_rationalRightMaurerCartanNum` (line 343) specialized to `Polynomial.evalRingHom z` at entry `(i, j)` and has a single caller at line 456.",
+   "line": 388
+  }
+ ],
+ "head_sha": "bfe35a3f11081908be0d6cdb5adf4db8573545d4",
+ "merge_base_sha": "e1a52ec7c05999d5b63b65bc5ba0f34aadf2cc28",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 63524,
+ "prices_sha": "c233c8f129cf",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "8820aed151b3adf64cfe00585ba7b1365047ebcd3d54c0959169b0d158dc355d",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "reuse",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "c4fad1e9b1139dd19b49cd283e8b612834a227dc",
+ "rubrics_version": "fd8e90c2187181ab",
+ "run_id": "r-20261220T205311Z-63524-reuse-8fa2e5",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-20T20:53:11Z",
+ "submitted_by": "kim-em",
+ "summary": "The PR introduces a parallel group-division wrapper module (`PairTransport.lean`) and several redundant composite, `\u2227`-bundled, or private-wrapper lemmas in `GaugeIdentities.lean` and `ContinuousTime.lean`. Remove the wrapper module in favor of Mathlib's `Group` division API and inline or trim the redundant lemmas.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Group/Action/PairTransport.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Category/FrobeniusModuleCat/Matrix/Category.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Category/FrobeniusModuleCat/Matrix/TimeTransport.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/PDE/YangMills/GaugeIdentities.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/Matrix/Polynomial/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Polynomial/OfFn.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Codiscrete.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Data/Matrix/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Calculus/FDeriv/Mul.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/FieldTheory/RatFunc/NumDenom.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/lakefile.toml",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Ring/SquareZero.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Group/AutomorphyFactor/Functor.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/QDifferenceIsomonodromy/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Group/AutomorphyFactor/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Category/FrobeniusModuleCat/Matrix/Reversal.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Calculus/FDeriv/ContinuousLinearMap.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/QDifferenceIsomonodromy/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Analytic/DilationEquation/ContinuousTime.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Category/FrobeniusModuleCat/Matrix/PairTransport.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory/CodiscreteCategory.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Polynomial/OfFn.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/Matrix/NonsingularInverse.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Topology/Algebra/Module/ContinuousLinearMap/Matrix.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/Matrix/Polynomial.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/MatrixAlgebra.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/Matrix/Charpoly/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/Matrix/Charpoly/Coeff.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/Matrix/Charpoly/LinearMap.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/MatrixPolynomialAlgebra.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/Calculus/FDeriv/Mul.lean",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 112,
+  "total_calls": 118,
+  "trace_truncated": true
+ },
+ "transcript_blob": "e7e28cdea8d9dd7d372036e3672e4fa5867394e2e3bbcda7f2dca83a7228ec7e",
+ "usage": {
+  "cache_read_input_tokens": 7112437,
+  "input_tokens": 816004,
+  "output_tokens": 84532,
+  "reasoning_output_tokens": 68174
+ },
+ "verdict": "request_changes"
+}

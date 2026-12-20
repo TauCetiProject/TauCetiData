@@ -1,0 +1,291 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 637.7,
+   "usage": {
+    "cache_read_input_tokens": 3228654,
+    "input_tokens": 232944,
+    "output_tokens": 92724,
+    "reasoning_output_tokens": 87792
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "e1a52ec7c05999d5b63b65bc5ba0f34aadf2cc28",
+ "cli_dirty": false,
+ "cli_sha": "c4fad1e9b1139dd19b49cd283e8b612834a227dc",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|63524|bfe35a3f11081908be0d6cdb5adf4db8573545d4|proof-quality|gemini-pro-orchestrator-neon|fd8e90c2187181ab|production|1",
+ "diff_blob": "85b2edc8d8929fcb602d588628e350d772edd3752977e490df147de3799952bc",
+ "diff_sha256": "85b2edc8d8929fcb602d588628e350d772edd3752977e490df147de3799952bc",
+ "duration_s": 637.7,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "Lines 446-448: the goal is `(Matrix.of fun a b \u21a6 fderiv \ud835\udd5c (fun t \u21a6 P_c k t a b) s v) a b = fderiv \ud835\udd5c (P_c k) s v a b`, whereas the `exact` term has type `fderiv \ud835\udd5c (\u21d1L \u2218 P_c k) s v = (L.comp (fderiv \ud835\udd5c (P_c k) s)) v`.",
+   "file": "TauCeti/Analysis/Analytic/DilationEquation/ContinuousTime.lean",
+   "fix": "Rewrite explicitly with `simpa [L, Function.comp_def] using congrArg (fun T : E \u2192L[\ud835\udd5c] \ud835\udd5c \u21a6 T v) (L.hasFDerivAt.comp s (hP_diff k).hasFDerivAt).fderiv` (or extract a small private helper for the entrywise `fderiv` of a matrix family proved that way).",
+   "issue": "In `map_eval_rationalRightMaurerCartan` (`hdP_eq`), `exact congrArg (fun T : E \u2192L[\ud835\udd5c] \ud835\udd5c \u21a6 T v) (L.hasFDerivAt.comp s (hP_diff k).hasFDerivAt).fderiv` relies on silent definitional equality across `Matrix.of`, `Function.comp`, `ContinuousLinearMap.comp`, and the `Matrix.entryContinuousLinearMap` coercion.",
+   "line": 448
+  },
+  {
+   "evidence": "Lines 276-277: after `Matrix.sum_apply`, the RHS summand is `(z ^ (k : \u2115) \u2022 C k) i j`, unified with `z ^ (k : \u2115) * C k i j` only by defeq.",
+   "file": "TauCeti/LinearAlgebra/Matrix/Polynomial/Basic.lean",
+   "fix": "Replace lines 276-277 with `rw [Matrix.map_apply, matrixPolyOfCoeff_apply, Polynomial.eval_ofFn, Matrix.sum_apply]; simp [mul_comm]` (or `simp [mul_comm]`).",
+   "issue": "In `map_eval_matrixPolyOfCoeff`, `exact Finset.sum_congr rfl fun k _ \u21a6 mul_comm _ _` relies on `(z ^ (k : \u2115) \u2022 C k) i j` definitionally unfolding `Matrix.smul_apply` and `smul_eq_mul`, and line 276 unfolds `matrixPolyOfCoeff` and `Matrix.of_apply` instead of using `matrixPolyOfCoeff_apply`.",
+   "line": 277
+  },
+  {
+   "evidence": "Lines 465-466 of `ContinuousTime.lean`; compare `field_simp [...]; ring` in lines 486 and 502 and `Mathlib/Tactic/FieldSimp.lean:683`.",
+   "file": "TauCeti/Analysis/Analytic/DilationEquation/ContinuousTime.lean",
+   "fix": "Replace lines 465-466 with `by_cases hij : i = j <;> simp [hij, Ring.inverse_eq_inv'] <;> (field_simp [hp_ne'', hP_det']; ring)`.",
+   "issue": "`(field_simp [hp_ne'', hP_det']; exact rfl)` relies on `field_simp` normalizing both sides to definitionally equal terms (via an unstated defeq that `field_simp`'s syntactic cleanup did not close) and breaks if `field_simp`'s atom ordering changes; line 465 also hardcodes `\u2193reduceIte` in `simp only`.",
+   "line": 466
+  },
+  {
+   "evidence": "Lines 420-466 and 160-164 of `ContinuousTime.lean`; `HasFDerivAt.mul_const` exists in `Mathlib/Analysis/Calculus/FDeriv/Mul.lean:277`.",
+   "file": "TauCeti/Analysis/Analytic/DilationEquation/ContinuousTime.lean",
+   "fix": "Factor the scalar-inverse matrix unit/inverse step and the entrywise coordinate-derivative or abstract algebraic identity into private helpers, rewrite lines 454-455 directly with `rationalRightMaurerCartan_apply, hrat, Polynomial.eval\u2082_id`, and use `HasFDerivAt.mul_const` in `rightMaurerCartan_inv_smul_sum` (lines 160-164) to eliminate `heq` and `hcomm`.",
+   "issue": "`map_eval_rationalRightMaurerCartan` packs 47 uncommented lines (semicolon-compressed on lines 441 and 465-466) mixing three standalone sub-arguments inline \u2014 scalar-inverse matrix inversion (`huB`/`hinvB`, lines 426-435), coordinate-derivative evaluation (`hdP_eq`, lines 442-448), and entrywise rational evaluation with raw-sum `hcomm` rewriting (lines 454-466) \u2014 while lines 454-455 bypass `rationalRightMaurerCartan_apply` and use a wildcard `show ... _ = _`.",
+   "line": 420
+  },
+  {
+   "evidence": "Lines 121-123, 172-173, 191-192, 211-213, and 457-459 of `ContinuousTime.lean`; compare `GaugeIdentities.lean:207, 284, 294` and `Mathlib/Algebra/GroupWithZero/Units/Basic.lean:116-120`.",
+   "file": "TauCeti/Analysis/Analytic/DilationEquation/ContinuousTime.lean",
+   "fix": "Replace these verbatim `simp?`-style lists with concise `simp [...]` supplying only the non-`@[simp]` rewrites (e.g., `simp [hdB v, hdB\u03c3 v, hlax v, mul_sub, sub_mul, add_mul, mul_assoc, Ring.mul_inverse_cancel_left _ _ hB\u03c3u]` on line 211, `simp [add_mul, mul_assoc, Ring.mul_inverse_cancel _ hBu] at hmul` on line 121, `simp` on line 172, and `simp [hlax, mul_sub, sub_mul, mul_assoc, Ring.mul_inverse_cancel _ hAu, Ring.inverse_mul_cancel_left _ _ hAu]` on line 191).",
+   "issue": "Long `simp only` lists (9-17 named lemmas) hardcode internal `@[simp]` details of `HasFDerivAt.fun_mul'`, `HasFDerivAt.fun_smul`, and `HasFDerivAt.ringInverse` (`MulOpposite.smul_eq_mul_unop`, `MulOpposite.unop_op`, `toSpanSingleton_apply`, `smulRight_apply`, `mulLeftRight_apply`, etc.) across `ContinuousTime.lean`: `fderiv_ringInverse_mul_mul_eq_zero` (lines 211-213, 17 lemmas), `fderiv_eq_rightMaurerCartan_mul_sub_mul` (lines 121-123, 12 lemmas), `rightMaurerCartan_inv_smul_sum` (lines 172-173, 10 lemmas), `fderiv_reverse_eq_mul_sub_mul` (lines 191-192, 9 lemmas), and `map_eval_rationalRightMaurerCartan` (lines 457-459, 15 lemmas).",
+   "line": 211
+  },
+  {
+   "evidence": "Lines 384-386 of `GaugeIdentities.lean`; pre-existing proofs in the same file (lines 207, 284, 294) use `simp [..., mul_assoc]` for the same `fun_mul'`/`ringInverse` expansion.",
+   "file": "TauCeti/Analysis/PDE/YangMills/GaugeIdentities.lean",
+   "fix": "Replace lines 384-386 with `simp [hfv, mul_assoc]`.",
+   "issue": "In `fderiv_ringInverse_mul_eq_zero_of_rightMaurerCartan_eq`, a 13-lemma `simp only` hardcodes 11 `@[simp]` lemmas including `MulOpposite.smul_eq_mul_unop` and `MulOpposite.unop_op`.",
+   "line": 384
+  }
+ ],
+ "head_sha": "bfe35a3f11081908be0d6cdb5adf4db8573545d4",
+ "merge_base_sha": "e1a52ec7c05999d5b63b65bc5ba0f34aadf2cc28",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 63524,
+ "prices_sha": "c233c8f129cf",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "b42a4c2700642aed73e24f4793608832a7a786767581a5118bae9023baabf84f",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "proof-quality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "c4fad1e9b1139dd19b49cd283e8b612834a227dc",
+ "rubrics_version": "fd8e90c2187181ab",
+ "run_id": "r-20261220T213604Z-63524-proof-quality-c59054",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-20T21:36:04Z",
+ "submitted_by": "kim-em",
+ "summary": "Several proofs rely on undocumented definitional equality across wrappers or brittle `exact rfl` after `field_simp`, and six proofs hardcode long `simp only` lists exposing internal `HasFDerivAt`/`MulOpposite` `@[simp]` lemmas. Additionally, `map_eval_rationalRightMaurerCartan` inlines multiple standalone sub-arguments and workarounds in a dense 47-line block.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Category/FrobeniusModuleCat/Matrix/Category.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Category/FrobeniusModuleCat/Matrix/PairTransport.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Category/FrobeniusModuleCat/Matrix/TimeTransport.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Group/Action/PairTransport.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Analytic/DilationEquation/ContinuousTime.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/PDE/YangMills/GaugeIdentities.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/Matrix/Polynomial/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/PDE/YangMills/GaugeIdentities.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Codiscrete.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/FieldTheory/RatFunc/NumDenom.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Polynomial/OfFn.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Category/FrobeniusModuleCat/Matrix/Category.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Category/FrobeniusModuleCat/Matrix/TimeTransport.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Data/Matrix/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Ring/SquareZero.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Calculus/FDeriv/Mul.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Calculus/FDeriv/ContinuousLinearMap.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/Calculus/MeanValue.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/GroupWithZero/Invertible.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/GroupWithZero/Units/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Topology/Algebra/Module/ContinuousLinearMap/Matrix.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Tactic/FieldSimp.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory/Category/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory/Category/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Tactic/FieldSimp.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Tactic/FieldSimp.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Category/FrobeniusModuleCat/Matrix/Category.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/Calculus/FDeriv/Mul.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/Normed/Operator/Mul.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/Calculus/FDeriv/Mul.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/GroupWithZero/Units/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/GroupWithZero/Units/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/GroupWithZero/Units/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/GroupWithZero/Units/Basic.lean",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 36,
+  "total_calls": 37,
+  "trace_truncated": false
+ },
+ "transcript_blob": "98ad9c3ae0f393cb4e15244d4f4aeff25ee85a94f6f526252235b64501d9e911",
+ "usage": {
+  "cache_read_input_tokens": 3228654,
+  "input_tokens": 232944,
+  "output_tokens": 92724,
+  "reasoning_output_tokens": 87792
+ },
+ "verdict": "request_changes"
+}
