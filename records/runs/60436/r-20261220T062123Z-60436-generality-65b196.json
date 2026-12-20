@@ -1,0 +1,308 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 840.4,
+   "usage": {
+    "cache_read_input_tokens": 22045773,
+    "input_tokens": 531043,
+    "output_tokens": 94168,
+    "reasoning_output_tokens": 85392
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "4114ef75c359874e7100fe1cc28768a47068434c",
+ "cli_dirty": false,
+ "cli_sha": "3169e55bca14c721cdea0d251200400c36137a15",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|60436|3dda7ddc65cdfd90e502534830efc354d3acb063|generality|gemini-pro-orchestrator-neon|fd8e90c2187181ab|production|1",
+ "diff_blob": "a6f4e7034355e524da98715ea5111fda84c2dde87b7100f63597eb9adf56a043",
+ "diff_prompt_sha256": "425ade399472cf66988bf8baae0a8cea023df4d0d7cf3a94fb0a4c9686895422",
+ "diff_prompt_truncated": true,
+ "diff_sha256": "a6f4e7034355e524da98715ea5111fda84c2dde87b7100f63597eb9adf56a043",
+ "duration_s": 840.4,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`Functor.PreservesLeftHomologyOf` (`mathlib/Mathlib/Algebra/Homology/ShortComplex/PreservesHomology.lean:278-280`), `LeftHomologyData.isPreservedBy_of_preserves` (line 329), `LeftHomologyData.map` (line 105), and `LeftHomologyData.map_f'` (line 132) require only `h : T.LeftHomologyData` and the preservation instances, matching `Functor.preservesLeftHomology_of_zero_f` (line 809).",
+   "file": "TauCeti/Algebra/Homology/ShortComplex/PreservesHomology.lean",
+   "fix": "Drop `[T.HasLeftHomology]` and prove `(F \u22d9 G).PreservesLeftHomologyOf T` directly with `\u27e8fun h \u21a6 { g := ..., f' := ... }\u27e9`.",
+   "issue": "`preservesLeftHomologyOf_comp` assumes `[T.HasLeftHomology]`, which is unused by `Functor.PreservesLeftHomologyOf` (quantifying over all `h : T.LeftHomologyData`).",
+   "line": 88
+  },
+  {
+   "evidence": "`TauCeti/Algebra/Homology/ShortComplex/ModuleCat.lean:267-270`; `TauCeti/Algebra/Homology/ModuleCat/BaseChange/ScalarExtensionUnit.lean:139-141` uses `mapHomologyIso_comp_hom U FR` (via `preservesLeftHomologyOf_comp`) rather than this instance; `mathlib/Mathlib/Algebra/Category/ModuleCat/ChangeOfRings.lean:330,929,937`.",
+   "file": "TauCeti/Algebra/Homology/ShortComplex/ModuleCat.lean",
+   "fix": "Remove this special-case instance; if composite `PreservesHomology` is needed, prove the general `[F.PreservesHomology] [G.PreservesHomology] \u2192 (F \u22d9 G).PreservesHomology` in `TauCeti/Algebra/Homology/ShortComplex/PreservesHomology.lean` (and `(restrictScalars.{v} f).PreservesHomology` for `[Ring R] [Ring S]` via `preservesLimit_restrictScalars`/`preservesColimit_restrictScalars`).",
+   "issue": "Adds an unused special-case `PreservesHomology` instance for `restrictScalars f \u22d9 forget\u2082 (ModuleCat.{v} R) Ab`, while `ShortComplex/PreservesHomology.lean` already introduces `F.mapParallelPairZeroIso` for composing kernel/cokernel preservation in general.",
+   "line": 267
+  },
+  {
+   "evidence": "`TauCeti/AlgebraicGeometry/Cohomology/Cech/Pullback.lean:61-102` uses `[IsAffineHom g]` solely in `g.isAffineOpen_finset_inf_preimage hU` (lines 65, 74, 79), and `Scheme.Modules.pullback` preserves `IsQuasicoherent` along any scheme morphism (`TauCeti/AlgebraicGeometry/Modules/Pullback/Basic.lean:53`).",
+   "file": "TauCeti/AlgebraicGeometry/Cohomology/Cech/Pullback.lean",
+   "fix": "Replace `[IsAffineHom g]` with `(hV : \u2200 s : Finset \u03b9, s.Nonempty \u2192 IsAffineOpen (s.inf fun i \u21a6 g \u207b\u00b9\u1d41 U i))` so the theorem holds for any scheme morphism `g : Y \u27f6 X` whose pulled-back cover has affine nonempty finite intersections.",
+   "issue": "`homologyCechComplexIsoCohomology_hom_cechPullbackMap` assumes `[IsAffineHom g]`, which is stronger than needed because the proof uses it only to obtain `IsAffineOpen (s.inf fun i \u21a6 g \u207b\u00b9\u1d41 U i)` for nonempty `s : Finset \u03b9`.",
+   "line": 61
+  },
+  {
+   "evidence": "`TauCeti/AlgebraicGeometry/Cohomology/Cech/BaseChange/Comparison.lean:137-145,173-189,193-198`; the `hU` parameter of `homologyCechComplexLinearEquiv` (`TauCeti/AlgebraicGeometry/Cohomology/Cech/Linear.lean:71,209`) is a `Prop`.",
+   "file": "TauCeti/AlgebraicGeometry/Cohomology/Cech/BaseChange/Comparison.lean",
+   "fix": "Drop `[IsAffineHom g]` from both theorems and pass a `Prop`-valued proof term derived from `H` (via `MorphismProperty.of_isPullback H.flip inferInstance`) to `homologyCechComplexLinearEquiv`; proof irrelevance keeps both directly usable by `rw` without introducing a top-level `let` binder.",
+   "issue": "`homologyCechComplexLinearEquiv_homologyBaseChange_one_tmul` (line 137) and `cohomologyBaseChange_comp_homologyCechComplexLinearEquiv` (line 173) take a redundant `[IsAffineHom g]` parameter already implied by `H`, contradicted by `bijective_cohomologyBaseChange_iff_bijective_homologyBaseChange` at line 193.",
+   "line": 137
+  },
+  {
+   "evidence": "`TauCeti/CategoryTheory/Sites/SheafCohomology/Cech/Pullback.lean:31-151,239-247`; `TauCeti/CategoryTheory/Sites/Pullback.lean:141,238-266`; `TauCeti/CategoryTheory/Sites/SheafCohomology/Cech/Functor.lean:65-80,178-246,411-418`.",
+   "file": "TauCeti/CategoryTheory/Sites/SheafCohomology/Cech/Pullback.lean",
+   "fix": "Move these seven declarations into a section over `{A : Type*} [Category* A] [Preadditive A] [HasProducts.{w} A]` (plus `[HasZeroObject A]` for augmentation), `{\u03b9 : Type w}`, and `[Category.{v\u2081} C] [Category.{v\u2082} D]`, leaving `A` implicit so `AddCommGrpCat` callers infer it from `\u03c6` and removing the six repeated 7-instance `omit` blocks.",
+   "issue": "`cechPullbackMap` and its six basic lemmas (`cechPullbackMap_def`, `cechPullbackMap_f_\u03c0`, `cechPullbackMap_comp_cechComplexCompIso_hom`, `cechPullbackMap_naturality`, `cechAugmentation_comp_cechPullbackMap`, `cechPullbackMap_id`) are restricted to `AddCommGrpCat.{v}`, `{\u03b9 : Type v}`, and `[Category.{v} C] [Category.{v} D]`, even though both building blocks (`Functor.adjointPresheafMap` and `Functor.cechComplexPullbackAlong`) work for arbitrary preadditive coefficient categories and independent universes.",
+   "line": 51
+  },
+  {
+   "evidence": "`ShortComplex.moduleCatHomologyIso` (`mathlib/Mathlib/Algebra/Homology/ShortComplex/ModuleCat.lean:26,174`), `LinearMap.mapMkQKerEquiv` (`TauCeti/LinearAlgebra/Submodule/Quotient.lean:232,272`), `extendScalarsAlgebraMapIso` (`TauCeti/Algebra/Category/ModuleCat/ChangeOfRings.lean:268-273`), and `extendScalarsUnitAb` (`TauCeti/Algebra/Homology/ModuleCat/BaseChange/ScalarExtensionUnit.lean:97`).",
+   "file": "TauCeti/Algebra/Homology/ModuleCat/BaseChange/KernelQuotient.lean",
+   "fix": "Generalize `homologyLinearEquiv` and its two lemmas to `{R : Type u} [Ring R]` and `ModuleCat.{v} R`, and generalize `homologyExtendScalarsLinearEquiv`, `homologyBaseChange`, and their lemmas in `Canonical.lean`, `Comparison.lean`, and `ScalarExtensionUnit.lean` to `{R : Type u} (S : Type v)` with `ModuleCat.{w} R` (or `ModuleCat.{max w v} R` where `extendRestrictScalarsAdj` is used).",
+   "issue": "`homologyLinearEquiv` (and lines 92, 99) assumes `[CommRing R]` and ties `ModuleCat.{u} R` to `R : Type u`, and the scalar-extension API across `KernelQuotient.lean:127`, `Canonical.lean:46-134`, `Comparison.lean:52-122`, and `ScalarExtensionUnit.lean:40,120` ties `R`, `S`, and `ModuleCat` to a single `universe u`, contradicting `extendScalarsUnitAb` in the same file (`ScalarExtensionUnit.lean:97`) and `ModuleCat.extendScalarsAlgebraMapIso`.",
+   "line": 85
+  }
+ ],
+ "head_sha": "3dda7ddc65cdfd90e502534830efc354d3acb063",
+ "merge_base_sha": "4114ef75c359874e7100fe1cc28768a47068434c",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 60436,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "04f552623f469e73837f61be0d7eb3299a258dbed9f79096bac1395d15c62133",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "generality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "3169e55bca14c721cdea0d251200400c36137a15",
+ "rubrics_version": "fd8e90c2187181ab",
+ "run_id": "r-20261220T062123Z-60436-generality-65b196",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-20T06:21:23Z",
+ "submitted_by": "kim-em",
+ "summary": "Several new API declarations carry unused, redundant, or overly narrow hypotheses compared to the general constructions they wrap. Removing `[T.HasLeftHomology]` and `[IsAffineHom g]` where unneeded, replacing the ad-hoc `restrictScalars \u22d9 forget\u2082` homology-preservation instance, and generalizing the sheaf \u010cech pullback and module-complex homology signatures to match their building blocks will put the API at its natural Mathlib level.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "diff.txt",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "diff.txt",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "diff.txt",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "diff.txt",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "diff.txt",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "diff.txt",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "diff.txt",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "diff.txt",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "diff.txt",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Sites/SheafCohomology/Cech/Pullback.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Sites/SheafCohomology/Cech/DegreeZero.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Sites/SheafCohomology/Pullback.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Sites/SheafCohomology/Cech/Leray/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Category/ModuleCat/ChangeOfRings.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Category/ModuleCat/ChangeOfRings.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Homology/HomologicalComplex/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/TensorProduct/Homology/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Homology/ModuleCat/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Category/ModuleCat/ChangeOfRings.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Category/ModuleCat/ChangeOfRings.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Category/ModuleCat/ChangeOfRings.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Homology/ModuleCat/FlatQuotient.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Homology/ModuleCat/Semicontinuity.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Homology/ModuleCat/Grauert.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Homology/ModuleCat/Extend.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/Submodule/Quotient.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/Submodule/Quotient.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/Submodule/Quotient.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Category/ModuleCat/ChangeOfRings.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Homology/ShortComplex/PreservesHomology.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Homology/ShortComplex/PreservesHomology.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Homology/ShortComplex/PreservesHomology.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Homology/ShortComplex/ModuleCat.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Homology/ShortComplex/ModuleCat.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Category/ModuleCat/RestrictScalars.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Category/ModuleCat/ChangeOfRings.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory/Limits/Preserves/Shapes/Kernels.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Homology/ShortComplex/ModuleCat.lean",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 86,
+  "total_calls": 86,
+  "trace_truncated": true
+ },
+ "transcript_blob": "1c3083e1a4470d7b2a7378eadb67e51387bd144544b9899d308cf8bc94c7bb8d",
+ "usage": {
+  "cache_read_input_tokens": 22045773,
+  "input_tokens": 531043,
+  "output_tokens": 94168,
+  "reasoning_output_tokens": 85392
+ },
+ "verdict": "request_changes"
+}
