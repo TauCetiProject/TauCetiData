@@ -1,0 +1,299 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 547.3,
+   "usage": {
+    "cache_read_input_tokens": 5260782,
+    "input_tokens": 328301,
+    "output_tokens": 79189,
+    "reasoning_output_tokens": 73912
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "4e8db4f9d0f5fe23856161a2fa1151e15d6a6ff1",
+ "cli_dirty": false,
+ "cli_sha": "f1e86290fd58ccb21ec5aee5436b954f071c8b54",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|63273|05a4ba2e5f85c8c11930ac88ac7dad6b73fa9352|proof-quality|gemini-pro-orchestrator-neon|fdab551b32ad593e|production|1",
+ "diff_blob": "777bce63b0e00bb6da574c6a5bbdfffa6670e0de5f338a6617de173a4003e8aa",
+ "diff_sha256": "777bce63b0e00bb6da574c6a5bbdfffa6670e0de5f338a6617de173a4003e8aa",
+ "duration_s": 547.3,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`Mathlib/RingTheory/LocalRing/ResidueField/Fiber.lean:199-206, 232-236` defines `PrimeSpectrum.primesOverOrderIsoFiber` via `.trans` with `preimageOrderIsoFiber` and provides `@[simp] theorem PrimeSpectrum.coe_primesOverOrderIsoFiber_symm_apply`.",
+   "file": "TauCeti/RingTheory/KrullDimension/Fiber.lean",
+   "fix": "Rewrite with Mathlib's explicit `@[simp]` lemma `PrimeSpectrum.coe_primesOverOrderIsoFiber_symm_apply`: `(PrimeSpectrum.coe_primesOverOrderIsoFiber_symm_apply _).symm.trans (congrArg Subtype.val ((PrimeSpectrum.primesOverOrderIsoFiber R S p).symm_apply_apply _))`.",
+   "issue": "`congrArg Subtype.val ((PrimeSpectrum.primesOverOrderIsoFiber R S p).symm_apply_apply _)` is used directly to prove `Q.comap includeRight = q`, relying on undocumented definitional unfolding of `primesOverOrderIsoFiber`, `preimageOrderIsoFiber`, and `preimageEquivFiber`.",
+   "line": 148
+  },
+  {
+   "evidence": "`Mathlib/RingTheory/Localization/AtPrime/Basic.lean:261-263, 366-393` defines `algebraOfLiesOver` via `.toAlgebra`, marks `Localization.isLocalHom_localRingHom` as `@[instance]`, and provides `Localization.AtPrime.algebraMap_eq`.",
+   "file": "TauCeti/RingTheory/Syntomic/RegularBase.lean",
+   "fix": "Rewrite explicitly with `Localization.AtPrime.algebraMap_eq`: `have : IsLocalHom (algebraMap T B) := by rw [Localization.AtPrime.algebraMap_eq p q]; infer_instance`.",
+   "issue": "`have : IsLocalHom (algebraMap T B) := Localization.isLocalHom_localRingHom p q _ _` relies on undocumented definitional equality unfolding `Localization.AtPrime.algebraOfLiesOver` and `RingHom.toAlgebra`.",
+   "line": 91
+  },
+  {
+   "evidence": "`Mathlib/RingTheory/Localization/Defs.lean:608-609, 724-726` (`IsLocalization.map_surjective_of_surjective` targets `M.map g`) and `Mathlib/RingTheory/Localization/Algebra.lean:44-46` (`IsLocalization.ker_map` accepts `hT := rfl`).",
+   "file": "TauCeti/RingTheory/CohenMacaulay/Presentation.lean",
+   "fix": "Define `\u03c8 := IsLocalization.map B (algebraMap P.Ring A) Q.primeCompl.le_comap_map` using the `IsLocalization (Q.primeCompl.map (algebraMap P.Ring A)) B` instance from line 54, prove `hsurj` via `by rw [RingHom.algebraMap_toAlgebra \u03c8]; exact IsLocalization.map_surjective_of_surjective _ _ _ P.algebraMap_surjective`, and pass `rfl` to `IsLocalization.ker_map` on line 66.",
+   "issue": "`hsurj` relies both on definitional equality `algebraMap S B = \u03c8` across `\u03c8.toAlgebra` (unlike line 66, which uses `RingHom.algebraMap_toAlgebra \u03c8`) and on unfolding `IsLocalization.map` to `IsLocalization.lift` so the differing target submonoids (`q.primeCompl` in `\u03c8` vs `Q.primeCompl.map (algebraMap P.Ring A)` in `map_surjective_of_surjective`) match by proof irrelevance.",
+   "line": 60
+  },
+  {
+   "evidence": "`Mathlib/Algebra/MvPolynomial/Eval.lean:901-914` provides `IsScalarTower R (MvPolynomial \u03c3 R) (MvPolynomial \u03c3 S)` under `algebraMvPolynomial`; `Mathlib/RingTheory/Localization/AtPrime/Basic.lean:162, 506-517, 540-542` provides `disjoint_compl_left`, `IsLocalization.liesOver_of_isPrime_of_disjoint`, and `instance IsLocalization.AtPrime.isMaximal_map`.",
+   "file": "TauCeti/RingTheory/KrullDimension/Polynomial.lean",
+   "fix": "Add `attribute [local instance] MvPolynomial.algebraMvPolynomial in` to use Mathlib's `IsScalarTower` instance directly, replace lines 78-85 with `have : Q'.LiesOver (p.map (algebraMap R (Localization.AtPrime p))) := IsLocalization.liesOver_of_isPrime_of_disjoint p.primeCompl M p hd` (using Mathlib's `IsLocalization.AtPrime.isMaximal_map` instance), and pass `disjoint_compl_left` to `IsLocalization.height_map_of_disjoint`.",
+   "issue": "`MvPolynomial.height_eq_height_under_add_natCard` re-proves Mathlib's `IsScalarTower R (MvPolynomial \u03c3 R) L` instance (lines 67-69, 4-lemma `rw` chain) and Mathlib's `IsLocalization.liesOver_of_isPrime_of_disjoint` (lines 78-85, 5-lemma `rw` chain plus a round-trip through `Localization.AtPrime.map_eq_maximalIdeal` and an inline proof of `disjoint_compl_left` on lines 89-90).",
+   "line": 67
+  },
+  {
+   "evidence": "Identical `Ideal.comap_isMaximal_of_surjective` + `MvPolynomial.height_eq_height_under_add_natCard` + `congrArg ... (Ideal.under_under (B := P.Ring) q)` blocks at `TauCeti/RingTheory/KrullDimension/Presentation.lean:161, 178-181` and `TauCeti/RingTheory/Syntomic/RegularBase.lean:67-73`.",
+   "file": "TauCeti/RingTheory/Syntomic/RegularBase.lean",
+   "fix": "Factor `(q.under P.Ring).height = (q.under R).height + Nat.card \u03b9` for `[q.IsMaximal]` into a lemma (e.g. `Algebra.Presentation.height_under_ring_of_isMaximal`) in `TauCeti/RingTheory/KrullDimension/Presentation.lean` and call it in both `height_under_add_natCard_le_height_add_natCard_of_isMaximal` and `isCohenMacaulay_localization_of_ringKrullDim_fiber_le`.",
+   "issue": "Lines 67-73 duplicate verbatim the 6-line proof of `(q.under P.Ring).height = (q.under R).height + Nat.card \u03b9` from `TauCeti/RingTheory/KrullDimension/Presentation.lean:161, 178-181`, hiding a reusable presentation lemma.",
+   "line": 67
+  }
+ ],
+ "head_sha": "05a4ba2e5f85c8c11930ac88ac7dad6b73fa9352",
+ "merge_base_sha": "4e8db4f9d0f5fe23856161a2fa1151e15d6a6ff1",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 63273,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "f12c1dea05e55e019bf221b17481eee4792629d0262970a5848841bc4ab84f94",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "proof-quality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "f1e86290fd58ccb21ec5aee5436b954f071c8b54",
+ "rubrics_version": "fdab551b32ad593e",
+ "run_id": "r-20261220T023412Z-63273-proof-quality-13e7fd",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-20T02:34:12Z",
+ "submitted_by": "kim-em",
+ "summary": "Three proofs rely on undocumented definitional unfolding across `OrderIso`, `RingHom.toAlgebra`, and `IsLocalization.map` wrappers instead of existing Mathlib lemmas. Additionally, `MvPolynomial.height_eq_height_under_add_natCard` re-proves existing Mathlib localization/tower results with manual `rw` chains, and the height of `q.under P.Ring` is duplicated verbatim across two files.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/CohenMacaulay/Presentation.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/KrullDimension/Fiber.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/KrullDimension/Polynomial.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/KrullDimension/Presentation.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/Syntomic/RegularBase.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/Syntomic/StandardSyntomic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/RegularLocalRing/MiracleFlatness.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/CohenMacaulay/Quotient.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/Extension/Presentation/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/LocalRing/ResidueField/Fiber.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/MvPolynomial/Localization.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/Localization/Ideal.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/Extension/Generators.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/RegularLocalRing/Polynomial.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/KrullDimension/FiniteType.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/KrullDimension/Quotient.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/Localization/AtPrime/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Algebra/Hom.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Ring/Hom/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/Extension/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/Extension/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/Extension/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/Ideal/Over.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/MvPolynomial/Tower.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/MvPolynomial/CommRing.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/TensorProduct/MvPolynomial.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/MvPolynomial/Equiv.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/MvPolynomial/Eval.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/MvPolynomial/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/MvPolynomial/Eval.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/Ideal/KrullsHeightTheorem.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/CohenMacaulay/Localization.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/Regular/Pair.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/Flat/LocalCriterion.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/Flat/Localization.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/Flat/Extensions.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/LocalRing/RingHom/Basic.lean",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 50,
+  "total_calls": 51,
+  "trace_truncated": true
+ },
+ "transcript_blob": "096a5ed92a413fc289420eff133e0426185cb89ae77c1cf2ac9d1f8a0f389677",
+ "usage": {
+  "cache_read_input_tokens": 5260782,
+  "input_tokens": 328301,
+  "output_tokens": 79189,
+  "reasoning_output_tokens": 73912
+ },
+ "verdict": "request_changes"
+}
