@@ -1,0 +1,313 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 561.3,
+   "usage": {
+    "cache_read_input_tokens": 2836684,
+    "input_tokens": 233430,
+    "output_tokens": 84072,
+    "reasoning_output_tokens": 79082
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "4114ef75c359874e7100fe1cc28768a47068434c",
+ "cli_dirty": false,
+ "cli_sha": "c4fad1e9b1139dd19b49cd283e8b612834a227dc",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|63409|b6dcb6d2b306ede95bf148a5f84d9ce2d87ae168|proof-quality|gemini-pro-orchestrator-neon|fd8e90c2187181ab|production|1",
+ "diff_blob": "2c971ae591bccc3c9cd2c0352e368651c45744158c841ea10f9c8340019db0b3",
+ "diff_sha256": "2c971ae591bccc3c9cd2c0352e368651c45744158c841ea10f9c8340019db0b3",
+ "duration_s": 561.3,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "Line 214 matches goal `Fin.mergeLast (fun j \u21a6 g * x j * g\u207b\u00b9) i = g * Fin.mergeLast x i * g\u207b\u00b9` against `MulAut.conj g` without applying `MulAut.conj_apply` (`Mathlib/Algebra/Group/End.lean:774`).",
+   "file": "TauCeti/Algebra/AlgebraicGroup/Hopf/Pseudocharacter.lean",
+   "fix": "Rewrite explicitly with `MulAut.conj_apply`, e.g., `simpa only [MulAut.conj_apply] using (Fin.map_mergeLast (MulAut.conj g) x i).symm`.",
+   "issue": "`mergeInvariants` closes the conjugation goal via `exact (Fin.map_mergeLast (MulAut.conj g) x i).symm`, relying on `MulAut.conj g` unfolding definitionally through `MonoidHom` and `MulEquiv` coercions to `fun h \u21a6 g * h * g\u207b\u00b9`.",
+   "line": 214
+  },
+  {
+   "evidence": "Lines 259\u2013261 bypass `AlgHom.pi_apply`, `AlgHom.coe_comp`, and `Subalgebra.coe_val`, unlike `comap` at lines 303\u2013306 which uses `simp`/`simpa`.",
+   "file": "TauCeti/Algebra/AlgebraicGroup/Hopf/Pseudocharacter.lean",
+   "fix": "Use explicit simplification as in `comap`: `by simp [Function.comp_assoc]` for `toAlgHom_reindexInvariants` and `by simpa [Function.comp_def] using congrArg (fun x \u21a6 tupleEval x f.val) (funext (Fin.map_mergeLast \u03c1 \u03b3)).symm` for `toAlgHom_mergeInvariants`.",
+   "issue": "`Pseudocharacter.ofHom` proves `toAlgHom_reindexInvariants` (line 259) and `toAlgHom_mergeInvariants` (lines 260\u2013261) by silently unfolding `AlgHom.pi`, `AlgHom.comp`, and `Subalgebra.val` definitionally.",
+   "line": 259
+  },
+  {
+   "evidence": "Line 271 unifies `(ofHom ((MulAut.conj g).toMonoidHom.comp \u03c1)).toAlgHom _ f \u03b3 = (ofHom \u03c1).toAlgHom _ f \u03b3` with `tupleEval (fun i \u21a6 g * (\u03c1 \u2218 \u03b3) i * g\u207b\u00b9) f.val = tupleEval (\u03c1 \u2218 \u03b3) f.val` without using `ofHom_apply` (line 264) or the hom/conj simp lemmas.",
+   "file": "TauCeti/Algebra/AlgebraicGroup/Hopf/Pseudocharacter.lean",
+   "fix": "Use `ext_apply fun _ f \u03b3 \u21a6 by simpa [Function.comp_def] using tupleEval_conj f.property g (\u03c1 \u2218 \u03b3)` so `ofHom_apply`, `MonoidHom.coe_comp`, `MulEquiv.coe_toMonoidHom`, and `MulAut.conj_apply` rewrite explicitly.",
+   "issue": "`Pseudocharacter.ofHom_conj` passes `tupleEval_conj f.property g (\u03c1 \u2218 \u03b3)` directly to `ext_apply`, relying on definitional unfolding across `ofHom`, `AlgHom.pi`, `AlgHom.comp`, `Subalgebra.val`, `MonoidHom.comp`, `MulEquiv.toMonoidHom`, and `MulAut.conj` coercions.",
+   "line": 271
+  },
+  {
+   "evidence": "Lines 276\u2013277 pass `congrArg \u03c6 (...)` directly against `((\u03c6.compLeft _).comp (\u0398.toAlgHom _)) ...` without rewriting via `AlgHom.coe_comp` or `AlgHom.compLeft_apply`.",
+   "file": "TauCeti/Algebra/AlgebraicGroup/Hopf/Pseudocharacter.lean",
+   "fix": "Replace both field proofs with `by simp` (using `AlgHom.coe_comp`, `AlgHom.compLeft_apply`, and the `@[simp]` structure projections from line 245).",
+   "issue": "`Pseudocharacter.map` proves `toAlgHom_reindexInvariants` (line 276) and `toAlgHom_mergeInvariants` (line 277) by silently unfolding `AlgHom.comp` and `AlgHom.compLeft` definitionally.",
+   "line": 276
+  },
+  {
+   "evidence": "Lines 286 and 291 equate `Pseudocharacter` structures via `(rfl)`, whereas the analogous `comap_comap` (line 320) and `map_comap` (line 331) use `ext_apply` and `simp` because `TauCeti.AlgHom.funLeft` is not `@[expose]`.",
+   "file": "TauCeti/Algebra/AlgebraicGroup/Hopf/Pseudocharacter.lean",
+   "fix": "Prove both with `ext_apply fun _ f \u03b3 \u21a6 by simp`, using `map_apply`, `AlgHom.coe_id`, and `AlgHom.coe_comp`.",
+   "issue": "`Pseudocharacter.map_id` (line 286) and `Pseudocharacter.map_map` (line 291) are proved by `(rfl)`, relying on structure eta for `Pseudocharacter`/`AlgHom` and the exposed implementation of Mathlib's `AlgHom.compLeft`, `AlgHom.comp`, and `AlgHom.id`.",
+   "line": 286
+  },
+  {
+   "evidence": "Line 297 unifies `((ofHom \u03c1).map \u03c6).toAlgHom _ f \u03b3 = (ofHom ((AlgHom.mapValue \u03c6).comp \u03c1)).toAlgHom _ f \u03b3` with `\u03c6 (tupleEval (\u03c1 \u2218 \u03b3) f.val) = tupleEval (fun i \u21a6 AlgHom.mapValue \u03c6 ((\u03c1 \u2218 \u03b3) i)) f.val` purely by defeq.",
+   "file": "TauCeti/Algebra/AlgebraicGroup/Hopf/Pseudocharacter.lean",
+   "fix": "Use `ext_apply fun _ f \u03b3 \u21a6 by simpa [Function.comp_def] using map_tupleEval \u03c6 (\u03c1 \u2218 \u03b3) f.val` so `map_apply`, `ofHom_apply`, and `MonoidHom.coe_comp` apply explicitly.",
+   "issue": "`Pseudocharacter.map_ofHom` passes `map_tupleEval \u03c6 (\u03c1 \u2218 \u03b3) f.val` directly to `ext_apply`, silently unfolding `map`, `AlgHom.compLeft`, `ofHom`, `AlgHom.pi`, `AlgHom.comp`, `Subalgebra.val`, and `MonoidHom.comp`.",
+   "line": 297
+  },
+  {
+   "evidence": "Line 315 uses `comap_apply _ \u0398 f \u03b3` (RHS `\u0398.toAlgHom _ f (\u21d1(MonoidHom.id \u0393) \u2218 \u03b3)`) to close goal RHS `\u0398.toAlgHom _ f \u03b3` without `MonoidHom.coe_id` (`Mathlib/Algebra/Group/Hom/Defs.lean:799`), unlike `comap_comap` at line 320.",
+   "file": "TauCeti/Algebra/AlgebraicGroup/Hopf/Pseudocharacter.lean",
+   "fix": "Use `ext_apply fun _ f \u03b3 \u21a6 by simp` so `comap_apply`, `MonoidHom.coe_id`, and `Function.id_comp` rewrite explicitly.",
+   "issue": "`Pseudocharacter.comap_id` passes `comap_apply _ \u0398 f \u03b3` directly to `ext_apply`, relying on `\u21d1(MonoidHom.id \u0393) \u2218 \u03b3` being definitionally equal to `\u03b3` across the `MonoidHom` coercion.",
+   "line": 315
+  }
+ ],
+ "head_sha": "b6dcb6d2b306ede95bf148a5f84d9ce2d87ae168",
+ "merge_base_sha": "4114ef75c359874e7100fe1cc28768a47068434c",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 63409,
+ "prices_sha": "c233c8f129cf",
+ "prompt_policy": "reactivation",
+ "prompt_sha256": "22b2e7f47b9611e6aa0737f4c8634aa0da3137016dfce31bee23b100cd4ff982",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "proof-quality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "c4fad1e9b1139dd19b49cd283e8b612834a227dc",
+ "rubrics_version": "fd8e90c2187181ab",
+ "run_id": "r-20261220T113034Z-63409-proof-quality-3a4e1f",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-20T11:30:34Z",
+ "submitted_by": "kim-em",
+ "summary": "Several proofs in Pseudocharacter.lean rely on undocumented definitional equality or `(rfl)` across bundled homomorphism and coercion wrappers (`AlgHom.compLeft`, `AlgHom.pi`, `MonoidHom.comp`, `MonoidHom.id`, `MulEquiv.toMonoidHom`, `MulAut.conj`) where explicit rewrite lemmas exist. Replace them with explicit `simp`/`simpa` proofs matching the style already used for `comap`.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/AlgebraicGroup/Hopf/Pseudocharacter.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Group/Fin/Tuple.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/AlgebraicGroup/FunctorOfPoints.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/PiTensorProduct/FiberwiseMul.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Algebra/Pi.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Data/Fin/Tuple/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/PiTensorProduct/Map.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Algebra/Pi.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Data/Fin/Tuple/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Algebra/Subalgebra/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/Bialgebra/Convolution.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Data/Fin/Tuple/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Algebra/Subalgebra/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/Coalgebra/Convolution.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/WithConv.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/TensorProduct/Maps.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/TensorProduct/Maps.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/TensorProduct/Maps.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Algebra/Subalgebra/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Algebra/Hom.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Ring/Pi.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Group/Units/Equiv.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Group/Units/Equiv.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Group/Conj.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Group/Equiv/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Group/End.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Group/End.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/PiTensorProduct/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Algebra/Subalgebra/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Algebra/Subalgebra/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Group/Hom/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Group/Equiv/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Group/Hom/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Group/Equiv/Defs.lean",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 37,
+  "total_calls": 40,
+  "trace_truncated": false
+ },
+ "transcript_blob": "8c92f33874a7075c10e8f0fc1157685b2925c1de5fd81c34f401f7e1458276ca",
+ "usage": {
+  "cache_read_input_tokens": 2836684,
+  "input_tokens": 233430,
+  "output_tokens": 84072,
+  "reasoning_output_tokens": 79082
+ },
+ "verdict": "request_changes"
+}

@@ -1,0 +1,292 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 585.5,
+   "usage": {
+    "cache_read_input_tokens": 4370763,
+    "input_tokens": 288334,
+    "output_tokens": 82826,
+    "reasoning_output_tokens": 77264
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "4114ef75c359874e7100fe1cc28768a47068434c",
+ "cli_dirty": false,
+ "cli_sha": "c4fad1e9b1139dd19b49cd283e8b612834a227dc",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|63409|b6dcb6d2b306ede95bf148a5f84d9ce2d87ae168|api-design|gemini-pro-orchestrator-neon|fd8e90c2187181ab|production|1",
+ "diff_blob": "2c971ae591bccc3c9cd2c0352e368651c45744158c841ea10f9c8340019db0b3",
+ "diff_sha256": "2c971ae591bccc3c9cd2c0352e368651c45744158c841ea10f9c8340019db0b3",
+ "duration_s": 585.6,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "Lines 135-139: `tupleEval x (fiberwiseMul (A := fun _ : Fin n \u21a6 C) \u03b6 f) = tupleEval (x \u2218 \u03b6) f` is in `simp`-normal form (none of `fiberwiseMul_tprod`, `fiberwiseMul_singleAlgHom`, `fiberwiseMul_id` fires on generic `\u03b6, f`), parallels `@[simp] tupleEval_reindexInvariants` (line 197) and `@[simp] tupleEval_mergeInvariants` (line 217), and had to be passed manually to `simp only` at line 193.",
+   "file": "TauCeti/Algebra/AlgebraicGroup/Hopf/Pseudocharacter.lean",
+   "fix": "Add `@[simp]` to `tupleEval_fiberwiseMul`.",
+   "issue": "`tupleEval_fiberwiseMul` is a normal-form evaluation lemma eliminating `PiTensorProduct.fiberwiseMul`, but is not annotated `@[simp]`.",
+   "line": 135
+  },
+  {
+   "evidence": "Lines 190-202: `tupleEval_reindexInvariants` unfolds `reindexInvariants` internally (line 201), which downstream modules cannot do, leaving consumers unable to compute `(reindexInvariants \u03b6 f : _)` via `fiberwiseMul` or simplify `reindexInvariants id` / `reindexInvariants \u03b7 (reindexInvariants \u03b6 f)` without routing through `tupleEval_univTuple`. Contrast `Pseudocharacter.map_id`/`map_map` (lines 285-291), `comap_id`/`comap_comap` (lines 314-320), and `PiTensorProduct.fiberwiseMul_id`/`fiberwiseMul_comp`.",
+   "file": "TauCeti/Algebra/AlgebraicGroup/Hopf/Pseudocharacter.lean",
+   "fix": "Add non-`@[simp]` `coe_reindexInvariants : (reindexInvariants \u03b6 f : \u2a02[O] _ : Fin n, C) = fiberwiseMul (A := fun _ : Fin n \u21a6 C) \u03b6 f.val`, plus `@[simp] reindexInvariants_id`, `reindexInvariants_comp`, and `@[simp] reindexInvariants_reindexInvariants`.",
+   "issue": "`reindexInvariants` is opaque (`public section`, no `@[expose]`) and only exposes `tupleEval_reindexInvariants`, omitting its coercion to `\u2a02[O] _ : Fin n, C` and its `id`/`comp` functoriality laws.",
+   "line": 190
+  },
+  {
+   "evidence": "Lines 205-224: `tupleEval_mergeInvariants` unfolds `mergeInvariants` at line 222 via `AlgHom.coe_codRestrict`; without `coe_mergeInvariants`, downstream modules computing `(mergeInvariants f : _)` on explicit tensors must work around opacity via `\u2190 AlgHom.id_apply, \u2190 tupleEval_univTuple, tupleEval_mergeInvariants`.",
+   "file": "TauCeti/Algebra/AlgebraicGroup/Hopf/Pseudocharacter.lean",
+   "fix": "Add non-`@[simp]` `coe_mergeInvariants : (mergeInvariants f : \u2a02[O] _ : Fin (n + 2), C) = tupleEval (Fin.mergeLast (univTuple O C (n + 2))) f.val` (non-`@[simp]` so `@[simp] tupleEval_mergeInvariants` remains in `simpNF`).",
+   "issue": "`mergeInvariants` is opaque (`public section`, no `@[expose]`) and only exposes `tupleEval_mergeInvariants`, omitting its coercion to `\u2a02[O] _ : Fin (n + 2), C`.",
+   "line": 205
+  },
+  {
+   "evidence": "`Mathlib/Algebra/Group/Equiv/Defs.lean` lines 543-545 defines `@[simp] theorem MulEquiv.toMonoidHom_eq_coe (f : M \u2243* N) : f.toMonoidHom = (f : M \u2192* N)` (elaborating to `MonoidHom.ofClass f`, which has a different head than non-reducible `MulEquiv.toMonoidHom`). Meanwhile `ofHom_conj` has no hypotheses and strictly simplifies the LHS, parallel to `@[simp] map_ofHom` (line 294) and `@[simp] comap_ofHom` (line 323).",
+   "file": "TauCeti/Algebra/AlgebraicGroup/Hopf/Pseudocharacter.lean",
+   "fix": "Restate `ofHom_conj` using the coercion `(MulAut.conj g : WithConv (C \u2192\u2090[O] A) \u2192* _)` instead of `(MulAut.conj g).toMonoidHom` and annotate it `@[simp]`.",
+   "issue": "`Pseudocharacter.ofHom_conj` writes `(MulAut.conj g).toMonoidHom.comp \u03c1`, which is not in `simp`-normal form and prevents `@[simp]`, so `rw [ofHom_conj]` fails to match after `simp` and `simp` cannot cancel conjugation on `ofHom`.",
+   "line": 269
+  }
+ ],
+ "head_sha": "b6dcb6d2b306ede95bf148a5f84d9ce2d87ae168",
+ "merge_base_sha": "4114ef75c359874e7100fe1cc28768a47068434c",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 63409,
+ "prices_sha": "c233c8f129cf",
+ "prompt_policy": "reactivation",
+ "prompt_sha256": "712f7e53cd8ef239d272a1b81941d801161bfc08e8f0d2ed961896493238c43a",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "api-design",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "c4fad1e9b1139dd19b49cd283e8b612834a227dc",
+ "rubrics_version": "fd8e90c2187181ab",
+ "run_id": "r-20261220T105711Z-63409-api-design-17df56",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-20T10:57:11Z",
+ "submitted_by": "kim-em",
+ "summary": "The opaque pullback definitions `reindexInvariants` and `mergeInvariants` lack their coercion and functoriality lemmas, and `tupleEval_fiberwiseMul` and `Pseudocharacter.ofHom_conj` need `simp`-normal statements and `@[simp]` annotations.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/AlgebraicGroup/Hopf/Pseudocharacter.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Group/Fin/Tuple.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/IntegralHeckeAndGaloisDeterminants/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/IntegralHeckeAndGaloisDeterminants/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/AlgebraicGroup/FunctorOfPoints.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/PiTensorProduct/FiberwiseMul.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Algebra/Pi.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Data/Fin/Tuple/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/PiTensorProduct/Map.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Algebra/Pi.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/AlgebraicGroup/FunctorOfPoints.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/IntegralHeckeAndGaloisDeterminants/Suggested.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/LanglandsParameterStacks/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/LanglandsParameterStacks/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/PiTensorProduct/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Data/Fin/Tuple/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Algebra/Pi.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/TensorProduct/Maps.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Data/Fin/Tuple/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/PiTensorProduct.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/PiTensorProduct/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Group/Conj.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Group/End.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Group/End.lean",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 34,
+  "total_calls": 47,
+  "trace_truncated": true
+ },
+ "transcript_blob": "ade93f77f54f0e662bbff89727ccb43287d6c5a64049663e265fe7ec7645e7e0",
+ "usage": {
+  "cache_read_input_tokens": 4370763,
+  "input_tokens": 288334,
+  "output_tokens": 82826,
+  "reasoning_output_tokens": 77264
+ },
+ "verdict": "request_changes"
+}
