@@ -1,0 +1,222 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 390.1,
+   "usage": {
+    "cache_read_input_tokens": 1217248,
+    "input_tokens": 185501,
+    "output_tokens": 52887,
+    "reasoning_output_tokens": 49664
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "4bb088f3a28010bf4191cbcb210d1fdd97330e75",
+ "cli_dirty": false,
+ "cli_sha": "c4fad1e9b1139dd19b49cd283e8b612834a227dc",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|61453|67bda1714c1c8b79e98c1e46df1e9d3131ed11fa|correctness|gemini-pro-orchestrator-neon|fd8e90c2187181ab|production|1",
+ "diff_blob": "06a8d574f88a647e4df09f382389e63c1f58e3472f180174d6be20010d0090d2",
+ "diff_sha256": "06a8d574f88a647e4df09f382389e63c1f58e3472f180174d6be20010d0090d2",
+ "duration_s": 390.1,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`TauCeti/Geometry/Euclidean/Tessellation/Basic.lean:124-125` defines `faces` with only `[AddCommGroup E] [Module \u211d E] [TopologicalSpace E]`; `Mathlib/LinearAlgebra/FiniteDimensional/Defs.lean:179` (`Module.finrank_of_infinite_dimensional`) gives `finrank = 0` whenever `\u00ac FiniteDimensional`, and `IsExposed.refl` puts `H` itself in `faces H 0`.",
+   "file": "TauCeti/Geometry/Euclidean/Tessellation/Basic.lean",
+   "fix": "Replace `finrank \u211d (vectorSpan \u211d (F : Set E)) = k` with `Module.rank \u211d (vectorSpan \u211d (F : Set E)) = k` (or add `FiniteDimensional \u211d (vectorSpan \u211d (F : Set E))` as a conjunct, or require `[FiniteDimensional \u211d E]` on `faces` and its dependents).",
+   "issue": "`TauCeti.faces` uses `finrank \u211d (vectorSpan \u211d (F : Set E)) = k` without assuming finite dimensionality, so in any infinite-dimensional real TVS (e.g. `\u2115 \u2192 \u211d` with `[0, 1]^\u2115` or `\u2113\u00b2` with the Hilbert cube `H`), every infinite-dimensional compact exposed face has `finrank = 0` and is falsely classified as a `0`-face (`H \u2208 faces H 0`).",
+   "line": 124
+  },
+  {
+   "evidence": "`TauCeti/Geometry/Euclidean/Tessellation/Basic.lean:167-170` defines `IsNormal` without `FiniteDimensional \u211d E` or `IsTessellation T`; by `Module.finrank_of_infinite_dimensional`, `finrank \u211d \u2113\u00b2 = 0`, so every singleton `0`-face `{x}` of a finite-dimensional family has `incidence T {x} 0 = 1 = (0 - 0 + 1 : \u2115)`.",
+   "file": "TauCeti/Geometry/Euclidean/Tessellation/Basic.lean",
+   "fix": "Require `[FiniteDimensional \u211d E]` on `IsNormal` (or include `FiniteDimensional \u211d E` as a conjunct in `IsNormal`, which keeps `IsTessellation.isNormal_iff` unchanged in `section NormedSpace` since `IsTessellation` implies finite dimension there).",
+   "issue": "`TauCeti.IsNormal` uses `finrank \u211d E` as the ambient dimension without requiring `FiniteDimensional \u211d E`, so in any infinite-dimensional space (such as `\u2113\u00b2`), `finrank \u211d E = 0` collapses normality to `IsFaceToFace T \u2227 \u2200 F \u2208 tessFaces T 0, incidence T F 0 = 1`, which holds spuriously for every face-to-face family of finite-dimensional sets (including `{{0}}` or the non-normal 2D square grid embedded in `\u211d\u00b2 \u00d7 {0} \u2282 \u2113\u00b2`).",
+   "line": 167
+  },
+  {
+   "evidence": "`IsFaceToFace` is introduced in the new file `TauCeti/Geometry/Euclidean/Tessellation/Basic.lean:142` and referenced only at lines 148 (`isFaceToFace_iff`), 168 (`IsNormal`), 174 (`isNormal_def`), 179 (`IsNormal.isFaceToFace`), and 368 (`isNormal_iff`).",
+   "file": "TauCeti/Geometry/Euclidean/Tessellation/Basic.lean",
+   "fix": "Add a nontrivial witness (e.g. the integer-interval tessellation `{[n, n + 1] | n : \u2124}` of `\u211d` satisfying `IsTessellation`, `IsFaceToFace`, and `IsNormal`) and/or a substantive consuming theorem (such as Schneider\u2013Weil (10.2) characterizing faces of a face-to-face tessellation).",
+   "issue": "`TauCeti.IsFaceToFace` is an unexercised `Prop`-valued definition: this PR and `main` contain neither a nontrivial witness nor a consuming theorem (only the definitional symmetry simplification `isFaceToFace_iff`, the trivial projection `IsNormal.isFaceToFace`, and the untouched conjunct in `IsNormal` / `isNormal_iff`).",
+   "line": 142
+  },
+  {
+   "evidence": "`IsNormal` is introduced in `TauCeti/Geometry/Euclidean/Tessellation/Basic.lean:167` and referenced only at lines 173 (`isNormal_def`), 179 (`IsNormal.isFaceToFace`), and 367 (`IsTessellation.isNormal_iff`); changing `finrank \u211d E - k + 1` to `finrank \u211d E - k + 2` leaves all three lemmas provable.",
+   "file": "TauCeti/Geometry/Euclidean/Tessellation/Basic.lean",
+   "fix": "Add a nontrivial witness establishing `IsNormal` (such as `{[n, n + 1] | n : \u2124}` in `\u211d`, which checks the `d - k + 1` incidence counts at `k = 0, 1` for `d = 1`) and/or a consuming theorem deriving a non-definitional consequence from `IsNormal`.",
+   "issue": "`TauCeti.IsNormal` is an unexercised `Prop`-valued definition: this PR and `main` contain neither a nontrivial witness nor a consuming theorem (`isNormal_def` is `Iff.rfl`, `IsNormal.isFaceToFace` is `And.left`, and `IsTessellation.isNormal_iff` only substitutes `incidence_finrank` into the body of `IsNormal`).",
+   "line": 167
+  }
+ ],
+ "head_sha": "67bda1714c1c8b79e98c1e46df1e9d3131ed11fa",
+ "merge_base_sha": "4bb088f3a28010bf4191cbcb210d1fdd97330e75",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 61453,
+ "prices_sha": "c233c8f129cf",
+ "prompt_policy": "reactivation",
+ "prompt_sha256": "30822c70cf1d32dc31924b1fbc6aa305f6bdefd4bbffdfa5cd81d67bc5cac458",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "correctness",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "c4fad1e9b1139dd19b49cd283e8b612834a227dc",
+ "rubrics_version": "fd8e90c2187181ab",
+ "run_id": "r-20261220T085112Z-61453-correctness-080f64",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-20T08:51:12Z",
+ "submitted_by": "kim-em",
+ "summary": "Generalizing `faces` and `IsNormal` from `Eucl d` to arbitrary real topological vector spaces introduces infinite-dimensional `Module.finrank = 0` mis-formalizations. In addition, the new predicates `IsFaceToFace` and `IsNormal` have neither a nontrivial witness nor a consuming theorem in this PR or on `main`.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Euclidean/Tessellation/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/RandomTessellations/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/RandomTessellations/Suggested.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Convex/Polyhedron/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Convex/Polyhedron/MinkowskiWeyl.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Convex/Exposed.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Convex/Halfspace.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Topology/Sets/VietorisTopology.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/MeasureTheory/Constructions/BorelSpace/NonemptyCompacts.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Topology/Algebra/Module/FiniteDimension.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/Convex/Exposed.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Topology/Algebra/Module/FiniteDimension.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Topology/Algebra/Module/FiniteDimension.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Convex/Body.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Normed/Module/Ball/Homeomorph.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/MeasureTheory/Function/AreaFormula/KacCounting.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/Dimension/Finrank.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/Dimension/Finrank.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/FiniteDimensional/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/FiniteDimensional/Defs.lean",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 24,
+  "total_calls": 26,
+  "trace_truncated": false
+ },
+ "transcript_blob": "c589edfeb3b20c4a19962e11be99e9a6f67b1354afb0e259c0cc0204d6518166",
+ "usage": {
+  "cache_read_input_tokens": 1217248,
+  "input_tokens": 185501,
+  "output_tokens": 52887,
+  "reasoning_output_tokens": 49664
+ },
+ "verdict": "block"
+}
