@@ -1,0 +1,299 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 637.9,
+   "usage": {
+    "cache_read_input_tokens": 6480021,
+    "input_tokens": 372353,
+    "output_tokens": 82585,
+    "reasoning_output_tokens": 77108
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "0e9d92a3853f25ee45d1b1d8c857c001e078f638",
+ "cli_dirty": false,
+ "cli_sha": "c4fad1e9b1139dd19b49cd283e8b612834a227dc",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|63033|73023bf94111f8e77d48999dc8dafbf762d7589e|proof-quality|gemini-pro-orchestrator-neon|fd8e90c2187181ab|production|1",
+ "diff_blob": "22be23aa03418c13a473846867d88dfc221906c7730d2a291f3c62fc9932f777",
+ "diff_sha256": "22be23aa03418c13a473846867d88dfc221906c7730d2a291f3c62fc9932f777",
+ "duration_s": 637.9,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`Restriction.lean:74,75,82,88,92` lack comments; `Scheme.Modules.exteriorPower_map_app_exteriorPowerSections_mk` is defined at `TauCeti/AlgebraicGeometry/Modules/ExteriorPower/Sections.lean:138` (imported at `Restriction.lean:10`) and matches `cotangentMap_app_pullbackSections_d` (`Differentials/Pullback.lean:320`) directly.",
+   "file": "TauCeti/AlgebraicGeometry/Modules/Differentials/Forms/Restriction.lean",
+   "fix": "Isolate the single `SheafOfModules`-to-`Scheme.Modules` bridge for `pullbackExteriorPowerComparison_app_val_app_unit_mk` in a documented private helper, compose `hn` with `.trans`/`congrArg`, and finish with `Scheme.Modules.exteriorPower_map_app_exteriorPowerSections_mk` and `cotangentMap_app_pullbackSections_d` to remove all five `erw`s.",
+   "issue": "`differentialFormsToPushforward_app_wedge` uses five undocumented `erw` calls (lines 74, 75, 82, 88, 92) and drops to `SheafOfModules.exteriorPower_map_val_app_mk` (lines 83\u201393), relying on silent `.app`/`.val.app` definitional equality instead of using the existing scheme-level lemma.",
+   "line": 74
+  },
+  {
+   "evidence": "`DeRham.lean:203-209`; `Scheme.Modules.sectionsBasePresheafFunctor_obj_map_hom_apply` already exists as `@[simp]` at `TauCeti/AlgebraicGeometry/Modules/Sections.lean:274`.",
+   "file": "TauCeti/AlgebraicGeometry/Modules/Differentials/Forms/DeRham.lean",
+   "fix": "Introduce a private `affineD_apply` lemma for `(affineD R X p U).hom \u03c9`, then replace the `change` with `ext (\u03c9 : \u0393(...))`, `dsimp only [Functor.comp_map, Functor.op_map, inducedFunctor_map]`, `simp only [ModuleCat.hom_comp, LinearMap.comp_apply]`, `rw [Scheme.Modules.sectionsBasePresheafFunctor_obj_map_hom_apply, affineD_apply, affineD_apply, Scheme.Modules.sectionsBasePresheafFunctor_obj_map_hom_apply]`, and `Subsingleton.elim i.unop.hom (homOfLE h)`.",
+   "issue": "`affineDifferential.naturality` uses a 6-line `change` (lines 204\u2013209) hiding definitional unfolding of `inducedFunctor`, `sectionsBasePresheafFunctor`, `affineD`, `ModuleCat.ofHom`, and `LinearEquiv.restrictScalars`; the comment only states what is unfolded, not why rewrites cannot reach it.",
+   "line": 204
+  },
+  {
+   "evidence": "`DeRham.lean:257-262`; `affineD` is defined at `DeRham.lean:177-189`.",
+   "file": "TauCeti/AlgebraicGeometry/Modules/Differentials/Forms/DeRham.lean",
+   "fix": "Replace the `change` with `dsimp only [affineDifferential]` and `affineD_apply` (from the finding above), followed by `rw [LinearEquiv.symm_apply_apply]`.",
+   "issue": "`differentialFormsDApp_sectionsEquiv` uses `change` (lines 259\u2013261) to unfold `affineDifferential`, `affineD`, `ModuleCat.ofHom`, and `LinearEquiv.restrictScalars`, with a comment that describes `rw [he]` on line 257 rather than justifying `change`.",
+   "line": 259
+  },
+  {
+   "evidence": "`DeRham.lean:353-358`; `Scheme.Hom.appLE\u2090_apply` (`Scheme/SpecOver.lean:175`) yields `j.appLE W.val V.val hVW x`, and `Scheme.Hom.appLE` is a `def` (`Mathlib/AlgebraicGeometry/Scheme.lean:199-200`).",
+   "file": "TauCeti/AlgebraicGeometry/Modules/Differentials/Forms/DeRham.lean",
+   "fix": "Prove `have hr (x : \u0393(X, W)) : U.presheaf.map (homOfLE hVW).op (j.app W.val x) = Scheme.sectionsAlgHomOfOver R ... (Scheme.Hom.appLE\u2090 j _ hVW) x` via `rw [Scheme.sectionsAlgHomOfOver_apply, Scheme.Hom.appLE\u2090_apply, Scheme.Hom.appLE, CommRingCat.comp_apply]`, then pass `hr c` and `fun k \u21a6 hr (v k)` directly without `simpa ... using!`.",
+   "issue": "`differentialFormsToPushforward_app_sectionsEquiv` silently unfolds the non-reducible definition `Scheme.Hom.appLE` and `CommRingCat.comp_apply` in `(hr c).symm` (line 356) and `simpa only [...] using! (hr (v k)).symm` (line 358).",
+   "line": 356
+  },
+  {
+   "evidence": "`DeRham.lean:400-404`; compare the `erw`-free pattern in `Scheme.Modules.pullback_comp_hom_ext_of_isAffineOpen` at `TauCeti/AlgebraicGeometry/Modules/Pullback/Sections.lean:548-555`.",
+   "file": "TauCeti/AlgebraicGeometry/Modules/Differentials/Forms/DeRham.lean",
+   "fix": "Replace the `erw` with `.trans` chaining `map_differentialFormsDApp R U p (j.preimage_mono hW\u2080W)`, `rw [hnatJ p]`, `differentialFormsDApp_toPushforward_affine`, `map_differentialFormsDApp R X p hW\u2080W`, and `(hnatJ (p + 1) _).symm`, noting that the outer `pushforward` restriction agrees by `pushforward_obj_presheaf_map` and `Opens.map_homOfLE`.",
+   "issue": "`differentialFormsDApp_toPushforward` packs five rewrites into one `erw` (lines 401\u2013403), masking which step actually crosses the `pushforward` wrapper and running default-transparency rewriting on steps (`hnatJ p`, `map_differentialFormsDApp R X p hW\u2080W`) that need only `rw`.",
+   "line": 401
+  }
+ ],
+ "head_sha": "73023bf94111f8e77d48999dc8dafbf762d7589e",
+ "merge_base_sha": "0e9d92a3853f25ee45d1b1d8c857c001e078f638",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 63033,
+ "prices_sha": "c233c8f129cf",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "11ea4348d05cfd75872460c34b50621df10d42365441ae53e5c136bcf06c0932",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "proof-quality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "c4fad1e9b1139dd19b49cd283e8b612834a227dc",
+ "rubrics_version": "fd8e90c2187181ab",
+ "run_id": "r-20261220T100000Z-63033-proof-quality-a6cbd9",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-20T10:00:00Z",
+ "submitted_by": "kim-em",
+ "summary": "Several proofs rely on undocumented `erw` calls, avoidable `change` steps that unfold wrappers, or silent definitional unfolding of `Scheme.Hom.appLE`. Replace these with a private `affineD_apply` lemma, the already-imported `Scheme.Modules.exteriorPower_map_app_exteriorPowerSections_mk`, and explicit rewrites.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Modules/Differentials/Forms/DeRham.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Modules/Differentials/Forms/Restriction.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Scheme/Sections/Algebra.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Modules/Sections.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Scheme/Opens.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Modules/Differentials/Forms/Pullback.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Modules/ExteriorPower/Sections.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Modules/Differentials/Pullback.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Modules/ExteriorPower/Restriction.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Modules/Differentials/Forms/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Modules/Sheaf.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Modules/Pullback/Sections.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Modules/ExteriorPower/Pullback/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Modules/Sections.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Scheme/SpecOver.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Modules/GlobalSections.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/DeRham/Pullback.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Category/ModuleCat/Sheaf/ExteriorPower/Pullback/Stalk.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Category/ModuleCat/Sheaf/ExteriorPower/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Category/ModuleCat/Sheaf/ExteriorPower/Pullback.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Modules/Pullback/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Modules/Differentials/Quasicoherent.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Topology/Sheaves/SheafCondition/Sites.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Modules/Pushforward/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/ExteriorPower/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/AlgebraicGeometry/Modules/Sheaf.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/lakefile.toml",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Tactic/Common.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Tactic/DefEqAbuse.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Tactic/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Tactic/Linter.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Init.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Tactic/Convert.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Tactic/ErwQuestion.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Tactic/Linter/DeprecatedSyntaxLinter.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/lean-toolchain",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 50,
+  "total_calls": 53,
+  "trace_truncated": true
+ },
+ "transcript_blob": "aad3773f3de869214ecb257aa23b1f9f8287ed6ce7d8597f2346c365fe4ae61d",
+ "usage": {
+  "cache_read_input_tokens": 6480021,
+  "input_tokens": 372353,
+  "output_tokens": 82585,
+  "reasoning_output_tokens": 77108
+ },
+ "verdict": "request_changes"
+}
