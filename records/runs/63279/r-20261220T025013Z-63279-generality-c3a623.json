@@ -1,0 +1,254 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 475.2,
+   "usage": {
+    "cache_read_input_tokens": 906313,
+    "input_tokens": 264820,
+    "output_tokens": 73651,
+    "reasoning_output_tokens": 69832
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "4e8db4f9d0f5fe23856161a2fa1151e15d6a6ff1",
+ "cli_dirty": false,
+ "cli_sha": "f1e86290fd58ccb21ec5aee5436b954f071c8b54",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|63279|8ec8cc121adcafee0bd7fc03cd9bbf0d8aa72057|generality|gemini-pro-orchestrator-neon|fdab551b32ad593e|production|1",
+ "diff_blob": "545edfcbf4d05148fe1bae70cf0632ac96a3a832ef250dc36e36a4588acd4e34",
+ "diff_sha256": "545edfcbf4d05148fe1bae70cf0632ac96a3a832ef250dc36e36a4588acd4e34",
+ "duration_s": 475.2,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "The existing 4-line proof never identifies `B` across `hf` and `hg` and only uses Mathlib's rectangular `Matrix.nonsing_inv_mul_cancel_left` (`Mathlib/LinearAlgebra/Matrix/NonsingularInverse.lean:239`) and `Matrix.mul_nonsing_inv_cancel_right` (`:227`); `QDifferenceIsomonodromy` \u00a7\u00a70.3 and 5.4 use distinct models (`B\u2080`, `B_\u221e`) and rectangular horizontal maps.",
+   "file": "TauCeti/LinearAlgebra/Matrix/Nonsingular/Inverse.lean",
+   "fix": "Generalize to `{m n l k R : Type*} [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n] [Fintype l] [CommRing R] {F : Matrix m m R} {F' : Matrix n n R} {A B : Matrix n m R} {G : Matrix m k R} {G' : Matrix n l R} {C : Matrix l k R} (hf : F' * B = A * F) (hg : G' * C = A * G) (hF : IsUnit F.det) (hF' : IsUnit F'.det) : (F'\u207b\u00b9 * G') * C = B * (F\u207b\u00b9 * G)`.",
+   "issue": "`Matrix.nonsing_inv_mul_mul_eq_mul_nonsing_inv_mul` forces `hf` and `hg` to share the same `B` and restricts all six matrices to `Matrix \u03b9 \u03b9 R`, preventing use for transitions between distinct systems or rectangular horizontal maps.",
+   "line": 390
+  },
+  {
+   "evidence": "Lines 61-70: the docstring itself states 'wherever the first gauge is invertible at the point and its shift', the proof only uses `(hF.blockUnitriangular hz).isUnit_det` and `(hF.blockUnitriangular hqz).isUnit_det`, and `A`, `B` are never evaluated at any point other than `z`.",
+   "file": "TauCeti/Analysis/Meromorphic/DifferenceEquation/StokesTransition.lean",
+   "fix": "First prove `stokesTransition_mul_eq_mul_stokesTransition {q z : \u2102} {A B C : Matrix \u03b9 \u03b9 \u2102} (hf : F (q * z) * B = A * F z) (hg : G (q * z) * C = A * G z) (hFz : IsUnit (F z).det) (hFqz : IsUnit (F (q * z)).det) : stokesTransition F G (q * z) * C = B * stokesTransition F G z`, and derive `HasSlopePoleBound.stokesTransition_mul_eq_mul_stokesTransition` from it with `{A B C : Matrix \u03b9 \u03b9 \u2102}`.",
+   "issue": "`HasSlopePoleBound.stokesTransition_mul_eq_mul_stokesTransition` takes `{A B : \u2102 \u2192 Matrix \u03b9 \u03b9 \u2102}` even though `A` and `B` are only evaluated at `z` (and equates `B` in `hf` and `hg`), and horizontality of `stokesTransition` is only proved under `HasSlopePoleBound` rather than pointwise invertibility.",
+   "line": 63
+  },
+  {
+   "evidence": "`Matrix.BlockUnitriangular.inv` and `.mul` (`TauCeti/LinearAlgebra/Matrix/LDU.lean:275,321`) hold for any `[LinearOrder \u03b1]`, and `QDifferenceIsomonodromy` \u00a7\u00a74.6 and 5.3 use rational slopes (`\u03bc : \u03b9 \u2192 \u211a`) and local filtered splittings without `HasSlopePoleBound`.",
+   "file": "TauCeti/Analysis/Meromorphic/DifferenceEquation/StokesTransition.lean",
+   "fix": "First prove `stokesTransition_blockUnitriangular {\u03b1 : Type*} [LinearOrder \u03b1] {\u03bc : \u03b9 \u2192 \u03b1} {z : \u2102} (hF : (F z).BlockUnitriangular \u03bc) (hG : (G z).BlockUnitriangular \u03bc) : (stokesTransition F G z).BlockUnitriangular \u03bc := hF.inv.mul hG`, and derive `HasSlopePoleBound.stokesTransition_blockUnitriangular` from it.",
+   "issue": "`HasSlopePoleBound.stokesTransition_blockUnitriangular` only proves block unitriangularity of `stokesTransition F G z` under `HasSlopePoleBound` (integral `\u03bc : \u03b9 \u2192 \u2124` and theta-pole bounds on `\u2102\u02e3`) instead of pointwise `BlockUnitriangular` over any linear order.",
+   "line": 45
+  },
+  {
+   "evidence": "Lines 78-80 only use `(hG.blockUnitriangular hz).isUnit_det` via `Matrix.mul_nonsing_inv_cancel_right`; `QDifferenceIsomonodromy` \u00a7\u00a74.6 and 5.3 apply the cocycle law to invertible gauges on opens of `E_q` without `HasSlopePoleBound`.",
+   "file": "TauCeti/Analysis/Meromorphic/DifferenceEquation/StokesTransition.lean",
+   "fix": "First prove `stokesTransition_mul_stokesTransition (F G H : \u2102 \u2192 Matrix \u03b9 \u03b9 \u2102) {z : \u2102} (hG : IsUnit (G z).det) : stokesTransition F G z * stokesTransition G H z = stokesTransition F H z`, and derive `HasSlopePoleBound.stokesTransition_cocycle` from it.",
+   "issue": "`HasSlopePoleBound.stokesTransition_cocycle` proves the cocycle identity only under `HasSlopePoleBound q \u03bc d G` on `admissibleDomain q d`, even though `stokesTransition` has no pole-bound assumption and the proof only needs `IsUnit (G z).det`.",
+   "line": 73
+  },
+  {
+   "evidence": "`AnalyticAt.matrix_inv_apply` and `AnalyticAt.matrix_mul_apply` are already imported from `TauCeti/Analysis/Calculus/ContDiff/Matrix.lean:131,151`, and `QDifferenceIsomonodromy` \u00a7\u00a74.6 and 5.3 form holomorphic transitions on general opens without `HasSlopePoleBound`.",
+   "file": "TauCeti/Analysis/Meromorphic/DifferenceEquation/StokesTransition.lean",
+   "fix": "First prove `stokesTransition_analyticOnNhd {s : Set \u2102} (hF : \u2200 a b, AnalyticOnNhd \u2102 (fun z \u21a6 F z a b) s) (hG : \u2200 a b, AnalyticOnNhd \u2102 (fun z \u21a6 G z a b) s) (hdet : \u2200 z \u2208 s, (F z).det \u2260 0) (i j : \u03b9) : AnalyticOnNhd \u2102 (fun z \u21a6 (stokesTransition F G z) i j) s` using `AnalyticAt.matrix_inv_apply` and `AnalyticAt.matrix_mul_apply`, and derive `HasSlopePoleBound.stokesTransition_analyticOnNhd` from it.",
+   "issue": "`HasSlopePoleBound.stokesTransition_analyticOnNhd` proves holomorphy of `stokesTransition F G` only for `HasSlopePoleBound` on `admissibleDomain q c \u2229 admissibleDomain q d` instead of first proving it for arbitrary entrywise-analytic `F, G` with nonvanishing `det (F z)`.",
+   "line": 52
+  }
+ ],
+ "head_sha": "8ec8cc121adcafee0bd7fc03cd9bbf0d8aa72057",
+ "merge_base_sha": "4e8db4f9d0f5fe23856161a2fa1151e15d6a6ff1",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 63279,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "reactivation",
+ "prompt_sha256": "d9bb8acfd6de038e23b7f6517815ffe392fde834b18bf5061f3d6dee4e357f4c",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "generality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "f1e86290fd58ccb21ec5aee5436b954f071c8b54",
+ "rubrics_version": "fdab551b32ad593e",
+ "run_id": "r-20261220T025013Z-63279-generality-c3a623",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-20T02:50:13Z",
+ "submitted_by": "kim-em",
+ "summary": "`Matrix.nonsing_inv_mul_mul_eq_mul_nonsing_inv_mul` needlessly restricts to square matrices with a common right-hand matrix `B`, and all four transition theorems in `StokesTransition.lean` are proved only as `HasSlopePoleBound` special cases instead of first proving the natural general lemmas on `stokesTransition`.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Meromorphic/DifferenceEquation/StokesTransition.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Meromorphic/DifferenceEquation/PoleBound.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/Matrix/Nonsingular/Inverse.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Meromorphic/DifferenceEquation/Admissible.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/Matrix/LDU.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Calculus/ContDiff/Matrix.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/QDifferenceIsomonodromy/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/QDifferenceIsomonodromy/Suggested.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Meromorphic/DifferenceEquation/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/Matrix/NonsingularInverse.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/QDifferenceIsomonodromy/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/SpecialFunctions/MultiplicativeTheta.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/GroupWithZero/Invertible.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/Matrix/Invertible.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Group/Invertible/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Group/Units/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/GroupWithZero/Units/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/GroupWithZero/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/Matrix/Block.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Data/Matrix/Mul.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Ring/Units.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Meromorphic/DifferenceEquation/BirkhoffGuenther.lean",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 26,
+  "total_calls": 31,
+  "trace_truncated": false
+ },
+ "transcript_blob": "79e9ea56f9b041cbc81b68b2f7e757a6b01983de85f63dbb8876bb2d5287d68d",
+ "usage": {
+  "cache_read_input_tokens": 906313,
+  "input_tokens": 264820,
+  "output_tokens": 73651,
+  "reasoning_output_tokens": 69832
+ },
+ "verdict": "request_changes"
+}
