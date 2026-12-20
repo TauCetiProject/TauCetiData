@@ -1,0 +1,300 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 465.7,
+   "usage": {
+    "cache_read_input_tokens": 2808719,
+    "input_tokens": 274369,
+    "output_tokens": 63352,
+    "reasoning_output_tokens": 57631
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "7cff2b99b99fbb8d49a0c1b11c5d2e3389688674",
+ "cli_dirty": false,
+ "cli_sha": "c4fad1e9b1139dd19b49cd283e8b612834a227dc",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|63551|915cf83e4735a4e5d4c469e3051984736f18a700|api-design|gemini-pro-orchestrator-neon|fd8e90c2187181ab|production|1",
+ "diff_blob": "9bbae663206e9956f63daab808a60bfe80aefc55c45354b9d4c2a97258e7a620",
+ "diff_sha256": "9bbae663206e9956f63daab808a60bfe80aefc55c45354b9d4c2a97258e7a620",
+ "duration_s": 465.7,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "Lines 121-150 use only Mathlib types and lemmas (`CommRing`, `Algebra`, `IsScalarTower`, `AlgHom`, `Module.Basis`, `RingHom.ker`, `Ideal.map`, `Finsupp.mapRange.linearMap`, `Module.Basis.ofRepr`), while `TauCeti/RingTheory/Ideal/Quotient/Operations.lean` already hosts general `B \u29f8 I.map (algebraMap A B)` API (`Ideal.algHom_ext_of_surjective_algebraMap_quotient`, line 199; `Ideal.Quotient.linearCombination_mk_map_apply`, line 372).",
+   "file": "TauCeti/Algebra/AlgebraicGroup/DiagonalizableGroup/Fiber.lean",
+   "fix": "Move it to its canonical home (e.g. `TauCeti/RingTheory/Ideal/Quotient/Operations.lean` or a dedicated module under `TauCeti/RingTheory/Ideal/Quotient/` or `TauCeti/LinearAlgebra/Basis/`) and export it publicly, ideally exposing the constructed `Module.Basis` with its evaluation/coordinate lemmas.",
+   "issue": "`nonempty_basis_quotient_map_ker` is general commutative-algebra infrastructure mentioning only Mathlib types and proved without any diagonalizable-group or monoid-algebra API, but it is hidden as `private` here (and discards the constructed `Module.Basis` behind `Nonempty`).",
+   "line": 121
+  },
+  {
+   "evidence": "`DiagonalizableGroup.Defs` (line 46: `point (\u03c7 : G \u2192* A\u02e3)`), `DiagonalizableGroup.Basic` (lines 74, 107, 135, 146, 160: `charOfPoint`, `pointEquiv`, `pointsMulEquiv`, and `Units.map` naturality), and `CharEval.Basic` (line 66: `MonoidHom.charEval (\u03c8 : G \u2192* O\u02e3)`) all use `G \u2192* A\u02e3`; in `Fiber.lean` itself `G` and `H` are already `[CommGroup]`, and lines 302-310 have to switch to `K\u02e3` and convert via `Units.coeHom` and `toHomUnits`.",
+   "file": "TauCeti/Algebra/AlgebraicGroup/DiagonalizableGroup/Fiber.lean",
+   "fix": "Import `TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Defs`, parameterize `fiberIdeal`, `free_and_finite_quotient_fiberIdeal_div_zpowGroupHom`, and `exists_comp_eq_of_isAlgClosed` by `u : G \u2192* R\u02e3` (defining `fiberIdeal` via `DiagonalizableGroup.point u`), and have `fiberPointsEquiv` target `{t : H \u2192* S\u02e3 // \u2200 g, t (p g) = Units.map (algebraMap R S).toMonoidHom (u g)}` (updating lines 223 and 230 accordingly).",
+   "issue": "`fiberIdeal` (line 156), `fiberPointsEquiv` (lines 205, 223, 230), `exists_comp_eq_of_isAlgClosed` (line 266), and `free_and_finite_quotient_fiberIdeal_div_zpowGroupHom` (line 292) take or return bare `G \u2192* R` / `H \u2192* S` homs instead of unit-valued characters `G \u2192* R\u02e3` / `H \u2192* S\u02e3`, conflicting with `TauCeti.DiagonalizableGroup` and with `exists_map_eq_zpow_mul_of_isAlgClosed` (line 302) and preventing group operations such as `t x ^ q` (`q : \u2124`) on points returned by `fiberPointsEquiv`.",
+   "line": 152
+  },
+  {
+   "evidence": "Lines 156-200 expose only `fiberIdeal_def`, `fiberIdeal_le_ker_iff` (restricted to `RingHom.ker \u03c6.toRingHom`), and `mk_mapDomainRingHom_fiberIdeal`; compare `TauCeti.MonoidAlgebra.ker_augmentation_eq_span` (`TauCeti/Algebra/MonoidAlgebra/Exactness.lean:111`) and `mem_kernelHopfIdeal_of_mem_augmentation` / `kernelHopfIdeal_le_iff` (`TauCeti/Algebra/AlgebraicGroup/HopfIdeal/Quotient/Kernel/Basic.lean:97,234`).",
+   "file": "TauCeti/Algebra/AlgebraicGroup/DiagonalizableGroup/Fiber.lean",
+   "fix": "Add `single_sub_algebraMap_mem_fiberIdeal`, `fiberIdeal_eq_span : fiberIdeal p u = Ideal.span (Set.range fun g \u21a6 single (p g) (1 : R) - algebraMap R _ (u g))`, and `fiberIdeal_le_iff : fiberIdeal p u \u2264 I \u2194 \u2200 g, single (p g) (1 : R) - algebraMap R _ (u g) \u2208 I` (adjusting `u g` to `(u g : R)` if switched to `R\u02e3`).",
+   "issue": "`fiberIdeal` is unexposed but lacks introduction, generator, and ideal-elimination lemmas, so consumers cannot show `single (p g) 1 - algebraMap R _ (u g) \u2208 fiberIdeal p u` or compare `fiberIdeal p u` with a relation ideal `I` without rewriting through `fiberIdeal_def` and re-proving the generators of `ker (lift u)`.",
+   "line": 156
+  },
+  {
+   "evidence": "`Mathlib/Algebra/MonoidAlgebra/MapDomain.lean:278-281` tags `mapDomainRingHom` with `@[simps]`, normalizing `mapDomainRingHom R p x` to `mapDomain p x`; inside `Fiber.lean:210`, `fiberPointsEquiv` itself works around the missing `@[simp]` lemma via `congrArg \u03c6 (mk_mapDomainRingHom_fiberIdeal (single g 1))` and `simpa`.",
+   "file": "TauCeti/Algebra/AlgebraicGroup/DiagonalizableGroup/Fiber.lean",
+   "fix": "Add `@[simp] theorem mk_mapDomain_fiberIdeal` on `Ideal.Quotient.mk (fiberIdeal p u) (mapDomain p x)` and `@[simp] theorem mk_single_fiberIdeal` on `Ideal.Quotient.mk (fiberIdeal p u) (single (p g) r)` (or `single (p g) 1`), replacing or deriving `mk_mapDomainRingHom_fiberIdeal` from `mk_mapDomain_fiberIdeal`.",
+   "issue": "`mk_mapDomainRingHom_fiberIdeal` is not `@[simp]` and has non-simp-normal LHS `mapDomainRingHom R p x` (which Mathlib's `mapDomainRingHom_apply` rewrites to `mapDomain p x`), and there is no `@[simp]` lemma reducing `Ideal.Quotient.mk (fiberIdeal p u) (single (p g) r)` (or `single (p g) 1`).",
+   "line": 191
+  },
+  {
+   "evidence": "In lines 205-233, `invFun t` is `Ideal.Quotient.lift\u2090 _ (MonoidAlgebra.lift R S H t.val) _`, so evaluation on any `Ideal.Quotient.mk _ a` holds definitionally, yet only `fiberPointsEquiv_symm_apply_mk_single` is exposed (compare `Ideal.Quotient.lift\u2090Equiv_apply_mk` in `TauCeti/RingTheory/Ideal/Quotient/Operations.lean:477`).",
+   "file": "TauCeti/Algebra/AlgebraicGroup/DiagonalizableGroup/Fiber.lean",
+   "fix": "Add `fiberPointsEquiv_symm_apply_mk` stating `(fiberPointsEquiv p u S).symm t (Ideal.Quotient.mk _ a) = MonoidAlgebra.lift R S H t.val a` (or `point t.val a` if switched to `S\u02e3`), proved by `(rfl)`.",
+   "issue": "`fiberPointsEquiv` is unexposed, but only exports `.symm` evaluation on `single x 1` (`fiberPointsEquiv_symm_apply_mk_single`), leaving consumers without a direct lemma to evaluate `(fiberPointsEquiv p u S).symm t (Ideal.Quotient.mk _ a)` on arbitrary `a : MonoidAlgebra R H` (or `single x r`).",
+   "line": 230
+  }
+ ],
+ "head_sha": "915cf83e4735a4e5d4c469e3051984736f18a700",
+ "merge_base_sha": "e1a52ec7c05999d5b63b65bc5ba0f34aadf2cc28",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 63551,
+ "prices_sha": "c233c8f129cf",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "dec75687bfdb9f17a0bb91bf4390a37b929fc017818148f27c67547a3f7d6a22",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "api-design",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "c4fad1e9b1139dd19b49cd283e8b612834a227dc",
+ "rubrics_version": "fd8e90c2187181ab",
+ "run_id": "r-20261220T100130Z-63551-api-design-05e1fe",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-20T10:01:30Z",
+ "submitted_by": "kim-em",
+ "summary": "The PR hides a general Mathlib-only basis-reduction result as `private`, omits core characteristic and simp-normal lemmas for `fiberIdeal` and `fiberPointsEquiv`, and represents points of `D(G)` as bare `G \u2192* R` homs inconsistently with `TauCeti.DiagonalizableGroup` and with the file's own last theorem.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/AlgebraicGroup/DiagonalizableGroup/Fiber.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/SmoothRepresentationsOfLocalGroups/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/MonoidAlgebra/CosetBasis.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/SmoothRepresentationsOfLocalGroups/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/AlgebraicGroup/DiagonalizableGroup/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/AlgebraicGroup/DiagonalizableGroup/Kernel.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/AlgebraicGroup/DiagonalizableGroup/Isogeny.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/AlgebraicGroup/DiagonalizableGroup/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/SmoothRepresentationsOfLocalGroups/Suggested.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/MonoidAlgebra/Exactness.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/MonoidAlgebra/Finite.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/MonoidAlgebra/FaithfullyFlat.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/TensorProduct/Free.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/Ideal/Quotient/Operations.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/TensorProduct/Quotient.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/MonoidAlgebra/Lift.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/Dimension/Finrank.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/FreeModule/Finite/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/AlgebraicGroup/Isogeny/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/AlgebraicGroup/FunctorOfPoints.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/AlgebraicGroup/HopfIdeal/Quotient/Kernel/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/MonoidAlgebra/MapDomain.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/AlgebraicGroup/CommHopfAlgCat/FaithfullyFlatPoints.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/AlgebraicGroup/HopfIdeal/Points/Kernel.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/Ideal/Quotient/Operations.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/FiniteType/FaithfullyFlatPoints.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/Basis/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/TensorProduct/Quotient.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/TensorProduct/Free.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/MonoidAlgebra/Basic.lean",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 41,
+  "total_calls": 53,
+  "trace_truncated": true
+ },
+ "transcript_blob": "0b64cfa2d27bb2e45f86f73f69706b344cce270347d30f9e7bf81c171011a24e",
+ "usage": {
+  "cache_read_input_tokens": 2808719,
+  "input_tokens": 274369,
+  "output_tokens": 63352,
+  "reasoning_output_tokens": 57631
+ },
+ "verdict": "request_changes"
+}

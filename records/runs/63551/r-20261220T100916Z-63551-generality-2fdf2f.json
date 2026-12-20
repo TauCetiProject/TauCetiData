@@ -1,0 +1,300 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 593.0,
+   "usage": {
+    "cache_read_input_tokens": 6251256,
+    "input_tokens": 373844,
+    "output_tokens": 76519,
+    "reasoning_output_tokens": 69898
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "7cff2b99b99fbb8d49a0c1b11c5d2e3389688674",
+ "cli_dirty": false,
+ "cli_sha": "c4fad1e9b1139dd19b49cd283e8b612834a227dc",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|63551|915cf83e4735a4e5d4c469e3051984736f18a700|generality|gemini-pro-orchestrator-neon|fd8e90c2187181ab|production|1",
+ "diff_blob": "9bbae663206e9956f63daab808a60bfe80aefc55c45354b9d4c2a97258e7a620",
+ "diff_sha256": "9bbae663206e9956f63daab808a60bfe80aefc55c45354b9d4c2a97258e7a620",
+ "duration_s": 593.0,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "Lines 75\u201384 never use any group or `MonoidHom` lemma on `G`, `F`, or `t`, and line 84 only rewrites `hF` at `x`; `zpow_one` (`Mathlib/Algebra/Group/DivInvMonoid.lean:266`) and `zpow_mul` (`Mathlib/Algebra/Group/Basic.lean:484`) require only `[DivisionMonoid A]`.",
+   "file": "TauCeti/Algebra/AlgebraicGroup/DiagonalizableGroup/Fiber.lean",
+   "fix": "Drop `[Group G]` and take functions `F : G \u2192 G`, `t : G \u2192 A` with `[DivisionMonoid A]` on `map_iterate_eq_zpow_of_map_eq_zpow`, and `[Group A]` with `(hF : F^[m] x = x)` on `zpow_sub_one_eq_one_of_map_eq_zpow` (or at minimum replace `[Group G]` with `[MulOneClass G]` if kept for `MonoidHom`, and weaken `hF` to `F^[m] x = x`).",
+   "issue": "`MonoidHom.map_iterate_eq_zpow_of_map_eq_zpow` (line 75) and `MonoidHom.zpow_sub_one_eq_one_of_map_eq_zpow` (line 82) take an unused `[Group G]` and bundle `F : G \u2192* G` and `t : G \u2192* A` without using any `MonoidHom` property; the first also assumes `[Group A]` where `[DivisionMonoid A]` suffices, and the second assumes `\u2200 x, F^[m] x = x` when it only uses `F^[m] x = x`.",
+   "line": 72
+  },
+  {
+   "evidence": "`MonoidAlgebra.lift` (`Mathlib/Algebra/MonoidAlgebra/Basic.lean:200,242`), `Ideal.map_le_iff_le_comap` and `RingHom.ker` (`Mathlib/RingTheory/Ideal/Maps.lean:39,82,749`), and `Ideal.Quotient.algHom_ext`/`Ideal.Quotient.lift\u2090` (`Mathlib/RingTheory/Ideal/Quotient/Operations.lean:400,497,501`) all take `[Semiring S]`.",
+   "file": "TauCeti/Algebra/AlgebraicGroup/DiagonalizableGroup/Fiber.lean",
+   "fix": "Change `[Ring S]` (line 169) and `[CommRing S]` (lines 205, 223, 230) to `[Semiring S]`, replacing `map_sub`/`sub_eq_zero` in `S` on line 177 with `sub_add_cancel` in `MonoidAlgebra R G` followed by `map_add` on `\u03c6`.",
+   "issue": "`fiberPointsEquiv` (line 205), `fiberPointsEquiv_apply_coe` (line 223), and `fiberPointsEquiv_symm_apply_mk_single` (line 230) require `[CommRing S]`, contradicting `fiberIdeal_le_ker_iff` (line 169) right above which only requires `[Ring S]`, and all four declarations only need `[Semiring S] [Algebra R S]`.",
+   "line": 205
+  },
+  {
+   "evidence": "`TauCeti.MonoidAlgebra.span_range_single_quotient_eq_top` and `mapDomainRingHom_finite_of_finite_quotient` (`TauCeti/Algebra/MonoidAlgebra/Finite.lean:95,109`) and `TauCeti.DiagonalizableGroup.moduleFinite_kernelCoordinate_iff` (`TauCeti/Algebra/AlgebraicGroup/DiagonalizableGroup/Kernel.lean:111`) need no injectivity of `p`; writing `h = p g * c.out` gives `mk (single h r) = (lift R R G u (single g r)) \u2022 mk (single c.out 1)` via `mk_mapDomainRingHom_fiberIdeal`.",
+   "file": "TauCeti/Algebra/AlgebraicGroup/DiagonalizableGroup/Fiber.lean",
+   "fix": "Drop `(hp : Function.Injective p)` to `theorem finite_quotient_fiberIdeal [Finite (H \u29f8 p.range)] : Module.Finite R (MonoidAlgebra R H \u29f8 fiberIdeal p u)` and prove it via `Module.Finite.of_fg_top` using the finite spanning set `Set.range fun c : H \u29f8 p.range \u21a6 Ideal.Quotient.mk (fiberIdeal p u) (single c.out (1 : R))` and `mk_mapDomainRingHom_fiberIdeal`.",
+   "issue": "`finite_quotient_fiberIdeal` assumes `(hp : Function.Injective p)` only because its proof invokes `nonempty_basis_quotient_fiberIdeal`, whereas `MonoidAlgebra R H \u29f8 fiberIdeal p u` is a finite `R`-module whenever `[Finite (H \u29f8 p.range)]` without injectivity of `p`.",
+   "line": 253
+  },
+  {
+   "evidence": "`IsAlgClosed.exists_pow_nat_eq` (`Mathlib/FieldTheory/IsAlgClosed/Basic.lean:84`) gives `IsDivisibleBy (Additive K\u02e3) \u2115`, `Module.Baer.of_isDivisibleBy` (`Mathlib/Algebra/Category/Grp/Injective.lean:38`) gives `Module.Baer \u2124 (Additive K\u02e3)`, and `Module.Baer.extension_property_addMonoidHom` (`Mathlib/Algebra/Module/Injective.lean:400`) extends `u.toHomUnits.toAdditive` along `p.toAdditive` without finiteness of `H \u29f8 p.range`.",
+   "file": "TauCeti/Algebra/AlgebraicGroup/DiagonalizableGroup/Fiber.lean",
+   "fix": "Drop `[Finite (H \u29f8 p.range)]` to `theorem exists_comp_eq_of_isAlgClosed {K : Type*} [Field K] [IsAlgClosed K] (hp : Function.Injective p) (u : G \u2192* K) : \u2203 t : H \u2192* K, t.comp p = u`, proved from `IsDivisibleBy (Additive K\u02e3) \u2115` (via `IsAlgClosed.exists_pow_nat_eq`), `Module.Baer.of_isDivisibleBy`, and `Module.Baer.extension_property_addMonoidHom`.",
+   "issue": "`exists_comp_eq_of_isAlgClosed` assumes `[Finite (H \u29f8 p.range)]`, which is unnecessary: for an algebraically closed field `K`, `K\u02e3` is divisible, so every `u : G \u2192* K` extends along any injective `p : G \u2192* H` regardless of whether `H \u29f8 p.range` is finite.",
+   "line": 266
+  },
+  {
+   "evidence": "Lines 306\u2013310 only depend on `MonoidHom.injective_div_zpowGroupHom` (which needs `[IsMulTorsionFree G]`, not `[Group.FG G]`) once `exists_comp_eq_of_isAlgClosed` no longer requires `[Finite (H \u29f8 p.range)]`.",
+   "file": "TauCeti/Algebra/AlgebraicGroup/DiagonalizableGroup/Fiber.lean",
+   "fix": "Move `[Group.FG G]` off line 286 onto `free_and_finite_quotient_fiberIdeal_div_zpowGroupHom` (line 292) alone and remove line 305 once `[Finite (H \u29f8 p.range)]` is dropped from `exists_comp_eq_of_isAlgClosed`.",
+   "issue": "`exists_map_eq_zpow_mul_of_isAlgClosed` inherits `[Group.FG G]` from the section variable on line 286 solely to discharge `[Finite (G \u29f8 (F / zpowGroupHom q).range)]` on line 305 for `exists_comp_eq_of_isAlgClosed`.",
+   "line": 302
+  }
+ ],
+ "head_sha": "915cf83e4735a4e5d4c469e3051984736f18a700",
+ "merge_base_sha": "e1a52ec7c05999d5b63b65bc5ba0f34aadf2cc28",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 63551,
+ "prices_sha": "c233c8f129cf",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "a7b98d582caf29025aba59106c7d8f68a5c47d5d427d6d36ee132e0fb81788cb",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "generality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "c4fad1e9b1139dd19b49cd283e8b612834a227dc",
+ "rubrics_version": "fd8e90c2187181ab",
+ "run_id": "r-20261220T100916Z-63551-generality-2fdf2f",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-20T10:09:16Z",
+ "submitted_by": "kim-em",
+ "summary": "Several theorems in `Fiber.lean` carry unused or strictly too-strong hypotheses compared with their mathematical scope and Mathlib conventions: `[Group G]` and `MonoidHom` bundling in `section Iterate`, `[CommRing S]`/`[Ring S]` on `fiberPointsEquiv` and `fiberIdeal_le_ker_iff`, injectivity of `p` on `finite_quotient_fiberIdeal`, and finiteness hypotheses on `exists_comp_eq_of_isAlgClosed` and `exists_map_eq_zpow_mul_of_isAlgClosed`.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/AlgebraicGroup/DiagonalizableGroup/Fiber.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/MonoidAlgebra/CosetBasis.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/SmoothRepresentationsOfLocalGroups/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/SmoothRepresentationsOfLocalGroups/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/AlgebraicGroup/DiagonalizableGroup/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/AlgebraicGroup/DiagonalizableGroup/Kernel.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/AlgebraicGroup/DiagonalizableGroup/Isogeny.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/AlgebraicGroup/DiagonalizableGroup/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/MonoidAlgebra/Finite.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/MonoidAlgebra/FaithfullyFlat.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/MonoidAlgebra/Exactness.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/MonoidAlgebra/Lift.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/GroupTheory/FiniteAbelian/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/FieldTheory/IsAlgClosed/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/Ideal/Quotient/Operations.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/MonoidAlgebra/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Group/Torsion.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/GroupTheory/Finiteness.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/Dimension/Finrank.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/Ideal/Maps.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/Ideal/Quotient/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/Ideal/Maps.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/MonoidAlgebra/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Module/Injective.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/GroupTheory/Divisible.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Category/Grp/Injective.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Category/Grp/EnoughInjectives.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Module/ZMod.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/FieldTheory/IsAlgClosed/AlgebraicClosure.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Category/Grp/ZModuleEquivalence.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Module/CharacterModule.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Group/Int/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Group/Hom/Instances.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Group/Basic.lean",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 55,
+  "total_calls": 64,
+  "trace_truncated": true
+ },
+ "transcript_blob": "0c12dc6d7ea9f01505b45f110aa781c9bb41129ea08b467fcd7af0e76aa7d1e7",
+ "usage": {
+  "cache_read_input_tokens": 6251256,
+  "input_tokens": 373844,
+  "output_tokens": 76519,
+  "reasoning_output_tokens": 69898
+ },
+ "verdict": "request_changes"
+}
