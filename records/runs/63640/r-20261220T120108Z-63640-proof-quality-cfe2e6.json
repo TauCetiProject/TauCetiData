@@ -1,0 +1,320 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 633.4,
+   "usage": {
+    "cache_read_input_tokens": 4938457,
+    "input_tokens": 290451,
+    "output_tokens": 87521,
+    "reasoning_output_tokens": 81723
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "cb243b0c74016b297981504d752af9e54cb37fe4",
+ "cli_dirty": false,
+ "cli_sha": "c4fad1e9b1139dd19b49cd283e8b612834a227dc",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|63640|b4958f5c854c90bbd228df5f3a2ae1252583750f|proof-quality|gemini-pro-orchestrator-neon|fd8e90c2187181ab|production|1",
+ "diff_blob": "4352f6524698f46e72b1066ddbda0b4436a0da706171f5ad2708cba14175af89",
+ "diff_sha256": "4352f6524698f46e72b1066ddbda0b4436a0da706171f5ad2708cba14175af89",
+ "duration_s": 633.5,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`evalCochains` (lines 71\u201375) composes four equivalences; Mathlib itself proves `TensorProduct.piScalarRightHom_tmul` by `simp`, not `rfl` (`Mathlib/LinearAlgebra/TensorProduct/Pi.lean:141\u2013144`).",
+   "file": "TauCeti/Algebra/AlgebraicGroup/ConstantGroup/Cohomology.lean",
+   "fix": "Replace lines 86\u201387 with `simp [evalCochains]` (using the `@[simp]` lemmas `LinearEquiv.trans_apply`, `TensorProduct.congr_tmul`, `TensorProduct.piScalarRight_apply`, `TensorProduct.piScalarRightHom_tmul`, `LinearEquiv.funCongrLeft_apply`, `LinearMap.funLeft_apply`, `Fin.snocEquiv_symm_apply`, `LinearEquiv.coe_curry_symm`, `Pi.smul_apply`, `functionLinearEquiv_apply`, and `functionAlgEquiv_apply`).",
+   "issue": "`evalCochains_succ_tmul` finishes with `rfl`, relying on accidental definitional equality through `TensorProduct.congr`, `TensorProduct.piScalarRight` (including `piScalarRightHom`/`piScalarRightHomBil`), `LinearEquiv.curry`, `LinearEquiv.funCongrLeft`, `Fin.snocEquiv`, and `Pi.smul_apply`.",
+   "line": 87
+  },
+  {
+   "evidence": "`Fin.contractNth` (`Mathlib/Data/Fin/Tuple/Basic.lean:1313\u20131315`) is a nested `if`, and Mathlib's `Fin.comp_contractNth` (`Tuple/Basic.lean:1338\u20131345`) uses `lt_trichotomy` with `contractNth_apply_of_lt`/`of_eq`/`of_gt`.",
+   "file": "TauCeti/Algebra/AlgebraicGroup/ConstantGroup/Cohomology.lean",
+   "fix": "Prove via `ext k; rcases lt_trichotomy (k : \u2115) j with h | h | h` and `simp [Fin.init, Fin.contractNth_apply_of_lt/of_eq/of_gt, h, Fin.castSucc_succ]`, matching the other three lemmas in `section Contraction`.",
+   "issue": "`init_contractNth_castSucc` is proved by `rfl`, unfolding the nested `if` body of `Fin.contractNth` and relying on definitional equality of `Fin.castSucc_succ` inside its branches.",
+   "line": 106
+  },
+  {
+   "evidence": "Lines 132\u2013133 omit `Pi.add_apply` and close the pointwise function addition by `rfl`, unlike lines 162 and 188.",
+   "file": "TauCeti/Algebra/AlgebraicGroup/ConstantGroup/Cohomology.lean",
+   "fix": "Replace lines 132\u2013133 with `simp only [TensorProduct.tmul_add, map_add, Pi.add_apply, add_smul, h, h']`, matching lines 162 and 188.",
+   "issue": "The `| add` branch of `evalCochains_assoc_symm` uses a positional `rw [..., map_add, map_add, map_add, ...]` followed by `rfl` to hide `Pi.add_apply`.",
+   "line": 133
+  },
+  {
+   "evidence": "Line 160 produces `LinearMap.rTensor` (`hochschildCoface_succ_castSucc_castSucc`), which is never reduced by `LinearMap.rTensor_tmul` (`Mathlib/LinearAlgebra/TensorProduct/Map.lean:360`) before line 164 invokes `evalCochains_succ_tmul`.",
+   "file": "TauCeti/Algebra/AlgebraicGroup/ConstantGroup/Cohomology.lean",
+   "fix": "Use `Fin.castSucc_zero` in lines 150\u2013152 (`rw [\u2190 Fin.castSucc_zero, hochschildCoface_zero_castSucc, representationComodule_coact_apply]`) and line 159 (`by simp`), and rewrite the `| tmul` branch explicitly with `rw [LinearMap.rTensor_tmul, evalCochains_succ_tmul, evalCochains_succ_tmul, Fin.castSucc_zero, ih, map_smul]; simp [Fin.init, Fin.castSucc_zero, Fin.succ_last, Fin.castSucc_succ]`.",
+   "issue": "`evalCochains_hochschildCoface_zero` applies `evalCochains_succ_tmul` to `(hochschildCoface ...).rTensor _ (c \u2297\u209c h)` via defeq instead of rewriting `LinearMap.rTensor_tmul`, and similarly hides `Fin.castSucc_zero`, `Fin.init`, `Fin.succ_last`, and `Fin.castSucc_succ` in lines 150\u2013152, 159, and 165\u2013167.",
+   "line": 164
+  },
+  {
+   "evidence": "Line 198's `hochschildCoface_succ_castSucc_castSucc` introduces `LinearMap.rTensor` on the LHS, so `evalCochains_succ_tmul` skips the LHS and line 200 unfolds `rTensor` on `c \u2297\u209c h` by defeq.",
+   "file": "TauCeti/Algebra/AlgebraicGroup/ConstantGroup/Cohomology.lean",
+   "fix": "Rewrite with `LinearMap.rTensor_tmul` directly, collapsing lines 198\u2013202 to `rw [Fin.succ_castSucc, hochschildCoface_succ_castSucc_castSucc, LinearMap.rTensor_tmul, evalCochains_succ_tmul, evalCochains_succ_tmul, contractNth_castSucc_castSucc_last, init_contractNth_castSucc, \u2190 Fin.succ_castSucc, ih]`.",
+   "issue": "In `evalCochains_hochschildCoface_succ`, omitting `LinearMap.rTensor_tmul` on line 198 forces line 200's `refine (evalCochains_succ_tmul ..).trans ?_` to rely on `rTensor_tmul` being `rfl` and produces a nested `congrArg` chain on lines 201\u2013202.",
+   "line": 200
+  },
+  {
+   "evidence": "`ModuleCat.hom_comp` (`Mathlib/Algebra/Category/ModuleCat/Basic.lean:142`) and `LinearEquiv.toModuleIso_hom` (`Basic.lean:271`) are available without unfolding `hochschildComplex_X`.",
+   "file": "TauCeti/Algebra/AlgebraicGroup/ConstantGroup/Cohomology.lean",
+   "fix": "Simplify with `simp only [ModuleCat.hom_comp, LinearMap.comp_apply, LinearEquiv.toModuleIso_hom]` first, and if `(hochschildComplex ...).X i` blocks rewriting `ModuleCat.hom_ofHom`, add a brief comment documenting the `hochschildComplex_X` identification as in `TauCeti/Algebra/Coalgebra/Comodule/Cohomology/Basic.lean:339\u2013342`.",
+   "issue": "In `hochschildComplexIso`, closing `ext c g` directly with `exact ((evalCochains_hochschildDifferential ...).trans (...).symm).symm` silently crosses `ModuleCat.hom_comp`, `LinearMap.comp_apply`, `LinearEquiv.toModuleIso_hom`, `ModuleCat.hom_ofHom`, `LinearEquiv.coe_toLinearMap`, and `hochschildComplex_X` by defeq without comment.",
+   "line": 243
+  },
+  {
+   "evidence": "`Rep.applyAsHom` is a non-`abbrev` `def` (`Mathlib/RepresentationTheory/Rep/Basic.lean:307`) with `@[simp]` lemma `Rep.applyAsHom_apply` (`Basic.lean:310`), alongside `Rep.sub_hom`, `Rep.hom_id`, `IntertwiningMap.coe_toLinearMap`, `IntertwiningMap.coe_sub`, `IntertwiningMap.id_apply`, and `Representation.trivial_apply`.",
+   "file": "TauCeti/Algebra/AlgebraicGroup/ConstantGroup/Cohomology.lean",
+   "fix": "Replace line 271 with `by simp [A, Rep.sub_hom]`.",
+   "issue": "In `not_isZero_cohomology_of_isCyclic`, proving `h1` directly by `sub_eq_zero.mpr (...)` relies on undocumented definitional equality across `LinearMap.mem_ker`, `Representation.IntertwiningMap.coe_toLinearMap`, `Rep.sub_hom`, `Representation.IntertwiningMap.coe_sub`, the `def` `Rep.applyAsHom`, `Rep.hom_id`, and `Representation.IntertwiningMap.id_apply`.",
+   "line": 270
+  },
+  {
+   "evidence": "`Rep.FiniteCyclicGroup.groupCohomology\u03c0Even_eq_zero_iff` (`Mathlib/RepresentationTheory/Homological/GroupCohomology/FiniteCyclic.lean:101`) yields `hy : A.norm.asHom.hom.toLinearMap y = 1`; `Rep.norm` is a `def` (`Rep/Basic.lean:881`) with `@[simp]` lemmas `Representation.IntertwiningMap.coe_toLinearMap` (`Intertwining.lean:94`) and `Rep.norm_apply` (`Rep/Basic.lean:886`).",
+   "file": "TauCeti/Algebra/AlgebraicGroup/ConstantGroup/Cohomology.lean",
+   "fix": "Remove `have hy' ... := hy` and rewrite `hy` explicitly with `simp only [Representation.IntertwiningMap.coe_toLinearMap, Rep.norm_apply, Representation.norm, LinearMap.sum_apply, A, Representation.trivial_apply] at hy` (followed by the `Finset.sum_const` reduction on `hy`).",
+   "issue": "`have hy' : Representation.norm (Representation.trivial R G R) y = 1 := hy` is an uncommented disguised `change` that relies on accidental definitional equality through `Representation.IntertwiningMap.toLinearMap`, `Rep.Hom.hom`, `End.asHom`, and the `def` `Rep.norm`.",
+   "line": 275
+  }
+ ],
+ "head_sha": "b4958f5c854c90bbd228df5f3a2ae1252583750f",
+ "merge_base_sha": "cb243b0c74016b297981504d752af9e54cb37fe4",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 63640,
+ "prices_sha": "c233c8f129cf",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "8eefa198e81a16d314c60c476698f9747d9dfd41bc9c5c4d4668b92898510dbd",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "proof-quality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "c4fad1e9b1139dd19b49cd283e8b612834a227dc",
+ "rubrics_version": "fd8e90c2187181ab",
+ "run_id": "r-20261220T120108Z-63640-proof-quality-cfe2e6",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-20T12:01:08Z",
+ "submitted_by": "kim-em",
+ "summary": "Several proofs rely on undocumented definitional equality across Mathlib wrappers, `Fin.contractNth`, `LinearMap.rTensor`, `ModuleCat`, and `Rep` definitions (including a disguised `change`) where explicit rewrite or `simp` lemmas are available. Replace these `rfl`/defeq steps with explicit rewrites or document any irreducible `hochschildComplex_X` defeq.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/AlgebraicGroup/ConstantGroup/Cohomology.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/AlgebraicGroup/ConstantGroup/Representation.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Coalgebra/Comodule/Cohomology/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/AlgebraicGroup/ConstantGroup/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Coalgebra/Comodule/Hochschild/Complex.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Coalgebra/Comodule/Hochschild/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RepresentationTheory/Homological/GroupCohomology/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RepresentationTheory/Homological/GroupCohomology/FiniteCyclic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/TensorProduct/Pi.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Data/Fin/Tuple/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RepresentationTheory/Rep/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Data/Fin/Tuple/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RepresentationTheory/Homological/FiniteCyclic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RepresentationTheory/Invariants.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RepresentationTheory/Coinvariants.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RepresentationTheory/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RepresentationTheory/Rep/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RepresentationTheory/Rep/Iso.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/Pi.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/Pi.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/Pi.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Module/Equiv/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Module/Equiv/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/Prod.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/Prod.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Module/Equiv/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/TensorProduct/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/TensorProduct/Map.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Data/Fin/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Category/ModuleCat/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Order/Fin/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Category/ModuleCat/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Category/ModuleCat/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RepresentationTheory/Intertwining.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RepresentationTheory/Intertwining.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Data/Fin/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Module/Equiv/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Module/Equiv/Defs.lean",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 43,
+  "total_calls": 43,
+  "trace_truncated": true
+ },
+ "transcript_blob": "9242fb1ecd5e23efa4239773113d3c7b655bfd64d87c8453f86e4cc362bd5f6f",
+ "usage": {
+  "cache_read_input_tokens": 4938457,
+  "input_tokens": 290451,
+  "output_tokens": 87521,
+  "reasoning_output_tokens": 81723
+ },
+ "verdict": "request_changes"
+}

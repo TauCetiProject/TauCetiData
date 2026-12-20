@@ -1,0 +1,292 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 484.4,
+   "usage": {
+    "cache_read_input_tokens": 3516998,
+    "input_tokens": 309438,
+    "output_tokens": 54460,
+    "reasoning_output_tokens": 48484
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "cb243b0c74016b297981504d752af9e54cb37fe4",
+ "cli_dirty": false,
+ "cli_sha": "c4fad1e9b1139dd19b49cd283e8b612834a227dc",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|63640|b4958f5c854c90bbd228df5f3a2ae1252583750f|api-design|gemini-pro-orchestrator-neon|fd8e90c2187181ab|production|1",
+ "diff_blob": "4352f6524698f46e72b1066ddbda0b4436a0da706171f5ad2708cba14175af89",
+ "diff_sha256": "4352f6524698f46e72b1066ddbda0b4436a0da706171f5ad2708cba14175af89",
+ "duration_s": 484.4,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`TauCeti/Data/Fin/Tuple/Basic.lean` already exports `Fin.init_contractNth_castSucc` (line 406), `Fin.contractNth_last` (line 434), `Fin.contractNth_castSucc_castSucc_apply_last` (line 440), and `Fin.contractNth_castSucc_last_apply_last` (line 446).",
+   "file": "TauCeti/Algebra/AlgebraicGroup/ConstantGroup/Cohomology.lean",
+   "fix": "Add `import TauCeti.Data.Fin.Tuple.Basic`, delete `section Contraction`, and use `Fin.contractNth_last`, `Fin.contractNth_castSucc_last_apply_last`, `Fin.init_contractNth_castSucc`, and `Fin.contractNth_castSucc_castSucc_apply_last`.",
+   "issue": "`section Contraction` (lines 91-112) defines four `private` lemmas about `Fin.contractNth` (`contractNth_last`, `contractNth_castSucc_last`, `init_contractNth_castSucc`, `contractNth_castSucc_castSucc_last`) that mention only Mathlib types and duplicate existing public infrastructure.",
+   "line": 95
+  },
+  {
+   "evidence": "`Cohomology.lean` lines 6, 49, and 233-244 leave `hochschildComplexIso` opaque with zero lemmas mentioning it; compare `hochschildComplexIsoFixedCobarResolution_hom_f`/`_inv_f` in `TauCeti/Algebra/Coalgebra/Comodule/Hochschild/FixedResolution.lean` lines 64-75.",
+   "file": "TauCeti/Algebra/AlgebraicGroup/ConstantGroup/Cohomology.lean",
+   "fix": "Keep the body unexposed and add `@[simp]` lemmas `hochschildComplexIso_hom_f` and `hochschildComplexIso_inv_f` (proved by `(rfl)`) equating `(hochschildComplexIso A).hom.f n` and `.inv.f n` to `ModuleCat.ofHom (evalCochains.{u, u, u} R G A.V n).toLinearMap` and `ModuleCat.ofHom (evalCochains.{u, u, u} R G A.V n).symm.toLinearMap`.",
+   "issue": "`hochschildComplexIso` is an unexposed `def` (in a `module` file without `@[expose]`) with no characteristic lemmas, so downstream consumers cannot recover its degree-`n` components or relate it to `evalCochains`.",
+   "line": 233
+  },
+  {
+   "evidence": "`Cohomology.lean` lines 6, 49, and 247-251 define `cohomologyIsoGroupCohomology` via `HomologicalComplex.homologyMapIso` without exposing the body or supplying `_hom`/`_inv` lemmas, whereas Mathlib's `HomologicalComplex.homologyMapIso` carries `@[simps]` (`Mathlib/Algebra/Homology/ShortComplex/HomologicalComplex.lean` lines 464-469).",
+   "file": "TauCeti/Algebra/AlgebraicGroup/ConstantGroup/Cohomology.lean",
+   "fix": "Keep the body unexposed and add `@[simp]` lemmas `cohomologyIsoGroupCohomology_hom` and `cohomologyIsoGroupCohomology_inv` (proved by `(rfl)`) equating `(cohomologyIsoGroupCohomology A n).hom` and `.inv` to `HomologicalComplex.homologyMap (hochschildComplexIso A).hom n` and `HomologicalComplex.homologyMap (hochschildComplexIso A).inv n`.",
+   "issue": "`cohomologyIsoGroupCohomology` is an unexposed `def` with no characteristic lemmas, so downstream consumers cannot relate its `.hom`/`.inv` to `HomologicalComplex.homologyMap` of `hochschildComplexIso`, compute it on cocycles, or prove naturality or degree-zero compatibility.",
+   "line": 247
+  },
+  {
+   "evidence": "`TauCeti/Algebra/Coalgebra/Comodule/Trivial.lean` lines 218 and 309 define `Comodule.trivial` and `ComoduleCat.trivial` with coaction `m \u21a6 m \u2297 1`, which is not definitionally equal to `representationComodule R (Representation.trivial R G R)` (coaction `m \u21a6 \u2211 g, m \u2297 \u03b4_g`, `ConstantGroup/Representation.lean` lines 63 and 90); neither `ConstantGroup/Basic.lean`, `ConstantGroup/Representation.lean`, nor `Cohomology.lean` provides a bridge lemma.",
+   "file": "TauCeti/Algebra/AlgebraicGroup/ConstantGroup/Cohomology.lean",
+   "fix": "Prove `representationComodule_trivial : representationComodule R (Representation.trivial R G V) = Comodule.trivial` (from `\u2211 g : G, delta R G g = 1` and `Comodule.ext`) and state `not_isZero_cohomology_of_isCyclic` with `letI := Comodule.trivial (R := R) (C := coordinateRing R G) (M := R)`.",
+   "issue": "`not_isZero_cohomology_of_isCyclic` is stated with `letI := representationComodule R (Representation.trivial R G R)` instead of the library's canonical trivial comodule `Comodule.trivial`, and no lemma relates the two, preventing direct use with `Comodule.trivial` / `ComoduleCat.trivial` and `rightDerivedFixedFunctorIso` in roadmap 4.12.",
+   "line": 262
+  }
+ ],
+ "head_sha": "b4958f5c854c90bbd228df5f3a2ae1252583750f",
+ "merge_base_sha": "cb243b0c74016b297981504d752af9e54cb37fe4",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 63640,
+ "prices_sha": "c233c8f129cf",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "2976011775a9f6f80da86772dcd9257dcb9e02e530685994f14507ba359d3019",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "api-design",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "c4fad1e9b1139dd19b49cd283e8b612834a227dc",
+ "rubrics_version": "fd8e90c2187181ab",
+ "run_id": "r-20261220T113039Z-63640-api-design-7df840",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-20T11:30:39Z",
+ "submitted_by": "kim-em",
+ "summary": "The PR hides four general `Fin.contractNth` lemmas as `private` despite existing public API in `TauCeti.Data.Fin.Tuple.Basic`, leaves the unexposed definitions `hochschildComplexIso` and `cohomologyIsoGroupCohomology` with no characteristic lemmas, and states `not_isZero_cohomology_of_isCyclic` using a non-canonical trivial comodule instance rather than `Comodule.trivial`.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/AlgebraicGroup/ConstantGroup/Cohomology.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/LanglandsParameterStacks/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/AlgebraicGroup/ConstantGroup/Representation.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Coalgebra/Comodule/Cohomology/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RepresentationTheory/Homological/GroupCohomology/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/LanglandsParameterStacks/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/AlgebraicGroup/ConstantGroup/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Coalgebra/Comodule/Hochschild/Complex.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Data/Fin/Tuple/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Data/Fin/Tuple/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RepresentationTheory/Homological/GroupCohomology/FiniteCyclic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Coalgebra/Comodule/Hochschild/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RepresentationTheory/Homological/Resolution.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/lakefile.toml",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Data/Fin/Tuple/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Coalgebra/Comodule/Cohomology/Derived.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Coalgebra/Comodule/Hochschild/FixedResolution.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Coalgebra/Comodule/Cohomology/LongExactSequence.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Coalgebra/Comodule/Cohomology/Acyclic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/AlgebraicGroup/Representation/PointsAction/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Coalgebra/Comodule/Hochschild/Cofree.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Homology/ShortComplex/HomologicalComplex.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Homology/ShortComplex/HomologicalComplex.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Homology/ShortComplex/HomologicalComplex.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Coalgebra/Comodule/Cofree/Fixed.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Coalgebra/Comodule/Hochschild/Resolution.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Coalgebra/Comodule/Fixed/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Homology/HomologicalComplex.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Homology/HomologicalComplex.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Homology/HomologicalComplex.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Category/ModuleCat/Basic.lean",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 44,
+  "total_calls": 53,
+  "trace_truncated": true
+ },
+ "transcript_blob": "54af57177519a52a990e9a97dac1c128c7ecf88fe1e64fcee7f1d99321d78cf2",
+ "usage": {
+  "cache_read_input_tokens": 3516998,
+  "input_tokens": 309438,
+  "output_tokens": 54460,
+  "reasoning_output_tokens": 48484
+ },
+ "verdict": "request_changes"
+}
