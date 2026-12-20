@@ -1,0 +1,285 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 548.4,
+   "usage": {
+    "cache_read_input_tokens": 2586389,
+    "input_tokens": 382367,
+    "output_tokens": 83300,
+    "reasoning_output_tokens": 78777
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "e9109a66ba2df838d901505ae7f273c617ab1d09",
+ "cli_dirty": false,
+ "cli_sha": "f1e86290fd58ccb21ec5aee5436b954f071c8b54",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|63127|bf35bab4abe9f8c75841037dc5b8ea032d2b8d4b|generality|gemini-pro-orchestrator-neon|fdab551b32ad593e|production|1",
+ "diff_blob": "09fac22d2d78a790a39992ca4410f22a9d9ddeac92964c71183a9bbbc1503096",
+ "diff_sha256": "09fac22d2d78a790a39992ca4410f22a9d9ddeac92964c71183a9bbbc1503096",
+ "duration_s": 548.4,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "Lines 111-118 of `Lagrangian.lean` use only `Subsingleton.elim`, `HeisenbergDatum.Representation.zero_apply`, `evalCLM_apply`, `apply_zero` (`ReproducingModel.vacuum_apply_zero` in `Model.lean:512`), and `probReal_univ`; `W.spaceOfData` is an `abbrev` for `ReproducingModel` (`SpaceOfData.lean:179`) and `Subsingleton` already synthesizes for `((n' \u00d7 Empty \u2192 InfiniteAdeleRing E) \u00d7 (n' \u00d7 Empty \u2192 \ud835\udd38\u1da0[E]))`.",
+   "file": "TauCeti/NumberTheory/NumberField/CMField/UnitaryGroup/SpaceOfData/ZeroTerm/Hom/Lagrangian.lean",
+   "fix": "Move and generalize it to `TauCeti/Analysis/HeisenbergModel/ThetaFunctional.lean` as `theorem ReproducingModel.isThetaFunctional_evalCLM_zero [Subsingleton W] (\u03bd : Measure (W \u29f8 \u03c6.range)) [IsProbabilityMeasure \u03bd] : IsThetaFunctional \u03c6 \u03bd (evalCLM 0 : ReproducingModel \u03b2 \u03bc e \u2192L[\u2102] \u2102)` using `vacuum_apply_zero`, and remove the specialized version from `Lagrangian.lean`.",
+   "issue": "`Matrix.CompleteSplitting.isThetaFunctional_evalCLM_zero` sits in `Matrix.CompleteSplitting` (requiring `omit P in`) and hardcodes `((standard E Empty).hom T).rationalVectors` on `W.spaceOfData (pairSigns s' 1)`, even though the proof uses nothing about `CompleteSplitting`, `hom`, `FramedHermitianSpace`, or `WeilData` and therefore excludes `standard E Empty`, `T.hom (standard E Empty)`, and other rank-zero models.",
+   "line": 106
+  },
+  {
+   "evidence": "`ZeroTerm.lean:340` already identifies `\u222b \u03b8(\u03f1(coreVec y + kVec (out r)) f) \u2202\u03bc` with `D.kMean W \u03bc h\u03b8 (\u03f1(coreVec y) f)`; `Lagrangian.lean:167-173` invokes `Stages.lean:102` at `y = 0` with `Subsingleton.elim _ _` and `simpa` to cancel `coreVec 0`.",
+   "file": "TauCeti/NumberTheory/NumberField/CMField/UnitaryGroup/SpaceOfData/ZeroTerm/Stages.lean",
+   "fix": "Prove the general `kMean` identity first: `theorem kMean_eq_of_range_k_eq {n\u2080' : Type*} [Fintype n\u2080'] [DecidableEq n\u2080'] {s\u2080' : n\u2080' \u2192 \u2124\u02e3} {V\u2080' : FramedHermitianSpace E s\u2080'} (D : IsotropicSplitting V.gram V\u2080.gram p) {D' : IsotropicSplitting V.gram V\u2080'.gram q} (hk : LinearMap.range D'.k.mulVecLin = LinearMap.range D.k.mulVecLin) : D'.kMean W \u03bc' h\u03b8 = D.kMean W \u03bc h\u03b8` (using `Matrix.exists_mul_eq_of_range_le` and `integral_out_adelicMulVec`), and derive `zeroTerm_eq_of_\u03b9_eq` (via `integral_apply_dataHeisenbergRep_coreVec_add_kVec` and `k_mul_kCoord_mul_eq_of_\u03b9_eq`) and `mixedValue_zero_eq_of_lagrangian_eq` from it.",
+   "issue": "`IsotropicSplitting.integral_apply_dataHeisenbergRep_coreVec_add_kVec_eq_of_\u03b9_eq` restricts frame-invariance of the mean along `k` to splittings over the same core `V\u2080` with `D'.\u03b9 = D.\u03b9` and a fixed shift `coreVec y`, forcing `Lagrangian.lean` to pass dummy `y = 0` and `Subsingleton.elim _ _` for `h\u03b9` and preventing reuse across splittings with different cores.",
+   "line": 102
+  },
+  {
+   "evidence": "`Lagrangian.lean:125-132` uses only `Subsingleton.elim y 0`, `kMean`, and `apply_zero`; `ZeroTerm.lean:489,535` currently require `h\u2084`, `h\u2087`, and `h\u03b8\u2080`, while `IsEmpty n\u2080` covers `CompleteSplitting` on `V` (`ZeroTerm/Rational.lean:182`), `homSource`, and `homTarget` (`ZeroTerm/Hom.lean:598`).",
+   "file": "TauCeti/NumberTheory/NumberField/CMField/UnitaryGroup/SpaceOfData/ZeroTerm/Hom/Lagrangian.lean",
+   "fix": "Prove `theorem IsotropicSplitting.zeroTerm_evalCLM_zero [IsEmpty n\u2080] : D.zeroTerm W \u03bc \u03b8 (evalCLM 0) = (D.kMean W \u03bc h\u03b8).smulRight (W.dataVacuum s\u2080)` in `ZeroTerm.lean` (under `[IsFiniteMeasure \u03bc]` and `h\u03b8`), delete private `exists_hasZeroTermValues`, and derive `mixedValue_zero_apply` from `zeroTerm_evalCLM_zero`.",
+   "issue": "Rank-zero existence and evaluation of `zeroTerm` without primitive roots of unity (`private theorem exists_hasZeroTermValues` and `mixedValue_zero_apply`) are proved only for `(P.copy rfl gram_standard).homSource T`, even though the same proof yields the exact CLM formula for any splitting with `[IsEmpty n\u2080]`.",
+   "line": 125
+  }
+ ],
+ "head_sha": "bf35bab4abe9f8c75841037dc5b8ea032d2b8d4b",
+ "merge_base_sha": "e9109a66ba2df838d901505ae7f273c617ab1d09",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 63127,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "reactivation",
+ "prompt_sha256": "2aa057da71d327ad1cabc722db74a6d627c600cae530fc678b98d4db92b7eae0",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "generality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "f1e86290fd58ccb21ec5aee5436b954f071c8b54",
+ "rubrics_version": "fdab551b32ad593e",
+ "run_id": "r-20261220T030031Z-63127-generality-0616f7",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-20T03:00:31Z",
+ "submitted_by": "kim-em",
+ "summary": "Three results in this PR are under-generalized relative to the surrounding Heisenberg-model and zero-term APIs: `isThetaFunctional_evalCLM_zero` holds for any reproducing model on a subsingleton group, the frame-invariance integral lemma in `Stages.lean` holds for `kMean` across arbitrary cores with equal frame span, and the rank-zero existence/evaluation of `zeroTerm` holds for any `[IsEmpty n\u2080]` splitting.",
+ "tool_trace": [
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/NumberTheory/NumberField/CMField/UnitaryGroup/SpaceOfData/ZeroTerm/Hom.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/NumberTheory/NumberField/CMField/UnitaryGroup/SpaceOfData/ZeroTerm/Hom/Lagrangian.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/NumberTheory/NumberField/CMField/UnitaryGroup/SpaceOfData/ZeroTerm/Stages.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/NumberTheory/NumberField/CMField/UnitaryGroup/SpaceOfData/ZeroTerm.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/Matrix/IndefiniteUnitaryGroup/IsotropicSplitting/Lagrangian.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/NumberTheory/NumberField/CMField/UnitaryGroup/SpaceOfData/ZeroTerm/Rational.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/NumberTheory/NumberField/CMField/UnitaryGroup/SpaceOfData/ZeroTerm/Hom/Rational.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/NumberTheory/NumberField/CMField/UnitaryGroup/SpaceOfData/ZeroTerm/Hom/Unipotent.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/NumberTheory/NumberField/CMField/UnitaryGroup/SpaceOfData/ZeroTerm/Hom/Bound.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/ShortGRH/SiegelWeilAndRallisFormulasOnUnitaryGroups/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/ShortGRH/SiegelWeilAndRallisFormulasOnUnitaryGroups/Suggested.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/ShortGRH/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/NumberTheory/NumberField/CMField/UnitaryGroup/SpaceOfData/ThetaFunctional.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/HeisenbergModel/IsotropicMean.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/NumberTheory/NumberField/CMField/UnitaryGroup/IsotropicSplitting/Hom.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/NumberTheory/NumberField/CMField/UnitaryGroup/AdelicFrame/RationalVectors/Mean.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/Matrix/IndefiniteUnitaryGroup/IsotropicSplitting.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/HeisenbergModel/ThetaFunctional.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/HeisenbergModel/Model.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/HeisenbergModel/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/NumberTheory/NumberField/CMField/UnitaryGroup/SpaceOfData/ProductsAndTransport.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/NumberTheory/NumberField/CMField/UnitaryGroup/AdaptedPoint/WeilData.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/NumberTheory/NumberField/CMField/UnitaryGroup/SpaceOfData.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/NumberTheory/NumberField/CMField/UnitaryGroup/SpaceOfData/ZeroTerm/Levi.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/NumberTheory/NumberField/CMField/UnitaryGroup/SpaceOfData/ZeroTerm/Fourier.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/NumberTheory/NumberField/CMField/UnitaryGroup/SpaceOfData/ZeroTerm/Integrable.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/NumberTheory/NumberField/CMField/UnitaryGroup/AdelicFrame/Hom.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/NumberTheory/NumberField/CMField/UnitaryGroup/IsotropicSplitting/AdelicVectors.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/NumberTheory/NumberField/CMField/UnitaryGroup/AdelicFrame.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/NumberTheory/NumberField/CMField/UnitaryGroup/AdelicFrame/RationalVectors.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/NumberTheory/NumberField/CMField/UnitaryGroup/ThetaKernel/Pair/Terms.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/NumberTheory/NumberField/CMField/UnitaryGroup/SpaceOfData/ZeroTerm/Parabolic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/NumberTheory/NumberField/CMField/UnitaryGroup/SpaceOfData/ZeroTerm/Adapted/Slice.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/NumberTheory/NumberField/CMField/UnitaryGroup/SpaceOfData/ZeroTerm/Adapted/Vacuum.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/Matrix/Range.lean",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 39,
+  "total_calls": 41,
+  "trace_truncated": true
+ },
+ "transcript_blob": "2ffc40d0eb342c0605c61a2aa9b9f98a03e6011137e7438303bbd7d1e2361d89",
+ "usage": {
+  "cache_read_input_tokens": 2586389,
+  "input_tokens": 382367,
+  "output_tokens": 83300,
+  "reasoning_output_tokens": 78777
+ },
+ "verdict": "request_changes"
+}
