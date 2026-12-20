@@ -1,0 +1,292 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 469.8,
+   "usage": {
+    "cache_read_input_tokens": 3109560,
+    "input_tokens": 295751,
+    "output_tokens": 62037,
+    "reasoning_output_tokens": 56822
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "4bb088f3a28010bf4191cbcb210d1fdd97330e75",
+ "cli_dirty": false,
+ "cli_sha": "3169e55bca14c721cdea0d251200400c36137a15",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|62859|919984bf278119f00ee534863c197aeddb1b13fb|generality|gemini-pro-orchestrator-neon|fd8e90c2187181ab|production|1",
+ "diff_blob": "59154c80f83bfb283137de8437e8d156e811b2440415971698eb046735e7a3f3",
+ "diff_sha256": "59154c80f83bfb283137de8437e8d156e811b2440415971698eb046735e7a3f3",
+ "duration_s": 469.8,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`TauCeti/Statistics/Samples/Bernoulli.lean:79-81` proves the 1-trial case without `Convex \u211d`; `ProbabilityTheory.integral_binomial` (`Mathlib/Probability/Distributions/Binomial.lean:166`) and `TauCeti.Probability.iIndepFun.hasLaw_sum_bernoulli` (`TauCeti/Probability/Distributions/Binomial/Basic.lean:179`) express the expectation as a degree-`\u2264 card \u03b9` polynomial in `p \u03b8`, while `Set.one_lt_encard_iff_nontrivial` (`Mathlib/Data/Set/Card.lean:424`) recovers `Nontrivial` at `card \u03b9 = 1`.",
+   "file": "TauCeti/Statistics/Samples/Bernoulli.lean",
+   "fix": "Replace `hconv` and `hne` with `(hcard : (Fintype.card \u03b9 : \u2115\u221e) < (Set.range p).encard)` (or the exact `iff` condition `(\u2200 \u03b8, p \u03b8 = 0 \u2228 p \u03b8 = 1) \u2228 (Fintype.card \u03b9 : \u2115\u221e) < (Set.range p).encard` when `a \u2260 b`), proved via the degree-`\u2264 Fintype.card \u03b9` polynomial `\u2211 k \u2208 range (n + 1), C ((n.choose k : \u211d) * g k) * X ^ k * (1 - X) ^ (n - k)` using `Polynomial.card_le_degree_of_subset_roots` and `Polynomial.eq_zero_of_infinite_isRoot`.",
+   "issue": "`isCompleteStatistic_card_filter_pi_bernoulliMeasure` assumes `hconv : Convex \u211d (Set.range fun \u03b8 \u21a6 (p \u03b8 : \u211d))` and `hne : (Set.range fun \u03b8 \u21a6 (p \u03b8 : \u211d)).Nontrivial`, which are much stronger than needed: they contradict `isCompleteStatistic_id_bernoulliMeasure` at `n = 1` (no convexity), exclude finite (`\u2265 card \u03b9 + 1`), countable, and disconnected parameter sets, and reject singletons when `n = 0`.",
+   "line": 96
+  },
+  {
+   "evidence": "`TauCeti/Statistics/Samples/Bernoulli.lean:38,58` use `{\u03b9 : Type*} [Fintype \u03b9]`, whereas line 96 narrows to `Fin n` only to match `ae_eq_zero_pi_of_isCompleteStatistic_of_convex`.",
+   "file": "TauCeti/Statistics/Samples/Bernoulli.lean",
+   "fix": "Replace `(n : \u2115)` and `Fin n` with `{\u03b9 : Type*} [Fintype \u03b9]` so sufficiency and completeness share the same index generality.",
+   "issue": "`isCompleteStatistic_card_filter_pi_bernoulliMeasure` restricts the sample index type to `Fin n`, contradicting `hasDensity_pi_bernoulliMeasure` (line 38) and `isSufficientStatistic_card_filter_pi_bernoulliMeasure` (line 58) which take `{\u03b9 : Type*} [Fintype \u03b9]`.",
+   "line": 96
+  },
+  {
+   "evidence": "Mathlib defines `ProbabilityTheory.bernoulliMeasure (x y : X) (p : I)` for arbitrary `x y : X` (`Mathlib/Probability/Distributions/Bernoulli.lean:48`), and `TauCeti/Probability/Distributions/Bernoulli/Basic.lean:122,246`, `Binomial/Basic.lean:179`, and `TauCetiRoadmap/MathematicalStatisticsFoundations/README.md:327,332,629,633` use `Ber(1, 0, p)` on `\u2115` and `\u211d`.",
+   "file": "TauCeti/Statistics/Samples/Bernoulli.lean",
+   "fix": "Generalize both theorems to `{\u0398 \u03b9 \u03b1 : Type*} [Fintype \u03b9] [MeasurableSpace \u03b1] [MeasurableSingletonClass \u03b1] [DecidableEq \u03b1] (a b : \u03b1)` with `Ber(a, b, p \u03b8)` and `fun x \u21a6 #{i | x i = a}`: for `a \u2260 b`, push forward the `Bool` case along `fun x i \u21a6 if x i then a else b` via `ProbabilityTheory.map_bernoulliMeasure`, `MeasureTheory.measurePreserving_pi`, `MeasureTheory.Measure.compProd_map` (with `Kernel.map` / `ProbabilityTheory.Kernel.IsMarkovKernel.map`), and `TauCeti.isCompleteStatistic_map_id_iff`; for `a = b`, use `ProbabilityTheory.bernoulliMeasure_self_eq_dirac`.",
+   "issue": "`isSufficientStatistic_card_filter_pi_bernoulliMeasure` (and likewise `isCompleteStatistic_card_filter_pi_bernoulliMeasure` at line 96) hardcodes `Ber(true, false, p \u03b8)` on `Bool` instead of arbitrary `Ber(a, b, p \u03b8)`, preventing direct use with `Ber((1 : \u2115), 0, p)` and `Ber((1 : \u211d), 0, p)`.",
+   "line": 58
+  },
+  {
+   "evidence": "`ProbabilityTheory.integral_bernoulliMeasure` (`Mathlib/Probability/Distributions/Bernoulli.lean:207`) and `MeasureTheory.ae_dirac_eq` (`Mathlib/MeasureTheory/Measure/Dirac/Basic.lean:58`) only require `[MeasurableSpace \u03b1] [MeasurableSingletonClass \u03b1]`, and `Subtype.val : I \u2192 \u211d` is injective so `(Set.range p).Nontrivial` is equivalent to `(Set.range fun \u03b8 \u21a6 (p \u03b8 : \u211d)).Nontrivial`.",
+   "file": "TauCeti/Statistics/Samples/Bernoulli.lean",
+   "fix": "Generalize to `theorem isCompleteStatistic_id_bernoulliMeasure {\u0398 \u03b1 : Type*} [MeasurableSpace \u03b1] [MeasurableSingletonClass \u03b1] (a b : \u03b1) {p : \u0398 \u2192 I} (hne : (Set.range p).Nontrivial) : IsCompleteStatistic (fun \u03b8 \u21a6 Ber(a, b, p \u03b8)) id`, closing the a.e. conclusion with `bernoulliMeasure_def` and `MeasureTheory.ae_dirac_eq` (no `DecidableEq` or `a \u2260 b` needed).",
+   "issue": "`isCompleteStatistic_id_bernoulliMeasure` hardcodes `Ber(true, false, p \u03b8)` on `Bool` and unnecessarily coerces `p \u03b8` to `\u211d` in `hne`, although the proof works verbatim for arbitrary `Ber(a, b, p \u03b8)`.",
+   "line": 79
+  }
+ ],
+ "head_sha": "919984bf278119f00ee534863c197aeddb1b13fb",
+ "merge_base_sha": "4bb088f3a28010bf4191cbcb210d1fdd97330e75",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 62859,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "9a3315e84f14d341cf08c82cf895f527bd370aa506a08c27b064cf3ce09327e9",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "generality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "3169e55bca14c721cdea0d251200400c36137a15",
+ "rubrics_version": "fd8e90c2187181ab",
+ "run_id": "r-20261220T044934Z-62859-generality-a2f4d9",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-20T04:49:34Z",
+ "submitted_by": "kim-em",
+ "summary": "`isCompleteStatistic_card_filter_pi_bernoulliMeasure` imposes an unnecessarily strong convexity hypothesis and restricts the index type to `Fin n`, contradicting neighboring theorems in the same file. In addition, the sufficiency and completeness theorems hardcode `Ber(true, false, p \u03b8)` on `Bool` instead of Mathlib's general `Ber(a, b, p \u03b8)`.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Statistics/Samples/Bernoulli.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/MathematicalStatisticsFoundations/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/Distributions/Bernoulli/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Statistics/Sufficiency/Factorization.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Statistics/Completeness/Symmetric.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/GroupTheory/Perm/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Statistics/Sufficiency/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Statistics/Completeness/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Probability/Distributions/Bernoulli.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/MathematicalStatisticsFoundations/Suggested.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Statistics/Completeness/Bounded.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Statistics/Experiments/Density.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/MeasureTheory/Constructions/Pi.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/MeasureTheory/Measure/ProbabilityMeasure/Convex.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/MeasureTheory/Integral/Pi.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/Distributions/Binomial/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Statistics/Sufficiency/Mixture.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Statistics/ExponentialFamily/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Probability/Distributions/Binomial.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Statistics/ExponentialFamily/Completeness.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Data/Set/Card.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Polynomial/Roots.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Polynomial/RingDivision.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Polynomial/Roots.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Data/Set/Card.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Data/Set/Card.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/MeasureTheory/Measure/Dirac.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/MeasureTheory/Constructions/Pi.lean",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 41,
+  "total_calls": 51,
+  "trace_truncated": true
+ },
+ "transcript_blob": "d762219151c96c43d622fd23a27fcfd24086d33bf04a08915064cbeb09f3947f",
+ "usage": {
+  "cache_read_input_tokens": 3109560,
+  "input_tokens": 295751,
+  "output_tokens": 62037,
+  "reasoning_output_tokens": 56822
+ },
+ "verdict": "request_changes"
+}
