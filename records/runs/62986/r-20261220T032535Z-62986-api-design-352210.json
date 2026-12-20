@@ -1,0 +1,299 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 1011.4,
+   "usage": {
+    "cache_read_input_tokens": 18176785,
+    "input_tokens": 448438,
+    "output_tokens": 115865,
+    "reasoning_output_tokens": 106961
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "0e9d92a3853f25ee45d1b1d8c857c001e078f638",
+ "cli_dirty": false,
+ "cli_sha": "f1e86290fd58ccb21ec5aee5436b954f071c8b54",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|62986|93ca21898f42a766888be24d39514b90b82dccc6|api-design|gemini-pro-orchestrator-neon|fdab551b32ad593e|production|1",
+ "diff_blob": "b8c08b7b4be815086d9e102e171ebadca76592f6ed484994bd6de3cba966854f",
+ "diff_sha256": "b8c08b7b4be815086d9e102e171ebadca76592f6ed484994bd6de3cba966854f",
+ "duration_s": 1011.4,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "Over `k = \u2124`, `AddCommGroup.toIntModule` (`Mathlib/Algebra/Module/NatInt.lean:76`, priority 1000, using `CommRing.zsmul`) and `Algebra.toModule` (`Mathlib/Algebra/Algebra/Defs.lean:265`, priority 200) on `instAlgebra` (priority 1000 vs `Ring.toIntAlgebra` priority 99 at `Mathlib/Algebra/Algebra/Basic.lean:299`) cannot unify opaque `@[no_expose]` constants; see `Mathlib/Algebra/RingQuot.lean:271` and `Mathlib/LinearAlgebra/CliffordAlgebra/Basic.lean:69-101`.",
+   "file": "TauCeti/Algebra/AlgebraicGroup/InvariantWordPresentation.lean",
+   "fix": "Follow Mathlib's `CliffordAlgebra` pattern: keep `Relation` `private` and hide the presentation behind unexposed public `Generator` and `relIdeal` definitions, while marking `InvariantWordAlgebra := MvPolynomial (Generator ...) k \u29f8 relIdeal ...`, `CommRing`, and `Algebra k` `@[expose]` so `AddCommGroup.toIntModule = Algebra.toModule` and `Ring.toIntAlgebra = inferInstance` hold by `rfl` when `k = \u2124`.",
+   "issue": "Marking `CommRing` (line 126) and `Algebra k` (line 130) `@[no_expose]` on unexposed `InvariantWordAlgebra` (line 122) creates a non-defeq `Module \u2124`/`SMul \u2124`/`Algebra \u2124` diamond over `k = \u2124` in every downstream module, breaking `(\u03b9 ...).toLinearMap : ... \u2192\u2097[\u2124] InvariantWordAlgebra ...` and `Ring.toIntAlgebra`/`zsmul` interoperability.",
+   "line": 126
+  },
+  {
+   "evidence": "Lines 271 and 283 must write `lift N \u03c6 h\u03c6 (q := q) F compat` because `F : \u2200 {n}, (Fin n \u2192 \u0393) \u2192 invariants N \u03c6 h\u03c6 n \u2192\u2090[k] B` carries `N \u03c6 h\u03c6` but not `q`.",
+   "file": "TauCeti/Algebra/AlgebraicGroup/InvariantWordPresentation.lean",
+   "fix": "Make `(q : \u0393 \u2192* Q)` explicit on `lift` and make `{N \u03c6 h\u03c6}` implicit on `lift` (since `F` already determines `N \u03c6 h\u03c6`).",
+   "issue": "`lift` inherits `{q : \u0393 \u2192* Q}` implicitly from line 136 even though `q` does not appear in `F`, forcing `(q := q)` or a type annotation on every call (including lines 271 and 283 of this file), and is inconsistent with explicit `(q : \u0393 \u2192* Q)` on `InvariantWordAlgebra`, `\u03b9`, and `adjoin_range_\u03b9`.",
+   "line": 253
+  },
+  {
+   "evidence": "Line 202 already uses `variable {N \u03c6 h\u03c6} in` for `induction_on`, and `TauCeti/Algebra/Category/Grp/SemidirectProduct.lean:86,213` uses `variable {N G \u03c6 h\u03c6}` on its maps, lifts, and `hom_ext`.",
+   "file": "TauCeti/Algebra/AlgebraicGroup/InvariantWordPresentation.lean",
+   "fix": "Make `{N \u03c6 h\u03c6}` implicit on `mem_invariants`, `\u03b9_freeGroupLift_comp_eq`, `\u03b9_comp_eq`, `lift_\u03b9`, and `hom_ext`, matching `induction_on` (line 202) and `TauCeti.GrpCat.SemidirectProduct`.",
+   "issue": "`mem_invariants` (line 94), `\u03b9_freeGroupLift_comp_eq` (line 184), `\u03b9_comp_eq` (line 194), `lift_\u03b9` (line 276), and `hom_ext` (line 287) all keep `N \u03c6 h\u03c6` explicit despite being determined by the other arguments, breaking direct calls such as `mem_invariants.mp hf`, `\u03b9_comp_eq \u03b3 g f h pull`, and `hom_ext fun \u03b3 a => ...`.",
+   "line": 94
+  },
+  {
+   "evidence": "Roadmap \u00a72.9 (`TauCetiRoadmap/LanglandsParameterStacks/README.md:613`) asks for the composite with each structure map; compare `Mathlib/LinearAlgebra/TensorAlgebra/Basic.lean:157-166`, `Mathlib/Algebra/FreeAlgebra.lean:411-420`, `Mathlib/RingTheory/Ideal/Quotient/Operations.lean:510`, and `TauCeti/Algebra/Category/Grp/SemidirectProduct.lean:240`.",
+   "file": "TauCeti/Algebra/AlgebraicGroup/InvariantWordPresentation.lean",
+   "fix": "Add `@[simp] theorem lift_comp_\u03b9` proving `(lift q F compat).comp (\u03b9 N \u03c6 h\u03c6 q \u03b3) = F \u03b3` by `AlgHom.ext (lift_\u03b9 F compat \u03b3)`.",
+   "issue": "Only the pointwise `lift_\u03b9` is provided; the bundled `AlgHom` composition lemma `(lift q F compat).comp (\u03b9 N \u03c6 h\u03c6 q \u03b3) = F \u03b3` is missing, so `simp` cannot reduce unapplied compositions when verifying cocone diagrams.",
+   "line": 276
+  },
+  {
+   "evidence": "Matches `@[simp]` on `MvPolynomial.adjoin_range_X` (`Mathlib/Algebra/MvPolynomial/Basic.lean:447`), `FreeAlgebra.adjoin_range_\u03b9` (`Mathlib/Algebra/FreeAlgebra.lean:566`), and `TensorAlgebra.adjoin_range_\u03b9` (`Mathlib/LinearAlgebra/TensorAlgebra/Basic.lean:216`).",
+   "file": "TauCeti/Algebra/AlgebraicGroup/InvariantWordPresentation.lean",
+   "fix": "Add `@[simp]` to `adjoin_range_\u03b9`.",
+   "issue": "`adjoin_range_\u03b9` is a normal-form characterization lemma reducing the generated subalgebra to `\u22a4`, but is not annotated `@[simp]`.",
+   "line": 224
+  }
+ ],
+ "head_sha": "93ca21898f42a766888be24d39514b90b82dccc6",
+ "merge_base_sha": "0e9d92a3853f25ee45d1b1d8c857c001e078f638",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 62986,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "d62a984420441d8a59d5d2c5809e25b074f2f635a3872d035b7b996dbc3a6d08",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "api-design",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "f1e86290fd58ccb21ec5aee5436b954f071c8b54",
+ "rubrics_version": "fdab551b32ad593e",
+ "run_id": "r-20261220T032535Z-62986-api-design-352210",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-20T03:25:35Z",
+ "submitted_by": "kim-em",
+ "summary": "The public API has four user-visible defects: unexposed `CommRing` and `Algebra k` instances create a non-defeq `\u2124`-module/`\u2124`-algebra diamond over `k = \u2124`, `lift` leaves `q` implicit while five lemmas keep inferable `N \u03c6 h\u03c6` explicit, `lift_comp_\u03b9` is missing, and `adjoin_range_\u03b9` lacks `@[simp]`.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/LanglandsParameterStacks/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/AlgebraicGroup/InvariantWordPresentation.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Category/Grp/SemidirectProduct.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/Ideal/Maps.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/LanglandsParameterStacks/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/LanglandsParameterStacks/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/LanglandsParameterStacks/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/LanglandsParameterStacks/Suggested.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/SmoothRepresentationsOfLocalGroups/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/IntegralHeckeAndGaloisDeterminants/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/IntegralHeckeAndGaloisDeterminants/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/SmoothRepresentationsOfLocalGroups/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/Ideal/Quotient/Operations.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/MvPolynomial/Eval.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Category/CommAlgCat/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/FreeAlgebra.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/RingQuot.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/TensorAlgebra/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/RingQuot.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/FreeAlgebra.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Algebra/Hom.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/MvPolynomial/Eval.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/Ideal/Quotient/Operations.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/MvPolynomial/Eval.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/Ideal/Quotient/Operations.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/MvPolynomial/Eval.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/MvPolynomial/Eval.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/MvPolynomial/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/MvPolynomial/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/MvPolynomial/Eval.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/Ideal/Quotient/Operations.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/MvPolynomial/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/MvPolynomial/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Tactic/Ext.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/FreeAlgebra.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/ExteriorAlgebra/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Category/Grp/Basic.lean",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 91,
+  "total_calls": 97,
+  "trace_truncated": true
+ },
+ "transcript_blob": "91cbf8b63c8eb746b890df71270576da16b798e0cf8e4bd80fb7a9da880c0b2a",
+ "usage": {
+  "cache_read_input_tokens": 18176785,
+  "input_tokens": 448438,
+  "output_tokens": 115865,
+  "reasoning_output_tokens": 106961
+ },
+ "verdict": "request_changes"
+}
