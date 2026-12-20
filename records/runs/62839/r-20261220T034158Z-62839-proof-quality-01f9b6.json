@@ -1,0 +1,300 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 652.1,
+   "usage": {
+    "cache_read_input_tokens": 6497593,
+    "input_tokens": 295324,
+    "output_tokens": 88646,
+    "reasoning_output_tokens": 83325
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "4114ef75c359874e7100fe1cc28768a47068434c",
+ "cli_dirty": false,
+ "cli_sha": "04c64cacfb822fb9b4e1c4dfa1822b17812e9927",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|62839|cb78d5ae83a70daf0ece25becfa6594a795d7d7e|proof-quality|gemini-pro-orchestrator-neon|df6e40887dd50942|production|1",
+ "diff_blob": "dd34b2c33f39f52d39456e388da3092d358d05d17c2aa8912a34e2092961e5d2",
+ "diff_sha256": "dd34b2c33f39f52d39456e388da3092d358d05d17c2aa8912a34e2092961e5d2",
+ "duration_s": 652.1,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`TauCeti/Analysis/Meromorphic/Germ.lean` defines `coe_coordinate` (line 132), `coe_smul` (line 157), and `coe_zpow` (line 231), and uses `Germ.coe_smul` / `Germ.coe_pow` explicitly in `mk_smul` (line 170) and `mk_zpow` (line 242).",
+   "file": "TauCeti/Analysis/Meromorphic/Germ.lean",
+   "fix": "Rewrite with the explicit coercion lemmas already in scope: `rw [coe_smul, coe_zpow, coe_coordinate, \u2190 Filter.Germ.coe_pow, \u2190 Filter.Germ.coe_smul]; exact Filter.Germ.coe_eq.mpr (Filter.Eventually.of_forall fun _ \u21a6 by simp [smul_eq_mul])`.",
+   "issue": "`coe_smul_coordinate_zpow` applies `Filter.Germ.coe_eq.mpr` directly to `\u2191(algebraMap \ud835\udd5c _ a) * (\u2191(fun z \u21a6 z - 0)) ^ n = \u2191(fun z \u21a6 a * z ^ n)`, silently relying on definitional equality across `Subtype.val`/`algebraMap`, `Germ.const`, `Germ.pow`, and `Germ.mul`.",
+   "line": 257
+  },
+  {
+   "evidence": "`Filter.Germ.coe_coeRingHom` (`Mathlib/Order/Filter/Germ/Basic.lean:598`) rewrites `\u21d1(coeRingHom l)` to `ofFun`, leaving the remaining goal headed by `ofFun` rather than `coeRingHom`.",
+   "file": "TauCeti/Analysis/Meromorphic/Germ.lean",
+   "fix": "Replace line 271 with `exact Filter.Germ.coe_eq.mpr (Filter.Eventually.of_forall fun z \u21a6 Finset.sum_apply _ _ _)` or `exact congrArg Filter.Germ.ofFun (funext fun z \u21a6 Finset.sum_apply _ _ _)`.",
+   "issue": "`coe_sum_smul_coordinate_zpow` passes `Filter.Germ.coeRingHom _` to `congrArg` after line 269 rewrote `Filter.Germ.coe_coeRingHom` at `h`, relying on definitional equality between `\u21d1(Filter.Germ.coeRingHom _)` and `Filter.Germ.ofFun`.",
+   "line": 271
+  },
+  {
+   "evidence": "`Matrix.mul_apply` (`Mathlib/Data/Matrix/Mul.lean:324`) unfolds `HMul` and `dotProduct`; `DifferentiableAt.matrix_mul` directly above at line 467 uses `simp only [Matrix.mul_apply]`.",
+   "file": "TauCeti/Analysis/Calculus/FDeriv/Matrix.lean",
+   "fix": "Write `by simp_rw [Matrix.mul_apply]; exact DifferentiableOn.fun_sum fun j _ \u21a6 (hM i j).mul (hN j k)`.",
+   "issue": "`TauCeti.differentiableOn_matrix_mul_apply` relies on definitional unfolding of `(M z * N z) i k` across `HMul.hMul` and `dotProduct` instead of rewriting with `Matrix.mul_apply`.",
+   "line": 490
+  },
+  {
+   "evidence": "`Matrix.diagonal_one : (diagonal fun _ => 1 : Matrix n n \u03b1) = 1` (`Mathlib/Data/Matrix/Diagonal.lean:228`); compare `rw [...]; congr 1; funext i` in `TauCeti/LinearAlgebra/Matrix/Block.lean:716-718`.",
+   "file": "TauCeti/LinearAlgebra/Matrix/Diagonal.lean",
+   "fix": "Use `rw [Matrix.diagonal_mul_diagonal, \u2190 Matrix.diagonal_one]; congr 1; funext i; simpa only [neg_neg] using zpow_neg_mul_zpow_self (-\u03bc i) (h i)` (or deduce it from `diagonal_zpow_neg_mul_diagonal_zpow f (fun i \u21a6 -\u03bc i) h`).",
+   "issue": "`diagonal_zpow_mul_diagonal_zpow_neg` uses `convert Matrix.diagonal_one with i` where an explicit rewrite with `Matrix.diagonal_one` is available.",
+   "line": 100
+  },
+  {
+   "evidence": "`Matrix.diagonal_one` (`Mathlib/Data/Matrix/Diagonal.lean:228`) rewrites `1` directly to `diagonal fun _ => 1`.",
+   "file": "TauCeti/LinearAlgebra/Matrix/Diagonal.lean",
+   "fix": "Use `rw [Matrix.diagonal_mul_diagonal, \u2190 Matrix.diagonal_one]; congr 1; funext i; exact zpow_neg_mul_zpow_self _ (h i)`.",
+   "issue": "`diagonal_zpow_neg_mul_diagonal_zpow` uses `convert Matrix.diagonal_one with i` where an explicit rewrite with `Matrix.diagonal_one` is available.",
+   "line": 107
+  }
+ ],
+ "head_sha": "cb78d5ae83a70daf0ece25becfa6594a795d7d7e",
+ "merge_base_sha": "4114ef75c359874e7100fe1cc28768a47068434c",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 62839,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "63ee29d0b5615b7232bbc8cb24b7b20501cd320335085e588d43ee02f5e37d89",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "proof-quality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "04c64cacfb822fb9b4e1c4dfa1822b17812e9927",
+ "rubrics_version": "df6e40887dd50942",
+ "run_id": "r-20261220T034158Z-62839-proof-quality-01f9b6",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-20T03:41:58Z",
+ "submitted_by": "kim-em",
+ "summary": "The proofs in `Summation.lean` are well-factored and readable, but a few helper lemmas rely on undocumented definitional equalities across wrappers/coercions or use `convert` where an explicit rewrite is directly available.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Meromorphic/DifferenceEquation/Summation.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Meromorphic/DifferenceEquation/BirkhoffGuenther.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Data/Int/Bounds.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/Matrix/Diagonal.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Meromorphic/DifferenceEquation/Summation.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Meromorphic/DifferenceEquation/BirkhoffGuenther.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Meromorphic/DifferenceEquation/Admissible.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Meromorphic/Germ.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Calculus/FDeriv/Matrix.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Meromorphic/DifferenceEquation/PoleBound.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/SpecialFunctions/MultiplicativeTheta.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/Matrix/Block.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/Matrix/GeneralLinearGroup/Block/Triangular.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Data/Matrix/Mul.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Data/Matrix/Mul.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Calculus/FDeriv/Matrix.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Data/Matrix/Block.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Data/Matrix/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Data/Matrix/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Data/Matrix/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Data/Matrix/Composition.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Data/Matrix/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Data/Matrix/Diagonal.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/Matrix/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/Matrix/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/Matrix/Block.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Data/Matrix/Block.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Meromorphic/DifferenceEquation/Admissible.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/Matrix/DegreeComponent/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/Matrix/RaisesDegree.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Meromorphic/DifferenceEquation/PoleBound.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/GroupWithZero/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/GroupWithZero/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/Matrix/Diagonal.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Meromorphic/DifferenceEquation/BlockEquation.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Meromorphic/Germ.lean",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 48,
+  "total_calls": 51,
+  "trace_truncated": true
+ },
+ "transcript_blob": "27a0e41a2e070bb5ce1110476f6c790de4f080626313df6a63b982c40fbb3a59",
+ "usage": {
+  "cache_read_input_tokens": 6497593,
+  "input_tokens": 295324,
+  "output_tokens": 88646,
+  "reasoning_output_tokens": 83325
+ },
+ "verdict": "request_changes"
+}
