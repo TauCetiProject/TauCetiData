@@ -1,0 +1,233 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 475.4,
+   "usage": {
+    "cache_read_input_tokens": 2324907,
+    "input_tokens": 197112,
+    "output_tokens": 67136,
+    "reasoning_output_tokens": 63408
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "0e9d92a3853f25ee45d1b1d8c857c001e078f638",
+ "cli_dirty": false,
+ "cli_sha": "3169e55bca14c721cdea0d251200400c36137a15",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|62986|6bd7ad321955996c3e32e81d256e7b073247fe6c|proof-quality|gemini-pro-orchestrator-neon|fd8e90c2187181ab|production|1",
+ "diff_blob": "cc3d326d681a9ca7f72d7d979dc0779fe3bc2666f2c9aa7a72065b62c674f4ca",
+ "diff_sha256": "cc3d326d681a9ca7f72d7d979dc0779fe3bc2666f2c9aa7a72065b62c674f4ca",
+ "duration_s": 475.4,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "Lines 173-178 define `mk` as `Ideal.Quotient.mk\u2090 k (relIdeal N \u03c6 h\u03c6 q)` and prove `mk_surjective` by `Ideal.Quotient.mk_surjective`; Mathlib provides `Ideal.Quotient.mk\u2090_surjective` in `Mathlib/RingTheory/Ideal/Quotient/Operations.lean:427`.",
+   "file": "TauCeti/Algebra/AlgebraicGroup/InvariantWordPresentation.lean",
+   "fix": "Replace `Ideal.Quotient.mk_surjective` with `Ideal.Quotient.mk\u2090_surjective k (relIdeal N \u03c6 h\u03c6 q)`.",
+   "issue": "`mk_surjective` proves surjectivity of `mk` (`Ideal.Quotient.mk\u2090 k _`) using `Ideal.Quotient.mk_surjective` (stated for `Ideal.Quotient.mk`), relying on definitional equality across the `AlgHom` and `RingHom` coercions.",
+   "line": 177
+  },
+  {
+   "evidence": "Lines 180-182 prove `mk N \u03c6 h\u03c6 q p = mk N \u03c6 h\u03c6 q p'` directly by `Ideal.Quotient.eq.mpr (Ideal.subset_span h)`; Mathlib provides `Ideal.Quotient.mk\u2090_eq_mk` in `Mathlib/RingTheory/Ideal/Quotient/Operations.lean:408`.",
+   "file": "TauCeti/Algebra/AlgebraicGroup/InvariantWordPresentation.lean",
+   "fix": "Use `Ideal.Quotient.mk\u2090_eq_mk` explicitly (e.g., rewrite `\u2190 Ideal.Quotient.mk\u2090_eq_mk (R\u2081 := k)` in `Ideal.Quotient.eq.mpr (Ideal.subset_span h)`).",
+   "issue": "`mk_eq_mk` applies `Ideal.Quotient.eq.mpr` (stated for `Ideal.Quotient.mk`) directly to an equality of `mk` (`Ideal.Quotient.mk\u2090 k _`), relying on definitional equality across the `AlgHom` and `RingHom` coercions.",
+   "line": 180
+  },
+  {
+   "evidence": "Line 152 defines `\u03b9Quot.toFun` using `Ideal.Quotient.mk`, line 175 defines `mk` using `Ideal.Quotient.mk\u2090`, and lines 189-191 equate them with `rfl`.",
+   "file": "TauCeti/Algebra/AlgebraicGroup/InvariantWordPresentation.lean",
+   "fix": "Move `mk` and `mk_eq_mk` above `\u03b9` and define `\u03b9` directly using `mk`, `mk_eq_mk`, and `AlgHom.commutes (mk N \u03c6 h\u03c6 q)` (dropping `\u03b9Quot`), or rewrite `\u03b9_apply` with `Ideal.Quotient.mk\u2090_eq_mk`.",
+   "issue": "`\u03b9_apply` proves `\u03b9 N \u03c6 h\u03c6 q \u03b3 f = mk N \u03c6 h\u03c6 q (X \u27e8n, \u03b3, f\u27e9)` by `rfl`, relying on definitional equality between `\u03b9Quot` (defined via `Ideal.Quotient.mk`) and `mk` (defined via `Ideal.Quotient.mk\u2090`).",
+   "line": 189
+  },
+  {
+   "evidence": "Lines 218-235 require `algebraMap`, `add`, and `mul` (forcing three extra branches in `adjoin_range_\u03b9` at lines 242-246), even though `algebraMap k _ a = \u03b9 N \u03c6 h\u03c6 q Fin.elim0 (algebraMap k _ a)` and pullback `fun R x => f.val R (x \u2218 g)` preserves `mem_invariants`, reducing `\u03b9 \u03b3\u2081 f\u2081 + \u03b9 \u03b3\u2082 f\u2082` and `\u03b9 \u03b3\u2081 f\u2081 * \u03b9 \u03b3\u2082 f\u2082` to a single `\u03b9`.",
+   "file": "TauCeti/Algebra/AlgebraicGroup/InvariantWordPresentation.lean",
+   "fix": "Drop `algebraMap`, `add`, and `mul` from `induction_on`: prove `\u2203 n \u03b3 f, x = \u03b9 N \u03c6 h\u03c6 q \u03b3 f` by `MvPolynomial.induction_on` using `AlgHom.commutes (\u03b9 N \u03c6 h\u03c6 q Fin.elim0)` for `C a` and pulling back `f\u2081, f\u2082` along `Fin.castAdd n\u2082` and `Fin.natAdd n\u2081` onto `Fin.addCases \u03b3\u2081 \u03b3\u2082 : Fin (n\u2081 + n\u2082) \u2192 \u0393` via `\u03b9_comp_eq` and `map_add`/`map_mul` for sums and products; then simplify `adjoin_range_\u03b9` to a single `\u03b9` branch.",
+   "issue": "`induction_on` takes three redundant hypotheses (`algebraMap`, `add`, and `mul`), because every element of `InvariantWordAlgebra` equals `\u03b9 N \u03c6 h\u03c6 q \u03b3 f` for some `n`, `\u03b3`, and `f`.",
+   "line": 218
+  },
+  {
+   "evidence": "Lines 276-290 prove `lift_mk` by `rfl`; Mathlib provides `Ideal.Quotient.lift\u2090_comp` (`Mathlib/RingTheory/Ideal/Quotient/Operations.lean:510`), `Ideal.Quotient.lift\u2090_apply` (line 505), `Ideal.Quotient.mk\u2090_eq_mk` (line 408), and `Ideal.Quotient.lift_mk` (`Mathlib/RingTheory/Ideal/Quotient/Defs.lean:155`).",
+   "file": "TauCeti/Algebra/AlgebraicGroup/InvariantWordPresentation.lean",
+   "fix": "Prove `lift_mk` using `Ideal.Quotient.lift\u2090_comp` (via `AlgHom.congr_fun` and `AlgHom.comp_apply`), or by rewriting with `Ideal.Quotient.lift\u2090_apply`, `Ideal.Quotient.mk\u2090_eq_mk`, `Ideal.Quotient.lift_mk`, and `AlgHom.coe_toRingHom`.",
+   "issue": "`lift_mk` proves `lift q F compat (mk N \u03c6 h\u03c6 q p) = aeval ... p` by `rfl`, relying on definitional reduction of `Ideal.Quotient.lift\u2090` applied to `Ideal.Quotient.mk\u2090` across the quotient and `AlgHom` wrappers.",
+   "line": 281
+  }
+ ],
+ "head_sha": "6bd7ad321955996c3e32e81d256e7b073247fe6c",
+ "merge_base_sha": "0e9d92a3853f25ee45d1b1d8c857c001e078f638",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 62986,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "01257b22992c57dad1ef8358d1481e76da6274ab47c8047d96e2b690e249b7df",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "proof-quality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "3169e55bca14c721cdea0d251200400c36137a15",
+ "rubrics_version": "fd8e90c2187181ab",
+ "run_id": "r-20261220T054503Z-62986-proof-quality-2f7a52",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-20T05:45:03Z",
+ "submitted_by": "kim-em",
+ "summary": "The induction principle `induction_on` carries three redundant hypotheses (`algebraMap`, `add`, and `mul`) because every element of `InvariantWordAlgebra` is already a single class `\u03b9 \u03b3 f`. In addition, the four private bridge lemmas (`mk_surjective`, `mk_eq_mk`, `\u03b9_apply`, and `lift_mk`) rely on undocumented definitional equality across Mathlib's `Ideal.Quotient.mk`, `Ideal.Quotient.mk\u2090`, and `Ideal.Quotient.lift\u2090` wrappers instead of using the explicit Mathlib lemmas.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/AlgebraicGroup/InvariantWordPresentation.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Category/Grp/SemidirectProduct.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/Ideal/Maps.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/Ideal/Quotient/Operations.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/GroupTheory/FreeGroup/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/Ideal/Quotient/Operations.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/GroupTheory/FreeGroup/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/Ideal/Quotient/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/Ideal/Quotient/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/Ideal/Quotient/Operations.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/MvPolynomial/Eval.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/Ideal/Quotient/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/MvPolynomial/Eval.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/LanglandsParameterStacks/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Data/Fin/Tuple/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Data/Fin/Tuple/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Data/Fin/Tuple/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Data/Fin/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Data/Fin/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Algebra/Hom.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Data/Fin/Tuple/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Data/Fin/Tuple/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Data/Fin/Tuple/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Data/Fin/Tuple/Basic.lean",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 27,
+  "total_calls": 27,
+  "trace_truncated": false
+ },
+ "transcript_blob": "cab7971f96bc63819d20860927e6db3358dca5a99fa411f55cca759230667b55",
+ "usage": {
+  "cache_read_input_tokens": 2324907,
+  "input_tokens": 197112,
+  "output_tokens": 67136,
+  "reasoning_output_tokens": 63408
+ },
+ "verdict": "request_changes"
+}
