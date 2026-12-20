@@ -1,0 +1,306 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 439.5,
+   "usage": {
+    "cache_read_input_tokens": 2187341,
+    "input_tokens": 317294,
+    "output_tokens": 67069,
+    "reasoning_output_tokens": 62081
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "4e8db4f9d0f5fe23856161a2fa1151e15d6a6ff1",
+ "cli_dirty": false,
+ "cli_sha": "04c64cacfb822fb9b4e1c4dfa1822b17812e9927",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|62937|a0f0f0eff2af3ad9f453e1ed5b01c7fd0b3ac347|api-design|gemini-pro-orchestrator-neon|df6e40887dd50942|production|1",
+ "diff_blob": "66d5e250528753368811d62a3440a43259a0df9cc05508c3ef0ab75a2af9a1bb",
+ "diff_sha256": "66d5e250528753368811d62a3440a43259a0df9cc05508c3ef0ab75a2af9a1bb",
+ "duration_s": 439.5,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "Lines 606\u2013659 vs. `SNCData.restrict` (`@[simp] restrict_comp`, line 375), `SNCData.comap` (`@[simp] comp_comap`, `@[simp] divisor_comap`, lines 412\u2013426), and `AffineSpace.coordHyperplaneSNCData` (`@[simp] coordHyperplaneSNCData_comp`, `Relative.lean:639-642`).",
+   "file": "TauCeti/AlgebraicGeometry/NormalCrossings/Strict.lean",
+   "fix": "Move `sigmaSNCData` and its lemmas into `AlgebraicGeometry.Scheme.SNCData`, add `@[simp] theorem sigmaSNCData_comp` (using `:= (rfl)`), annotate `comap_divisor_sigmaSNCData` with `@[simp]`, expose the component-restriction lemmas, and type `J : Finset (sigmaSNCData X C).\u03b9` in `comap_stratum_sigmaSNCData_of_all_eq`.",
+   "issue": "Newly public `sigmaSNCData` (placed in `IdealSheafData` rather than `SNCData` and exposed as an `abbrev`) has an incomplete characteristic API: it lacks `@[simp] sigmaSNCData_comp`, leaves `comap_comp_sigmaSNCData_of_ne` private (line 611) with no same-summand companion, omits `@[simp]` on `comap_divisor_sigmaSNCData` (line 625), and leaks the unfolded `Finset (\u03a3 j, (C j).\u03b9)` in `comap_stratum_sigmaSNCData_of_all_eq` (line 655).",
+   "line": 606
+  },
+  {
+   "evidence": "Line 717 (`private theorem isTransverse_sigmaSNCData`), whereas every other public `SNCData` constructor exposes its transversality theorem (`IsTransverse.restrict` line 389, `IsTransverse.comap` line 431, `IsTransverse.comap_of_smooth` line 452).",
+   "file": "TauCeti/AlgebraicGeometry/NormalCrossings/Strict.lean",
+   "fix": "Make `isTransverse_sigmaSNCData` public alongside `sigmaSNCData`.",
+   "issue": "`isTransverse_sigmaSNCData` remains `private` even though `sigmaSNCData` is now public, so consumers cannot prove transversality of a coproduct datum without re-proving it from `stratum_sigmaSNCData_eq_top_or_isIso`.",
+   "line": 717
+  },
+  {
+   "evidence": "Line 431 (`private theorem isRelativeTransverse_sigmaSNCData`), whereas `IsRelativeTransverse.restrict` (line 199), `.comap` (line 238), `.baseChange` (line 286), and `isRelativeTransverse_coordHyperplaneSNCData` (line 657) are all public.",
+   "file": "TauCeti/AlgebraicGeometry/NormalCrossings/Relative.lean",
+   "fix": "Make `isRelativeTransverse_sigmaSNCData` public.",
+   "issue": "`isRelativeTransverse_sigmaSNCData` is `private` despite `sigmaSNCData` being public, mirroring the omission in `Strict.lean`.",
+   "line": 431
+  },
+  {
+   "evidence": "Lines 62\u2013147 already develop `c.sncData`, `c.divisor_sncData`, and `c.isTransverse_sncData` alongside `c.isStrictNormalCrossings`; `LogCalabiYauPairs/README.md` \u00a71.1 needs smoothness of the explicit coordinate intersections `V(x_{a(1)}, \u2026, x_{a(m)})` in \u00e9tale charts.",
+   "file": "TauCeti/AlgebraicGeometry/SmoothPair/AlgebraicChart/StrictNormalCrossings.lean",
+   "fix": "Prove and export `AlgebraicChart.isRelativeTransverse_sncData` (using the same \u00e9tale pullback `\u03c8` from `coordHyperplaneSNCData`) and deduce `isRelativeStrictNormalCrossings` from it and `c.divisor_sncData`.",
+   "issue": "`AlgebraicChart.isRelativeStrictNormalCrossings` only yields an existential `SNCData` witness, omitting the parallel `AlgebraicChart.isRelativeTransverse_sncData : c.sncData.IsRelativeTransverse (Spec.map (CommRingCat.ofHom \u03c3))` for the chart's explicit coordinate datum `c.sncData`.",
+   "line": 153
+  },
+  {
+   "evidence": "Lines 78\u2013108 use only `exists_smooth_affine_localization` and `TauCeti.SmoothPair.exists_algebraicChart_of_linearIndependent_tmul_D`, with no `NormalCrossings` types in statement or proof.",
+   "file": "TauCeti/AlgebraicGeometry/NormalCrossings/AlgebraicChart.lean",
+   "fix": "Export `exists_algebraicChart_of_exists_stalkIdeal_eq_span_prod` publicly (and move it to a scheme-level module under `TauCeti/AlgebraicGeometry/SmoothPair/AlgebraicChart/`).",
+   "issue": "`exists_algebraicChart_of_exists_stalkIdeal_eq_span_prod` is marked `private`, even though neither its statement nor its proof mentions or depends on normal crossings: it is the general scheme-level existence criterion for `TauCeti.SmoothPair.AlgebraicChart`.",
+   "line": 78
+  },
+  {
+   "evidence": "The PR itself has to fabricate dummy local `Over` instances to call these lemmas in `AlgebraicChart.lean:198` and `Examples/AlgebraicGeometry/NormalCrossings/ImperfectField.lean:149-152`, whereas `NormalCrossings/Relative.lean` (`section PerfectField`, lines 785\u2013834) parameterizes over explicit `f : X \u27f6 Spec (.of k)`.",
+   "file": "TauCeti/AlgebraicGeometry/NormalCrossings/AlgebraicChart.lean",
+   "fix": "Parameterize these four theorems over an explicit morphism `f : X \u27f6 Spec (.of k)` instead of `[X.Over (Spec (.of k))]`, installing `let : X.Over (Spec (.of k)) := \u27e8f\u27e9` locally inside their proofs.",
+   "issue": "`IsRelativeStrictNormalCrossings.isReduced` (line 181), `IsRelativeNormalCrossings.isReduced` (line 195), `IsRelativeNormalCrossings.exists_etale_algebraicChart` (line 212), and `isRelativeNormalCrossings_iff_forall_exists_etale_algebraicChart` (line 241) require `[X.Over (Spec (.of k))]` and hardcode `X \u2198 Spec (.of k)` even though none of their conclusions use `baseRingToStructurePresheaf`, breaking dot notation for morphisms produced by `.comap`, `.baseChange`, `Spec.algebraMap`, or `Spec.map`.",
+   "line": 181
+  }
+ ],
+ "head_sha": "a0f0f0eff2af3ad9f453e1ed5b01c7fd0b3ac347",
+ "merge_base_sha": "4e8db4f9d0f5fe23856161a2fa1151e15d6a6ff1",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 62937,
+ "prices_sha": "1fa7aab6f919",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "3e88fbba78e235e25a87ca091c6708d9a1933a8c9ee9edb85e1d0203ceb95101",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "api-design",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "04c64cacfb822fb9b4e1c4dfa1822b17812e9927",
+ "rubrics_version": "df6e40887dd50942",
+ "run_id": "r-20261220T040731Z-62937-api-design-c6e241",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-20T04:07:31Z",
+ "submitted_by": "kim-em",
+ "summary": "The PR introduces a clean `IsRelativeNormalCrossings` API without compatibility shims, but leaves several newly exposed or parallel interfaces incomplete: `sigmaSNCData` lacks characteristic/simp lemmas and keeps its transversality theorems private, `AlgebraicChart` lacks `isRelativeTransverse_sncData`, scheme-level chart existence is hidden as `private`, and four field-base theorems in `NormalCrossings/AlgebraicChart.lean` unnecessarily require `[X.Over (Spec (.of k))]`.",
+ "tool_trace": [
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/NormalCrossings/Relative.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/NormalCrossings/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/NormalCrossings/Relative.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/NormalCrossings/AlgebraicChart.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/NormalCrossings/Strict.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/SmoothPair/AlgebraicChart/Existence.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/SmoothPair/AlgebraicChart/StrictNormalCrossings.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/IdealSheaf/Smooth/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Limits/Coproduct/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Morphisms/Smooth/StandardSmooth.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Examples/AlgebraicGeometry/NormalCrossings/ImperfectField.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/Kaehler/Conormal.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/Kaehler/Localization.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/Ideal/Cotangent/Localization.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/LogCalabiYauPairs/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/LogCalabiYauPairs/Suggested.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Data/Set/Lattice.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/IdealSheaf/Smooth/RelativeCodimension.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/SmoothPair/AlgebraicChart/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/IdealSheaf/Stalk.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Scheme/BaseAlgebra.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/AffineSpace/Line.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/AlgebraicSpace/EtaleEquivRel/Examples.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/Derivation/LocalLift.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/IdealSheaf/OfIdealTop.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Scheme/SpecOver.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/NormalCrossings/Strict.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/AffineSpace/CoordinateHyperplane.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/IdealSheaf/SubschemeMap.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/IdealSheaf/Reduced.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Morphisms/Smooth/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Morphisms/Smooth/Regular.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/SmoothPair/AlgebraicChart/Regular.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/IdealSheaf/Comap.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Morphisms/Flat/Reduced.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/EffectiveCartierDivisor/Basic.lean",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 45,
+  "total_calls": 46,
+  "trace_truncated": true
+ },
+ "transcript_blob": "a10da838c5405d55c832eb77c9a04fb54f6ca595d5a8f6a9c197bb2af953b8ab",
+ "usage": {
+  "cache_read_input_tokens": 2187341,
+  "input_tokens": 317294,
+  "output_tokens": 67069,
+  "reasoning_output_tokens": 62081
+ },
+ "verdict": "request_changes"
+}
