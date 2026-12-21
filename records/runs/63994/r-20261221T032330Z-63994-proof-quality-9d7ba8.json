@@ -1,0 +1,183 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.2670628,
+   "model": "claude-opus-5-5",
+   "returncode": 0,
+   "secs": 69.9,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 14522
+    },
+    "cache_creation_input_tokens": 14522,
+    "cache_read_input_tokens": 230864,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 10,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 6591
+      },
+      "cache_creation_input_tokens": 6591,
+      "cache_read_input_tokens": 63427,
+      "input_tokens": 2,
+      "output_tokens": 3675,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 7412,
+    "output_tokens_details": {
+     "thinking_tokens": 3962
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "c56d11703a4ecee25d7a6158511799381da786a6",
+ "cli_dirty": false,
+ "cli_sha": "c4fad1e9b1139dd19b49cd283e8b612834a227dc",
+ "cost_usd": 0.267063,
+ "dedupe_key": "TauCetiProject/TauCeti|63994|9a307955a0a1a975d10e69f76b855c8c55685e55|proof-quality|claude-opus-5-5|fd8e90c2187181ab|production|1",
+ "diff_blob": "c41b671b19e57d101a4499d94a368ae4d28b754d3c3dbfd491f98ed3a4afa1d3",
+ "diff_sha256": "c41b671b19e57d101a4499d94a368ae4d28b754d3c3dbfd491f98ed3a4afa1d3",
+ "duration_s": 69.9,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "L238-243: `(by rw [Iso.refl_hom, Iso.refl_hom]; change \ud835\udfd9 _ \u226b (forget \u03c4).map (inclHom i) = ModuleCat.ofHom (fL i) \u226b \ud835\udfd9 _; \u2026)` and the same for `projHom`, with no comment.",
+   "file": "TauCeti/Algebra/Category/FrobeniusModuleCat/MarkedFiltered/BlockMatrix.lean",
+   "fix": "Close the goals with `simp [Category.id_comp, Category.comp_id, forget_map, hincl_f i]` (resp. `hproj_f i`), or use a `ShortComplex.isoMk` variant for identity components. Otherwise add a comment saying why the `change` is needed.",
+   "issue": "The two `isoMk` commutation proofs (L238 and L241) each use an uncommented `change \ud835\udfd9 _ \u226b (forget \u03c4).map \u2026 = ModuleCat.ofHom \u2026 \u226b \ud835\udfd9 _` after `rw [Iso.refl_hom, Iso.refl_hom]`. This hides the unfolding of `ShortComplex.map` and `forget`.",
+   "line": 238
+  },
+  {
+   "evidence": "grep `\u00b7 rfl` at BlockMatrix.lean:263, `rfl)` at BlockMatrix.lean:614, `rfl` at MarkedFiltered/Basic.lean:558, none with comments (unlike the commented `rfl` in `extendScalarsComp'_inv_app_assoc`).",
+   "file": "TauCeti/Algebra/Category/FrobeniusModuleCat/MarkedFiltered/BlockMatrix.lean",
+   "fix": "Replace each with an explicit rewrite (for example `Subtype.coe_eta`, `LinearMap.coprod_apply`, `ModuleCat.hom_ofHom`), or add a comment naming the definitional equality being used.",
+   "issue": "A bare `rfl` closes goals after a rewrite or simp chain without saying which definitional equality it uses. Instances: L263 (`\u00b7 rfl` in the splitting `id` field, identifying `v \u27e8p.val, h\u27e9` with `v p`), L614 (`simp [...]` then `rfl)` in the projection square of `isoOfCompatibleLeadingBases`), and `MarkedFiltered/Basic.lean:558` (`rw [hinv, \u2190 hdesc, Iso.inv_hom_id_assoc]; rfl` in `stepCarrierIsoProd_inv_apply`).",
+   "line": 263
+  },
+  {
+   "evidence": "grep `h\u03c4 : J.map \u03c4 = J` at BlockMatrix.lean:152,181, `hmap : J.map \u03c4 = J` at :706, `hmap : J.map \u03c3 = J` at Matrix/Basic.lean:204, and `Matrix.submatrix_mul` at BlockMatrix.lean:191,712.",
+   "file": "TauCeti/Algebra/Category/FrobeniusModuleCat/MarkedFiltered/BlockMatrix.lean",
+   "fix": "Factor two private helper lemmas: `((1 : Matrix \u03ba \u03ba R).submatrix f g).map \u03c3 = (1 : Matrix \u03ba \u03ba R).submatrix f g` (via `Matrix.submatrix_map` and `Matrix.map_one`), and `(1 : Matrix _ _ R).submatrix e id * C = C.submatrix e id`. Use them at every site.",
+   "issue": "The same matrix argument is copied in four places. The proof that a 0/1 selector `(1).submatrix f g` is fixed by `map \u03c4` (`ext; simp [J, Matrix.one_apply, apply_ite \u03c4]`) appears at L152, L181, L706 and Matrix/Basic.lean:204. The step `Matrix.submatrix_mul 1 C (LeadingIdx.last i) id id bijective_id; rw [one_mul, submatrix_id_id]` appears at L191 and L712.",
+   "line": 152
+  },
+  {
+   "evidence": "grep `lt_of_le_of_lt (Fin.le_def.mp hle)` finds 6 hits, and `leadingBlock_mul_inclusion` finds 2 hits with identical argument lists.",
+   "file": "TauCeti/Algebra/Category/FrobeniusModuleCat/MarkedFiltered/BlockMatrix.lean",
+   "fix": "Add a private lemma that proves the lower-set fact for `fun j \u21a6 j.val < k.val` once. Add a lemma `leadingMatrix_succ_mul_inclusion` stating `(leadingMatrix hA hu i.succ).val * I = I * (leadingMatrix hA hu i.castSucc).val`, and use it in `inclHom` and in `comm_incl`.",
+   "issue": "`BlockTriangularGroup.leadingBlock_mul_inclusion` is applied twice (L162 and L463) with the same five lower-set and monotonicity arguments. The lambda `fun _ _ hle hj \u21a6 lt_of_le_of_lt (Fin.le_def.mp hle) hj` is repeated six times (L85, L92, L164, L165, L465, L466). The L463 use then needs `leadingMatrix_val` rewrites to recover the `leadingMatrix` form.",
+   "line": 162
+  },
+  {
+   "evidence": "`ofBlockTriangular` spans roughly L135-272 and `homOfBlockUnitriangular` roughly L430-510. The PR description concedes that both exceed 50 lines.",
+   "file": "TauCeti/Algebra/Category/FrobeniusModuleCat/MarkedFiltered/BlockMatrix.lean",
+   "fix": "Extract the projection compatibility as a private lemma about `A.submatrix Subtype.val Subtype.val` and the last-block selector, and use it in both `projHom` and `hproj_comm`. Extract the splitting identity as a lemma about `ExtendByZero.linearMap` on `old` and `last`. Extract the `comm_incl`/`comm_proj` matrix facts as lemmas on `G.submatrix Subtype.val Subtype.val`. The structure literals should then only assemble these.",
+   "issue": "`ofBlockTriangular` contains about 135 lines of inline proof and `homOfBlockUnitriangular` about 75. Each embeds standalone mathematical sub-arguments: the projection compatibility `C.submatrix last id = D * J` (L167-205, built on the support claim `hs`), the splitting `id` field (L250-271), and the `comm_incl`/`comm_proj` matrix-vector computations (L460-510).",
+   "line": 135
+  },
+  {
+   "evidence": "L424: `erw [he] at hr` (comment: \"system matrices use the concrete function-space carriers\"). L456: `erw [homEquivMatrix_symm_apply_hom_f_hom, Matrix.toLin_eq_toLin', \u2026]` (comment: \"leading index subtypes are displayed through the two step carriers\").",
+   "file": "TauCeti/Algebra/Category/FrobeniusModuleCat/MarkedFiltered/BlockMatrix.lean",
+   "fix": "State an explicit lemma, such as `ofBlockTriangular_step_carrier` (an `Iso`/`eq` to `ModuleCat.of S (LeadingIdx \u03b1 k \u2192 S)`) or a `homEquivMatrix_symm` apply lemma typed at the step carriers. Then rewrite with plain `rw`.",
+   "issue": "The two `erw` calls (L424 in `blockUnitriangular_of_leading_comm`, L456 in `homOfBlockUnitriangular`) and many `.hom.f` to `.hom.f.hom` `change`s rely on the step carriers of `ofBlockTriangular` unfolding definitionally to `ModuleCat.of S (LeadingIdx \u03b1 k \u2192 S)`. There is no stated lemma for this.",
+   "line": 424
+  }
+ ],
+ "head_sha": "9a307955a0a1a975d10e69f76b855c8c55685e55",
+ "merge_base_sha": "9417c6f053b8881b189573ee368b2d9a9610d05a",
+ "mode": "commit",
+ "model": "claude-opus-5-5",
+ "pr": 63994,
+ "prices_sha": "c233c8f129cf",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "6d6a63b987440eb55f405ca9e3eccdc42ce9d9f3140f3d8c88cc97d006dc8ff1",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "requested_effort": "high",
+ "round": 1,
+ "rubric": "proof-quality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "c4fad1e9b1139dd19b49cd283e8b612834a227dc",
+ "rubrics_version": "fd8e90c2187181ab",
+ "run_id": "r-20261221T032330Z-63994-proof-quality-9d7ba8",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-21T03:23:30Z",
+ "submitted_by": "kim-em",
+ "summary": "Several proofs rely on uncommented `change` steps or trailing `rfl` that hide definitional unfolding, a few multi-line matrix arguments are copied instead of factored, and `ofBlockTriangular` and `homOfBlockUnitriangular` carry proofs far beyond 50 lines. These hide reusable facts and rest on undocumented definitional equality.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/Matrix",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Category/FrobeniusModuleCat",
+   "tool": "Grep"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 3,
+  "successful_calls": 3,
+  "total_calls": 3,
+  "trace_truncated": false
+ },
+ "transcript_blob": "7242e9c5895c8ce342e3a1337226670ac6faf273034516b523733a659ea505eb",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 14522
+  },
+  "cache_creation_input_tokens": 14522,
+  "cache_read_input_tokens": 230864,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 10,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 6591
+    },
+    "cache_creation_input_tokens": 6591,
+    "cache_read_input_tokens": 63427,
+    "input_tokens": 2,
+    "output_tokens": 3675,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 7412,
+  "output_tokens_details": {
+   "thinking_tokens": 3962
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
