@@ -1,0 +1,289 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 600.1,
+   "usage": {
+    "cache_read_input_tokens": 2669126,
+    "input_tokens": 332489,
+    "output_tokens": 89798,
+    "reasoning_output_tokens": 85323
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "9c1ef8beb149c240852ff1df029d74e80416d33b",
+ "cli_dirty": false,
+ "cli_sha": "c4fad1e9b1139dd19b49cd283e8b612834a227dc",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|64858|ccc61b7f82894b2ca742bd978ae1fdb13a77301f|api-design|gemini-pro-orchestrator-neon|fd8e90c2187181ab|production|1",
+ "diff_blob": "43daaf405b4abc925bdaa43b8cd9d492649883eaead4ce5e3172f2c2c46013e0",
+ "diff_sha256": "43daaf405b4abc925bdaa43b8cd9d492649883eaead4ce5e3172f2c2c46013e0",
+ "duration_s": 600.1,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`NormalForm.lean:69-84` exports only `mem_endpoints`, `fst_mem_endpoints`, and `snd_mem_endpoints`; `SimpleProcess/Basic.lean:138-237` defines `AddCommGroup` and `Module \u211d` on `SimpleProcess E \ud835\udcd5` with corresponding `value_*`/`coe_*`/`integral_*_left` lemmas, and `SemimartingaleIntegration/README.md` \u00a76.2 tracks `V.endpoints \u2286 G` across combinations of simple processes.",
+   "file": "TauCeti/Probability/Process/SimpleProcess/NormalForm.lean",
+   "fix": "Add `endpoints_def` (using `:= (rfl)`), `@[simp]` lemmas `endpoints_zero`, `endpoints_eq_empty` (`V.endpoints = \u2205 \u2194 V.value = 0`), and `endpoints_neg`, plus `endpoints_add_subset`, `endpoints_sub_subset`, and `endpoints_smul_subset`.",
+   "issue": "`SimpleProcess.endpoints` is unexposed (`module` without `@[expose]`) but lacks `endpoints_def` and any interaction lemmas with the `SimpleProcess` operations already in scope (`0`, `-`, `+`, `-`, `\u2022` from `SimpleProcess.Basic`), as well as `endpoints_eq_empty`.",
+   "line": 69
+  },
+  {
+   "evidence": "`NormalForm.lean:256-360` provides no algebraic or idempotence lemmas for `normalForm`; all four identities hold unconditionally (for `c \u2260 0`, `(c \u2022 V).endpoints = V.endpoints` in a real normed space, and for `c = 0` both sides are `0`).",
+   "file": "TauCeti/Probability/Process/SimpleProcess/NormalForm.lean",
+   "fix": "Add `@[simp]` theorems `normalForm_zero`, `normalForm_neg`, `normalForm_smul`, and `normalForm_normalForm` (`V.normalForm.normalForm = V.normalForm`).",
+   "issue": "`SimpleProcess.normalForm` lacks `@[simp]` idempotence and interaction lemmas with the operations in scope that preserve it (`0`, `-`, `\u2022`).",
+   "line": 256
+  },
+  {
+   "evidence": "If `p.1 = \u22a5 \u2209 V.endpoints`, `p.2 \u2208 V.endpoints`, `\u22a5 < p.2`, and `\u2200 e \u2208 V.endpoints, e \u2209 Set.Ioo \u22a5 p.2`, then every `q \u2208 V.value.support` satisfies `p.2 \u2264 q.1`, so `p.2 \u2209 Set.Ioc q.1 q.2` and `V p.2 = 0`; thus `if p.1 \u2208 insert \u22a5 V.endpoints \u2227 ... then V p.2 else 0` equals `if p.1 \u2208 V.endpoints \u2227 ... then V p.2 else 0` pointwise.",
+   "file": "TauCeti/Probability/Process/SimpleProcess/NormalForm.lean",
+   "fix": "Replace `p.1 \u2208 insert \u22a5 V.endpoints` with `p.1 \u2208 V.endpoints` in `value_normalForm_apply` (and in the internal `IsCell` / `normalForm` construction).",
+   "issue": "`value_normalForm_apply` leaks `insert \u22a5` into its public predicate `p.1 \u2208 insert \u22a5 V.endpoints` and its `[Decidable (...)]` argument, even though `p.1 \u2208 V.endpoints` gives the identical formula.",
+   "line": 286
+  },
+  {
+   "evidence": "`NormalForm.lean:296-353` calls `private isCell_of_mem_support` six times internally; downstream consumers iterating over `p \u2208 V.normalForm.value.support` cannot feed `apply_eq_of_mem_Ioc`, `stronglyMeasurable_apply_of_notMem_Ioo`, or `integral_apply_sub_integral_apply` without re-proving `isCell_of_mem_support` via `Finsupp.mem_support_iff` and `value_normalForm_apply`.",
+   "file": "TauCeti/Probability/Process/SimpleProcess/NormalForm.lean",
+   "fix": "Export `mem_support_value_normalForm : p \u2208 V.normalForm.value.support \u2194 p.1 \u2208 V.endpoints \u2227 p.2 \u2208 V.endpoints \u2227 p.1 < p.2 \u2227 (\u2200 e \u2208 V.endpoints, e \u2209 Set.Ioo p.1 p.2) \u2227 V p.2 \u2260 0`.",
+   "issue": "`V.normalForm.value.support` has no public membership characterization: `isCell_of_mem_support` is `private` and only partial projections (`lt_of_mem_support_normalForm`, `endpoints_normalForm_subset`) are exported, hiding both support introduction and the interior-avoidance property `\u2200 e \u2208 V.endpoints, e \u2209 Set.Ioo p.1 p.2`.",
+   "line": 296
+  },
+  {
+   "evidence": "For any `p \u2208 V.normalForm.value.support`, `V p.2 \u2260 0` and `\u22a5 < p.2` yield some `q \u2208 V.value.support` with `q.1 < p.2 \u2264 q.2`; `q.1 \u2208 V.endpoints` and `q.1 \u2209 Set.Ioo p.1 p.2` give `q.1 \u2264 p.1`, so if `p.1 = \u22a5` then `\u22a5 = q.1 \u2208 V.endpoints`.",
+   "file": "TauCeti/Probability/Process/SimpleProcess/NormalForm.lean",
+   "fix": "Strengthen `endpoints_normalForm_subset` to `V.normalForm.endpoints \u2286 V.endpoints`.",
+   "issue": "`endpoints_normalForm_subset` states only `V.normalForm.endpoints \u2286 insert \u22a5 V.endpoints` instead of the true `V.normalForm.endpoints \u2286 V.endpoints`, blocking consumers with `V.endpoints \u2286 G` (without `\u22a5 \u2208 G`) from concluding `V.normalForm.endpoints \u2286 G`.",
+   "line": 316
+  }
+ ],
+ "head_sha": "ccc61b7f82894b2ca742bd978ae1fdb13a77301f",
+ "merge_base_sha": "59c6e4584d9d4582b7963d3556b436844110024f",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 64858,
+ "prices_sha": "c233c8f129cf",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "50f891781110d51210d897cb0bfc90515e14e87bcc5dd40bb668fdca4ba33a0e",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "api-design",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "c4fad1e9b1139dd19b49cd283e8b612834a227dc",
+ "rubrics_version": "fd8e90c2187181ab",
+ "run_id": "r-20261221T192926Z-64858-api-design-404fb3",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-21T19:29:26Z",
+ "submitted_by": "kim-em",
+ "summary": "`SimpleProcess.endpoints` and `SimpleProcess.normalForm` have incomplete characteristic APIs (missing defining/support characterizations and `@[simp]` interactions with the vector-space operations already in scope), and `normalForm`'s public lemmas leak a spurious `insert \u22a5` that weakens `endpoints_normalForm_subset`.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/Process/SimpleProcess/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Data/Finset/Sort.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/Process/SimpleProcess/NormalForm.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Data/Finset/Grid.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/GeneralTheoryOfProcesses/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/SemimartingaleIntegration/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/GeneralTheoryOfProcesses/Suggested.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/SemimartingaleIntegration/Suggested.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/GeneralTheoryOfProcesses/Suggested.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/GeneralTheoryOfProcesses/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/SemimartingaleIntegration/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/SemimartingaleIntegration/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/GeneralTheoryOfProcesses/Suggested.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/GeneralTheoryOfProcesses/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/SemimartingaleIntegration/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/Finance/SimpleStrategy/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/MeasureTheory/Function/StronglyMeasurable/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Data/Finsupp/Single.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/StochasticIntegral/Elementary.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Order/Interval/Set/Subdivision.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/Finance/SimpleStrategy/Congruence.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Order/Interval/Set/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Data/Finset/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Order/Defs/LinearOrder.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Data/Finset/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Data/Finset/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Data/Finsupp/SMul.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Data/Finsupp/Basic.lean",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 32,
+  "total_calls": 38,
+  "trace_truncated": false
+ },
+ "transcript_blob": "7dc967d91a9a50072c3fbb9d99d7ac633807b2042e05c3386659066899774308",
+ "usage": {
+  "cache_read_input_tokens": 2669126,
+  "input_tokens": 332489,
+  "output_tokens": 89798,
+  "reasoning_output_tokens": 85323
+ },
+ "verdict": "request_changes"
+}
