@@ -1,0 +1,292 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 517.8,
+   "usage": {
+    "cache_read_input_tokens": 4796285,
+    "input_tokens": 356599,
+    "output_tokens": 68028,
+    "reasoning_output_tokens": 62108
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "0325f1d96e0a2e63a9b1b5d55c3a775363d3398a",
+ "cli_dirty": false,
+ "cli_sha": "c4fad1e9b1139dd19b49cd283e8b612834a227dc",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|64730|c58e61089f3e1ded4ac17ecfe6e2ec362f5a6e5d|api-design|gemini-pro-orchestrator-neon|fd8e90c2187181ab|production|1",
+ "diff_blob": "0f620b8b5d1bdf34a0abff42442d3de6ff52045ebc26bc0bad8b8efe2db2d793",
+ "diff_sha256": "0f620b8b5d1bdf34a0abff42442d3de6ff52045ebc26bc0bad8b8efe2db2d793",
+ "duration_s": 517.8,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`Monoidal.lean:613-618` builds `(regularSingularEquivalence q hq).functor.Monoidal` only as a local `letI` and exports `regularSingularEquivalenceInverseMonoidal` without `@[expose]` or any lemmas; `Equivalence.lean:200-206` also leaves `regularSingularEquivalence` non-exposed, so importers cannot unfold either definition to obtain `Equivalence.IsMonoidal` or `NatTrans.IsMonoidal` on `unit`/`counit`.",
+   "file": "TauCeti/Analysis/Meromorphic/RegularSingular/Constant/Monoidal.lean",
+   "fix": "Expose `instance`s for `(regularSingularEquivalence q hq).functor.Monoidal`, `NatTrans.IsMonoidal (eqToIso (regularSingularEquivalence_functor q hq).symm).hom`, `(regularSingularEquivalence q hq).functor.Braided`, `(regularSingularEquivalence q hq).inverse.Monoidal`, `(regularSingularEquivalence q hq).IsMonoidal`, and `(regularSingularEquivalence q hq).inverse.Braided`, replacing the opaque uncharacterized `def`.",
+   "issue": "`regularSingularEquivalenceInverseMonoidal` is an opaque `def` with no characterizing API, while `(regularSingularEquivalence q hq).functor.Monoidal`, `(regularSingularEquivalence q hq).functor.Braided`, `(regularSingularEquivalence q hq).IsMonoidal`, and `(regularSingularEquivalence q hq).inverse.Braided` are omitted; downstream modules cannot prove compatibility of the quasi-inverse with `toRegularSingular q` or with `unit`/`counit`.",
+   "line": 614
+  },
+  {
+   "evidence": "`ConstantDifferenceSystem.lean:269` already defines `instance : MonoidalCategory (ConstantDifferenceSystem q)`; `Monoidal.lean:533-555` uses `inducingFunctorData` only on line 551, hides `\u03bc_toRegularSingular` as `private`, and provides no public API for `inducingFunctorData` (contrast `CategoryTheory.ObjectProperty.monoidalLift` in `TauCeti/CategoryTheory/Monoidal/Subcategory.lean:215`).",
+   "file": "TauCeti/Analysis/Meromorphic/RegularSingular/Constant/Monoidal.lean",
+   "fix": "Construct `instance (q : \u2102\u02e3) : (toRegularSingular q).Monoidal` directly via `Functor.CoreMonoidal.toMonoidal` (inlining the public `ObjectProperty.isoMk`/`FrobeniusModuleCat.isoMk`/`Module.Basis.equiv` terms with `private` proof helpers) and remove `inducingFunctorData` and the unnecessary `public import Mathlib.CategoryTheory.Monoidal.Transport`.",
+   "issue": "`ConstantDifferenceSystem.inducingFunctorData` is an over-exposed, opaque implementation helper with an unspecific name and zero public lemmas, used solely to build `instance (q : \u2102\u02e3) : (toRegularSingular q).Monoidal` even though `ConstantDifferenceSystem q` already has a `MonoidalCategory` instance.",
+   "line": 533
+  },
+  {
+   "evidence": "`Monoidal.lean:559-575` has no `@[simp]` annotations and no lemmas for `\u03b7` or `\u03b4`; compare `TauCeti/Algebra/Category/FrobeniusModuleCat/Basic.lean:493-501`, `ExtendScalars/Basic.lean:488-515`, `TauCeti/CategoryTheory/Monoidal/Subcategory.lean:236-256`, and `@[simp] piTensorEquiv_tmul_apply`/`piTensorEquiv_symm_single` in `TauCeti/LinearAlgebra/TensorProduct/Basis.lean:502-514`.",
+   "file": "TauCeti/Analysis/Meromorphic/RegularSingular/Constant/Monoidal.lean",
+   "fix": "Mark `\u03bc_toRegularSingular_tmul_apply` and `\u03b5_toRegularSingular_one` `@[simp]`, add a `@[simp]` unit formula for arbitrary `x : meromorphicGerms \u2102 0` at `i : Fin 1`, and add `@[simp]` coordinate lemmas for `Functor.OplaxMonoidal.\u03b7 (toRegularSingular q)` (sending `v` to `v 0`) and `Functor.OplaxMonoidal.\u03b4 (toRegularSingular q) A B` on `Pi.single (finProdFinEquiv (i, j)) r`.",
+   "issue": "The coordinate API for `(toRegularSingular q).Monoidal` covers only the lax half (`\u03bc_toRegularSingular_tmul_apply` and `\u03b5_toRegularSingular_one` at `1`), omits the oplax half (`Functor.OplaxMonoidal.\u03b4` and `Functor.OplaxMonoidal.\u03b7`), and lacks `@[simp]` annotations on these normal-form evaluation lemmas.",
+   "line": 559
+  },
+  {
+   "evidence": "`Monoidal.lean:579-610` matches `CategoryTheory.Functor.LaxBraided.braided` (`Mathlib/CategoryTheory/Monoidal/Braided/Basic.lean:379-385`, already `@[reassoc]`, alongside `@[simp, reassoc] Functor.map_braiding` at line 529); `Monoidal.lean:347,430,471,501` keep the other four compatibility lemmas `private`.",
+   "file": "TauCeti/Analysis/Meromorphic/RegularSingular/Constant/Monoidal.lean",
+   "fix": "Make `braiding_toRegularSingular_compat` `private` or inline its proof into `instance (q : \u2102\u02e3) : (toRegularSingular q).Braided`.",
+   "issue": "`braiding_toRegularSingular_compat` is a redundant public theorem duplicating `Functor.LaxBraided.braided` for the `instance (q : \u2102\u02e3) : (toRegularSingular q).Braided` immediately below it (without `@[reassoc]`), whereas the four parallel `*_toRegularSingular_compat` lemmas in the file are `private`.",
+   "line": 579
+  }
+ ],
+ "head_sha": "c58e61089f3e1ded4ac17ecfe6e2ec362f5a6e5d",
+ "merge_base_sha": "0325f1d96e0a2e63a9b1b5d55c3a775363d3398a",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 64730,
+ "prices_sha": "c233c8f129cf",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "59becde70612bfbc2af61675c87dea1b056e9cb6d80fabcdaf721acefa90a1a7",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "api-design",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "c4fad1e9b1139dd19b49cd283e8b612834a227dc",
+ "rubrics_version": "fd8e90c2187181ab",
+ "run_id": "r-20261221T161549Z-64730-api-design-9035d3",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-21T16:15:49Z",
+ "submitted_by": "kim-em",
+ "summary": "The auxiliary linear-algebra lemmas are cleanly placed, but `Constant/Monoidal.lean` leaves the monoidal equivalence API for `regularSingularEquivalence` unusable across modules and omits oplax and `@[simp]` characteristic lemmas for `(toRegularSingular q).Monoidal`. It also over-exposes the uncharacterized helper `inducingFunctorData` and the duplicate theorem `braiding_toRegularSingular_compat`.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Meromorphic/RegularSingular/Constant/Monoidal.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Meromorphic/RegularSingular/Constant/Equivalence.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/QDifferenceIsomonodromy/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/QDifferenceIsomonodromy/Suggested.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/Matrix/ToLin.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/TensorProduct/Basis.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Category/ConstantDifferenceSystem.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Meromorphic/RegularSingular/Category.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Meromorphic/ConstantSystem.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory/Monoidal/Transport.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory/Monoidal/Functor.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory/Monoidal/Braided/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory/Monoidal/NaturalTransformation.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory/Monoidal/Functor.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory/Monoidal/Functor.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory/Monoidal/Braided/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Category/FrobeniusModuleCat/Subcategory.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Meromorphic/RegularSingular/Constant/Reduction.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Monoidal/Subcategory.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Meromorphic/RegularSingular.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Meromorphic/LaurentSeries/Matrix.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Category/FrobeniusModuleCat/Matrix/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Category/FrobeniusModuleCat/Matrix/InvariantLattice.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Monoidal/Rigid/Subcategory.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Category/FrobeniusModuleCat/Matrix/Category.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Category/FrobeniusModuleCat/Matrix/Operations.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Category/FrobeniusModuleCat/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Logic/Equiv/Fin/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Logic/Equiv/Fin/ProdFin.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/Matrix/ToLin.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 52,
+  "total_calls": 63,
+  "trace_truncated": true
+ },
+ "transcript_blob": "5b814a3b7cd41baa20599546b8e3bc9edf44cf861824f71f986504522488c125",
+ "usage": {
+  "cache_read_input_tokens": 4796285,
+  "input_tokens": 356599,
+  "output_tokens": 68028,
+  "reasoning_output_tokens": 62108
+ },
+ "verdict": "request_changes"
+}

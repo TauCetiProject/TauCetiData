@@ -1,0 +1,320 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 701.6,
+   "usage": {
+    "cache_read_input_tokens": 7041769,
+    "input_tokens": 573918,
+    "output_tokens": 82307,
+    "reasoning_output_tokens": 75234
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "0325f1d96e0a2e63a9b1b5d55c3a775363d3398a",
+ "cli_dirty": false,
+ "cli_sha": "c4fad1e9b1139dd19b49cd283e8b612834a227dc",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|64730|c58e61089f3e1ded4ac17ecfe6e2ec362f5a6e5d|proof-quality|gemini-pro-orchestrator-neon|fd8e90c2187181ab|production|1",
+ "diff_blob": "0f620b8b5d1bdf34a0abff42442d3de6ff52045ebc26bc0bad8b8efe2db2d793",
+ "diff_sha256": "0f620b8b5d1bdf34a0abff42442d3de6ff52045ebc26bc0bad8b8efe2db2d793",
+ "duration_s": 701.6,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`id_tensorHom` and `tensorHom_id` (`Mathlib/CategoryTheory/Monoidal/Category.lean:275,280`) match one category per `rw`; the remaining side only closes because `FrobeniusModuleCat.instMonoidalCategoryStruct` (`TauCeti/Algebra/Category/FrobeniusModuleCat/Basic.lean:414-415`) defines `whiskerLeft`/`whiskerRight` as `tensorHom`.",
+   "file": "TauCeti/Analysis/Meromorphic/RegularSingular/Constant/Monoidal.lean",
+   "fix": "Rewrite both categories explicitly via `simp only [CategoryTheory.Functor.map_id, id_tensorHom] at h` (and `tensorHom_id` in `whiskerRight_eq`), or repeat `id_tensorHom`/`tensorHom_id` twice in `rw`.",
+   "issue": "In `inducingFunctorData.whiskerLeft_eq` (lines 537-540) and `whiskerRight_eq` (lines 541-544), a single `rw [id_tensorHom]` / `rw [tensorHom_id]` rewrites only the `ConstantDifferenceSystem q` side and leaves `\ud835\udfd9 _ \u2297\u2098 _` / `_ \u2297\u2098 \ud835\udfd9 _` in `(isRegularSingular q).FullSubcategory` to unify by undocumented definitional equality.",
+   "line": 537
+  },
+  {
+   "evidence": "`ConstantDifferenceSystem q` already has `MonoidalCategory` (`TauCeti/Algebra/Category/ConstantDifferenceSystem.lean:269`), whereas `Monoidal.fromInducedMonoidal` (`Mathlib/CategoryTheory/Monoidal/Transport.lean:125-130`) targets `Monoidal.induced`; `Functor.CoreMonoidal.toMonoidal` (`Mathlib/CategoryTheory/Monoidal/Functor.lean:728`, used in `TauCeti/CategoryTheory/Monoidal/Subcategory.lean:216`) targets the existing instance directly.",
+   "file": "TauCeti/Analysis/Meromorphic/RegularSingular/Constant/Monoidal.lean",
+   "fix": "Construct `(toRegularSingular q).Monoidal` directly with `Functor.CoreMonoidal.toMonoidal` and state the private `*_toRegularSingular_compat` lemmas in `CoreMonoidal`'s direct form.",
+   "issue": "`instance (q : \u2102\u02e3) : (toRegularSingular q).Monoidal` uses `Monoidal.fromInducedMonoidal` on an already-monoidal category, relying on undocumented defeq between `Monoidal.induced` and the existing `MonoidalCategory (ConstantDifferenceSystem q)` and forcing `tensorHom_toRegularSingular_compat` (line 353), `associator_toRegularSingular_compat` (lines 439-442), `leftUnitor_toRegularSingular_compat` (lines 476-479), and `rightUnitor_toRegularSingular_compat` (lines 506-509) to unwrap `InducingFunctorData`'s inverted `Iso.symm`/`cancel_epi` form back into `CoreMonoidal`'s equations.",
+   "line": 550
+  },
+  {
+   "evidence": "`LinearEquiv.toModuleIso_hom`, `ModuleCat.hom_ofHom`, `PEquiv.map_toMatrix`, `MatrixDifferenceSystem.ofConstant_matrix`, `tensorUnit_matrix`, `map_one`, `Units.val_one`, `Matrix.mul_one`, and `Matrix.one_mul` are all `@[simp]`.",
+   "file": "TauCeti/Analysis/Meromorphic/RegularSingular/Constant/Monoidal.lean",
+   "fix": "Replace lines 229-233 with `rw [systemMatrix_unitBasis, stdBasis_systemMatrix]; simp [LinearMap.toMatrix_basis_equiv_eq_toPEquiv_toMatrix]`.",
+   "issue": "`tensorUnitIso` (lines 229-233) uses a 13-lemma order-sensitive `rw` chain enumerating 10 `@[simp]` lemmas (including `Units.val_one` twice).",
+   "line": 229
+  },
+  {
+   "evidence": "`LinearEquiv.toModuleIso_hom`, `ModuleCat.hom_ofHom`, `PEquiv.map_toMatrix`, `Matrix.submatrix_submatrix`, `Equiv.symm_symm`, `Function.comp_id`, and `Equiv.symm_comp_self` are all `@[simp]`.",
+   "file": "TauCeti/Analysis/Meromorphic/RegularSingular/Constant/Monoidal.lean",
+   "fix": "Replace lines 267-271 with `rw [systemMatrix_tensorBasis, stdBasis_systemMatrix_tensorObj]; simp [LinearMap.toMatrix_basis_equiv_eq_toPEquiv_toMatrix, PEquiv.toMatrix_toPEquiv_mul, PEquiv.mul_toMatrix_toPEquiv]`.",
+   "issue": "`tensorObjIso` (lines 267-271) uses a 12-lemma order-sensitive `rw` chain enumerating 7 Mathlib `@[simp]` lemmas.",
+   "line": 267
+  },
+  {
+   "evidence": "Lines 244-246 rewrite both Kronecker factors with the same three lemmas in sequence before `Matrix.map_kronecker`.",
+   "file": "TauCeti/Analysis/Meromorphic/RegularSingular/Constant/Monoidal.lean",
+   "fix": "Replace lines 244-246 with `simp only [stdBasis_systemMatrix, MatrixDifferenceSystem.ofConstant_matrix, Matrix.GeneralLinearGroup.val_map_apply, Matrix.map_kronecker]`.",
+   "issue": "`systemMatrix_tensorBasis` (lines 244-246) uses a 7-step `rw` repeating `stdBasis_systemMatrix`, `MatrixDifferenceSystem.ofConstant_matrix`, and `Matrix.GeneralLinearGroup.val_map_apply` twice each.",
+   "line": 244
+  },
+  {
+   "evidence": "`ObjectProperty.FullSubcategory.comp_hom` (`Mathlib/CategoryTheory/ObjectProperty/FullSubcategory.lean:76`), `FrobeniusModuleCat.comp_hom_f` (`TauCeti/Algebra/Category/FrobeniusModuleCat/Basic.lean:153`), `ModuleCat.hom_comp` (`Mathlib/Algebra/Category/ModuleCat/Basic.lean:139`), and `LinearMap.comp_apply` are all `@[simp]`.",
+   "file": "TauCeti/Analysis/Meromorphic/RegularSingular/Constant/Monoidal.lean",
+   "fix": "Replace `:= (rfl)` with `:= by simp`.",
+   "issue": "`comp_hom_apply` closes by `(rfl)` across `ObjectProperty.FullSubcategory`, `FrobeniusModuleCat`, and `ModuleCat` when explicit `@[simp]` rewrite lemmas exist for every layer.",
+   "line": 100
+  },
+  {
+   "evidence": "`Matrix.reindex_apply`, `Matrix.submatrix_apply`, and `Matrix.map_apply` (`Mathlib/LinearAlgebra/Matrix/Defs.lean:536,466,122`) are `@[simp]`, and `Matrix.submatrix_map` (`Defs.lean:506`) directly commutes `submatrix` and `map`.",
+   "file": "TauCeti/Analysis/Meromorphic/RegularSingular/Constant/Monoidal.lean",
+   "fix": "Replace lines 257-259 with `simp [Matrix.GeneralLinearGroup.map_apply, tensorObj_matrix_val, tensorProdEquiv]` (or avoid `ext` with `dsimp only [tensorProdEquiv]; rw [stdBasis_systemMatrix, MatrixDifferenceSystem.ofConstant_matrix, Matrix.GeneralLinearGroup.val_map_apply, tensorObj_matrix_val, Matrix.reindex_apply, Matrix.submatrix_map]`).",
+   "issue": "`stdBasis_systemMatrix_tensorObj` closes by `rfl` across `Matrix.reindex`, `Matrix.submatrix`, `Matrix.map`, and `tensorProdEquiv` even though explicit rewrite lemmas are available.",
+   "line": 259
+  },
+  {
+   "evidence": "`tensorProdEquiv` is defined on lines 120-122 as `finProdFinEquiv`, so no definitional wrapper crossing requires `change` here.",
+   "file": "TauCeti/Analysis/Meromorphic/RegularSingular/Constant/Monoidal.lean",
+   "fix": "Replace the `change` with `dsimp only [tensorProdEquiv]` (or pass `tensorProdEquiv` to `simp` on line 396).",
+   "issue": "`tensorHom_toRegularSingular_compat` uses `change` on lines 393-394 solely to unfold the local `private def tensorProdEquiv` to `finProdFinEquiv`.",
+   "line": 393
+  }
+ ],
+ "head_sha": "c58e61089f3e1ded4ac17ecfe6e2ec362f5a6e5d",
+ "merge_base_sha": "0325f1d96e0a2e63a9b1b5d55c3a775363d3398a",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 64730,
+ "prices_sha": "c233c8f129cf",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "91cdf9f4e52a7e62a33d27c00bc4918a8d4633ab16546d8d4009c172a69ffcec",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "proof-quality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "c4fad1e9b1139dd19b49cd283e8b612834a227dc",
+ "rubrics_version": "fd8e90c2187181ab",
+ "run_id": "r-20261221T164850Z-64730-proof-quality-de4594",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-21T16:48:50Z",
+ "submitted_by": "kim-em",
+ "summary": "The proofs in `Monoidal.lean` rely on undocumented definitional equalities across wrappers (in `inducingFunctorData`, `fromInducedMonoidal`, `comp_hom_apply`, and `stdBasis_systemMatrix_tensorObj`) and use long order-sensitive `rw` chains that enumerate Mathlib `@[simp]` lemmas. Replacing the long `rw` chains with `simp`, rewriting both sides of `whiskerLeft_eq`/`whiskerRight_eq` explicitly, and using `Functor.CoreMonoidal.toMonoidal` for the existing monoidal structure will make the proofs more robust and direct.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Meromorphic/RegularSingular/Constant/Monoidal.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/Matrix/ToLin.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/TensorProduct/Basis.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Meromorphic/RegularSingular/Constant/Equivalence.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Logic/Equiv/Fin/ProdFin.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Category/ConstantDifferenceSystem.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Meromorphic/RegularSingular/Category.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Logic/Equiv/Fin/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Category/FrobeniusModuleCat/Subcategory.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory/Monoidal/Subcategory.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory/Monoidal/Transport.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Monoidal/Subcategory.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Category/FrobeniusModuleCat/Dual.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory/Monoidal/Functor.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory/Monoidal/Functor.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Category/FrobeniusModuleCat/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Meromorphic/ConstantSystem.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Meromorphic/RegularSingular.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Meromorphic/RegularSingular/Constant/Reduction.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Category/FrobeniusModuleCat/Matrix/InvariantLattice.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Category/FrobeniusModuleCat/Matrix/Operations.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Category/FrobeniusModuleCat/Matrix/Category.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory/ObjectProperty/FullSubcategory.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory/Monoidal/Braided/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "code/TauCeti/LinearAlgebra/TensorProduct/Basis.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/TensorProduct/Basis.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/Matrix/ToLin.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/Matrix/ToLin.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Category/ModuleCat/Monoidal/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Data/Matrix/PEquiv.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Meromorphic/RegularSingular.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Data/Matrix/PEquiv.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Category/ModuleCat/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Category/ModuleCat/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Data/Matrix/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Category/ModuleCat/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Data/Matrix/Basic.lean",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 60,
+  "total_calls": 64,
+  "trace_truncated": true
+ },
+ "transcript_blob": "962146c62c1034678560bb8b03f96a45f8a9358aab8ae9a0f8b42d3560f56c27",
+ "usage": {
+  "cache_read_input_tokens": 7041769,
+  "input_tokens": 573918,
+  "output_tokens": 82307,
+  "reasoning_output_tokens": 75234
+ },
+ "verdict": "request_changes"
+}
