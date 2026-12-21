@@ -1,0 +1,299 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 600.2,
+   "usage": {
+    "cache_read_input_tokens": 8767727,
+    "input_tokens": 819256,
+    "output_tokens": 70825,
+    "reasoning_output_tokens": 48432
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "158368fae077f8a205ba5e719301c313f12b12de",
+ "cli_dirty": false,
+ "cli_sha": "c4fad1e9b1139dd19b49cd283e8b612834a227dc",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|62018|2e56e6d7235448301f43ea13f13cd956890f8418|reuse|gemini-pro-orchestrator-neon|fd8e90c2187181ab|production|1",
+ "diff_blob": "c2b1b3d2143b5666548c2cef75a7bbc4fafac1c3bd5ecc1e0e4898b3ab242637",
+ "diff_sha256": "c2b1b3d2143b5666548c2cef75a7bbc4fafac1c3bd5ecc1e0e4898b3ab242637",
+ "duration_s": 600.2,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`Mathlib/Algebra/Homology/ShortComplex/Homology.lean:1145` (`ShortComplex.isZero_homology_of_isZero_X\u2082`) is literally the proof body; `Mathlib/Algebra/Homology/ShortComplex/HomologicalComplex.lean:700,713` also gives `(HomologicalComplex.ExactAt.of_isZero h).isZero_homology`, and existing TauCeti code already calls `(K.sc i).isZero_homology_of_isZero_X\u2082` directly (`TauCeti/Algebra/Homology/EulerCharacteristic/Finite.lean:92`).",
+   "file": "TauCeti/Algebra/Homology/HomologicalComplex/Basic.lean",
+   "fix": "Delete `HomologicalComplex.isZero_homology_of_isZero_X` (and its docstring mention on lines 64\u201365) and use `(K.sc i).isZero_homology_of_isZero_X\u2082` / `(HomologicalComplex.ExactAt.of_isZero h).isZero_homology` or the specialized lemmas below at the call sites.",
+   "issue": "`HomologicalComplex.isZero_homology_of_isZero_X` is a one-line wrapper around Mathlib's `ShortComplex.isZero_homology_of_isZero_X\u2082` with no callers needing it once the PR's three call sites use existing API.",
+   "line": 472
+  },
+  {
+   "evidence": "`Mathlib/Algebra/Homology/Embedding/IsSupported.lean:153` (`instance HomologicalComplex.map_isStrictlySupported`) applies directly since `CochainComplex.IsStrictlyLE` is an `abbrev` for `IsStrictlySupported (embeddingUpIntLE b)` (`Mathlib/Algebra/Homology/Embedding/CochainComplex.lean:103`) and `ModuleCat.extendScalars` is `Additive` (`TauCeti/Algebra/Category/ModuleCat/ChangeOfRings.lean:152`), hence `PreservesZeroMorphisms` (`Mathlib/CategoryTheory/Preadditive/AdditiveFunctor.lean:65`), as already relied on in `TauCeti/Algebra/Homology/EulerCharacteristic/Fiber.lean:65\u201367`.",
+   "file": "TauCeti/AlgebraicGeometry/Cohomology/HigherDirectImage/RankLocus.lean",
+   "fix": "Delete lines 170\u2013171; typeclass search already synthesizes `L.IsStrictlyLE b` automatically.",
+   "issue": "Lines 170\u2013171 manually re-prove `L.IsStrictlyLE b` via `isStrictlyLE_iff`, `F.map_isZero`, and `K.isZero_of_isStrictlyLE`.",
+   "line": 170
+  },
+  {
+   "evidence": "`Mathlib/Algebra/Homology/Embedding/CochainComplex.lean:131` (`CochainComplex.isZero_of_isGE`) applies automatically via `HomologicalComplex.map_isStrictlySupported` (`IsSupported.lean:153`) and `instance [K.IsStrictlySupported e] : K.IsSupported e` (`IsSupported.lean:89`), and `TauCeti/Algebra/Homology/ModuleCat/Semicontinuity.lean:270` (`HomologicalComplex.fiberHomologyRank_eq_zero_iff`) already bundles `fiberHomologyRank_def` + `rank_zero_iff` (as used at `TauCeti/Algebra/Homology/ModuleCat/RankLocus.lean:187\u2013188`).",
+   "file": "TauCeti/AlgebraicGeometry/Cohomology/HigherDirectImage/RankLocus.lean",
+   "fix": "Replace lines 102\u2013108 with `rw [ite_eq_right hiq, K.fiberHomologyRank_eq_zero_iff]` and `exact ModuleCat.subsingleton_of_isZero (CochainComplex.isZero_of_isGE _ 0 i (lt_of_not_ge hi))`.",
+   "issue": "Lines 102\u2013108 manually re-derive negative-degree fibre homology vanishing via `isZero_homology_of_isZero_X`, `G.map_isZero`, `K.isZero_of_isStrictlyGE`, `fiberHomologyRank_def`, and `rank_zero_iff`.",
+   "line": 102
+  },
+  {
+   "evidence": "`L.IsGE 0` is already synthesized automatically from `[K.IsStrictlyGE 0]` by `HomologicalComplex.map_isStrictlySupported` (`Mathlib/Algebra/Homology/Embedding/IsSupported.lean:153`) and `IsSupported.lean:89`, so `CochainComplex.isZero_of_isGE` (`Mathlib/Algebra/Homology/Embedding/CochainComplex.lean:131`) applies directly.",
+   "file": "TauCeti/AlgebraicGeometry/Cohomology/HigherDirectImage/RankLocus.lean",
+   "fix": "Replace lines 181\u2013183 with `exact ModuleCat.subsingleton_of_isZero (L.isZero_of_isGE 0 i (lt_of_not_ge h))`.",
+   "issue": "Lines 181\u2013183 manually re-derive negative-degree homology vanishing of `L` via `L.isZero_homology_of_isZero_X`, `F.map_isZero`, and `K.isZero_of_isStrictlyGE`.",
+   "line": 181
+  },
+  {
+   "evidence": "`TauCeti/Algebra/Homology/HomologicalComplex/ZeroDifferential.lean:97` (`HomologicalComplex.XIsoHomologyOfDEqZero`) applies to every degree `i` using `hL`, making the `i \u2260 j` reduction through `L.homology i` unnecessary.",
+   "file": "TauCeti/Algebra/Homology/ModuleCat/RankLocus.lean",
+   "fix": "Move `\u2190 (L.XIsoHomologyOfDEqZero i (hL _ _) (hL _ _)).toLinearEquiv.rank_eq` into the `rw` on line 319 before `by_cases hi : i = j`, then conclude the `i \u2260 j` branch directly from `ModuleCat.subsingleton_of_isZero (F.map_isZero (ModuleCat.isZero_of_subsingleton _))` on `F.obj (K.homology i)` (or use `(L.sc i).isZero_homology_of_isZero_X\u2082`).",
+   "issue": "The `i \u2260 j` branch calls the redundant wrapper `L.isZero_homology_of_isZero_X` even though `L` has zero differentials and line 322 already rewrites `L.homology` to `L.X` via `L.XIsoHomologyOfDEqZero`.",
+   "line": 328
+  }
+ ],
+ "head_sha": "2e56e6d7235448301f43ea13f13cd956890f8418",
+ "merge_base_sha": "158368fae077f8a205ba5e719301c313f12b12de",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 62018,
+ "prices_sha": "c233c8f129cf",
+ "prompt_policy": "reactivation",
+ "prompt_sha256": "75154e27e68ee27f20b5a7b4ff955f5eaaa6adc7ef32f0cd825608f683596ceb",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "reuse",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "c4fad1e9b1139dd19b49cd283e8b612834a227dc",
+ "rubrics_version": "fd8e90c2187181ab",
+ "run_id": "r-20261221T091149Z-62018-reuse-7230a3",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-21T09:11:49Z",
+ "submitted_by": "kim-em",
+ "summary": "The PR adds a thin wrapper `HomologicalComplex.isZero_homology_of_isZero_X` over Mathlib's `ShortComplex.isZero_homology_of_isZero_X\u2082` whose callers all re-derive existing Mathlib and TauCeti lemmas (`HomologicalComplex.map_isStrictlySupported`, `CochainComplex.isZero_of_isGE`, `HomologicalComplex.fiberHomologyRank_eq_zero_iff`, and `HomologicalComplex.XIsoHomologyOfDEqZero`).",
+ "tool_trace": [
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Homology/HomologicalComplex/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Homology/ShortComplex/Homology.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Homology/Split.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Homology/ModuleCat/RankLocus.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Modules/AffineGlobalSections.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Cohomology/HigherDirectImage/RankLocus.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/VectorBundle/Affine/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Cohomology/HigherDirectImage/Spec.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Cohomology/HigherDirectImage/FiniteProjectiveModel.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Homology/ShortComplex/HomologicalComplex.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Homology/Embedding/CochainComplex.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Homology/Embedding/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Homology/ShortComplex/Exact.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Homology/ShortComplex/HomologicalComplex.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Homology/ShortComplex/Homology.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Homology/Embedding/IsSupported.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Homology/HomologicalComplex/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Homology/EulerCharacteristic/Fiber.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Homology/ModuleCat/FiberVanishing.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Homology/HomologicalComplex/ZeroDifferential.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Homology/Boundaries.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Homology/EulerCharacteristic/Finite.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/VectorBundle/FixedRank.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/VectorBundle/OpenCover.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/VectorBundle/FiniteLocallyFree.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Homology/Embedding/CochainComplex.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Homology/Embedding/HomotopyEquiv.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Modules/Tilde/ComplexPullback.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Modules/Restriction/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Modules/Pullback/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Modules/Pullback/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Modules/Pullback/FreeTrivialization.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/VectorBundle/DenseOpen.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Modules/Sheaf.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Modules/Tilde/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Modules/PseudoCoherent/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/NormalCone/Regular/NormalBundle.lean",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 131,
+  "total_calls": 138,
+  "trace_truncated": true
+ },
+ "transcript_blob": "cefd4d5a4c136acf2742bf936981477f283a8bf88cb3a6f5fe4f25c88d619551",
+ "usage": {
+  "cache_read_input_tokens": 8767727,
+  "input_tokens": 819256,
+  "output_tokens": 70825,
+  "reasoning_output_tokens": 48432
+ },
+ "verdict": "request_changes"
+}
