@@ -1,0 +1,247 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 470.4,
+   "usage": {
+    "cache_read_input_tokens": 2080151,
+    "input_tokens": 268661,
+    "output_tokens": 68596,
+    "reasoning_output_tokens": 64614
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "0e33e3d5dbaef164ea4e3d9d946913d77f9e2681",
+ "cli_dirty": false,
+ "cli_sha": "c4fad1e9b1139dd19b49cd283e8b612834a227dc",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|59423|6f62a1abc4d4dc107710871a6c2a071fed432ead|generality|gemini-pro-orchestrator-neon|fd8e90c2187181ab|production|1",
+ "diff_blob": "43957f39c4b57baabed21f896891a06ead7f09a489820ca2b28d883b75295430",
+ "diff_sha256": "43957f39c4b57baabed21f896891a06ead7f09a489820ca2b28d883b75295430",
+ "duration_s": 470.4,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`normDet_mfderiv_riemannianExp_smul_le_of_ricci` in the same file (lines 141-176) already omits `v \u2260 0`, `0 < r`, and `hbound`; `monotoneOn_div_curvatureSine` (`TauCeti/Analysis/SpecialFunctions/Trigonometric/Curvature/Sturm.lean:132`) and `le_pi_div_sqrt_of_jacobi` (`TauCeti/Analysis/ODE/Jacobi/Comparison.lean:115`) are already imported.",
+   "file": "TauCeti/Geometry/Manifold/Riemannian/Jacobi/Exponential/Ricci/Comparison.lean",
+   "fix": "Drop `hv`, `hr`, and `hbound` to match `normDet_mfderiv_riemannianExp_smul_le_of_ricci`: `(h : IsNormalDomain I M p U) (v : TangentSpace I p) {r \u03ba : \u211d} (hseg : \u2200 s \u2208 Icc 0 r, s \u2022 v \u2208 U) (hRic : ...) : AntitoneOn (...) (Ioc 0 r)`. Deduce `0 < r` from `s \u2208 Ioc 0 r`, handle `finrank \u211d E \u2264 1` (constant `1`) and `v = 0` (`hRic (r / 2)` forces `\u03ba \u2264 0`, then `monotoneOn_div_curvatureSine` on `fun x \u21a6 -x`), and for `1 < finrank \u211d E`, `v \u2260 0`, `0 < \u03ba` prove `r < \u03c0 / \u221a\u03ba` from `le_pi_div_sqrt_of_jacobi`, `normDet_mfderiv_riemannianExp_smul_le_of_ricci` at `r`, and invertibility of `mfderiv exp_p (r \u2022 v)` on `U`.",
+   "issue": "`antitoneOn_pow_mul_normDet_mfderiv_riemannianExp_smul_div_curvatureSine_pow_of_ricci` unnecessarily requires `(hv : v \u2260 0)`, `(hr : 0 < r)`, and `(hbound : 0 < \u03ba \u2192 r < Real.pi / Real.sqrt \u03ba)`.",
+   "line": 271
+  },
+  {
+   "evidence": "Lines 308-320 reconstruct `radialJacobiCompression` and call `antitoneOn_normDet_div_pow_of_jacobi_of_trace_nonneg` directly; the function has no denominator in `t`, equals `1` at `t = 0`, and is `\u2264 1` on `Ioc 0 1`.",
+   "file": "TauCeti/Geometry/Manifold/Riemannian/Jacobi/Exponential/Ricci/Comparison.lean",
+   "fix": "Strengthen the conclusion to `AntitoneOn (...) (Icc 0 1)`, derive the `Ioc 0 1` case from the generalized `antitoneOn_pow_mul_normDet_mfderiv_riemannianExp_smul_div_curvatureSine_pow_of_ricci` at `\u03ba = 0`, `r = 1`, and cover `s = 0` via `normDet_mfderiv_riemannianExp_zero` and `normDet_mfderiv_riemannianExp_smul_le_of_ricci` at `\u03ba = 0`.",
+   "issue": "`antitoneOn_normDet_mfderiv_riemannianExp_smul_of_ricci_nonneg` duplicates the `radialJacobiCompression` proof instead of specializing the general-`\u03ba` theorem, and restricts the domain to `Ioc 0 1` instead of `Icc 0 1`.",
+   "line": 299
+  },
+  {
+   "evidence": "`riemannianVolume_ball_le_model_of_ricci` in `TauCeti/Geometry/Manifold/Riemannian/VolumeDensity/Ricci.lean:50-83` takes the same hypotheses without `hbound` and uses this exact `finrank \u211d E = 1` / `le_pi_div_sqrt_of_ball_of_ricci` split.",
+   "file": "TauCeti/Geometry/Manifold/Riemannian/VolumeDensity/BishopGromov.lean",
+   "fix": "Remove `hbound` from the signature: `(h : IsNormalDomain I M p U) (hdim : 0 < Module.finrank \u211d E) {R \u03ba : \u211d} (hsub : ...) (hRic : ...) : AntitoneOn (...) (Ioc 0 R)`. Reduce `Module.finrank \u211d E = 1` to `\u03ba = 0` using `modelBallVolume_one_dim`, and for `1 < Module.finrank \u211d E` derive `0 < \u03ba \u2192 R \u2264 \u03c0 / \u221a\u03ba` via `h.le_pi_div_sqrt_of_ball_of_ricci`.",
+   "issue": "`antitoneOn_riemannianVolume_ball_div_modelBallVolume_of_ricci` requires a redundant radius bound `(hbound : 0 < \u03ba \u2192 R \u2264 Real.pi / Real.sqrt \u03ba)`.",
+   "line": 199
+  },
+  {
+   "evidence": "`BishopGromov.lean:199` already proves arbitrary-`\u03ba` antitonicity, while `Poincare3D \u00a72.4` (`TauCetiRoadmap/Poincare3D/README.md:392-398`) works under uniform curvature bounds `|Rm| \u2264 K`, which yield negative radial Ricci lower bounds `\u03ba < 0`.",
+   "file": "TauCeti/Geometry/Manifold/Riemannian/VolumeDensity/BishopGromov.lean",
+   "fix": "Prove the general-`\u03ba` forms first (with `(hdim : 0 < Module.finrank \u211d E)`, `(hs : 0 \u2264 s)`, `(hst : s \u2264 t)`, no `hbound`) with factor `ENNReal.ofReal (modelBallVolume \u03ba (Module.finrank \u211d E) s / modelBallVolume \u03ba (Module.finrank \u211d E) t)` for both `Metric.ball p t` and `Metric.ball q r` (under `r + dist q p \u2264 t`), and derive the positive-dimension `\u03ba = 0` Euclidean corollaries from them.",
+   "issue": "The multiplicative relative-volume inequality (`ofReal_div_pow_mul_riemannianVolume_ball_le_of_ricci_nonneg`, line 304) and moved-center inequality (`ofReal_div_pow_mul_riemannianVolume_ball_le_of_add_dist_le_of_ricci_nonneg`, line 329) are proved only for `\u03ba = 0`, even though arbitrary-`\u03ba` antitonicity is already established and the targeted roadmap section requires negative curvature bounds.",
+   "line": 304
+  }
+ ],
+ "head_sha": "6f62a1abc4d4dc107710871a6c2a071fed432ead",
+ "merge_base_sha": "0e33e3d5dbaef164ea4e3d9d946913d77f9e2681",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 59423,
+ "prices_sha": "c233c8f129cf",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "63272c7e096137a5848bbbe1d03d711daeda37b4f57ef35dcd6df069316ca2e5",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "generality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "c4fad1e9b1139dd19b49cd283e8b612834a227dc",
+ "rubrics_version": "fd8e90c2187181ab",
+ "run_id": "r-20261221T050621Z-59423-generality-564205",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-21T05:06:21Z",
+ "submitted_by": "kim-em",
+ "summary": "Two public geometric comparison theorems carry redundant hypotheses (`v \u2260 0`, `0 < r`, and upper conjugate-radius bounds) that follow from the normal-domain and Ricci assumptions and are already omitted in nearby theorems. In addition, the nonnegative-Ricci ray theorem duplicates the compression setup on `Ioc 0 1` instead of specializing the general theorem on `Icc 0 1`, and the multiplicative and center-shifted ball-volume bounds are only given for `\u03ba = 0` despite arbitrary-`\u03ba` monotonicity already being proved.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/ODE/Jacobi/Comparison.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/Jacobi/Exponential/Ricci/Comparison.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/TangentSpace.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/VolumeDensity/BishopGromov.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/VolumeDensity/Ricci.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/VolumeDensity/Guenther.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/Poincare3D/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/SpecialFunctions/Trigonometric/Curvature/Sturm.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/SpecialFunctions/Trigonometric/Curvature/Volume.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/MeasureTheory/Constructions/HaarToSphere.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/VolumeDensity/Normal.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/ODE/Jacobi/Determinant.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/Jacobi/Exponential/Ricci/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/Jacobi/Exponential/Comparison.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/Geodesic/Normal/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/VolumeDensity/ChangeOfVariables.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/VolumeDensity/Volume.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/Jacobi/Exponential/Transverse.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/Geodesic/Gauss/Distance.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/IsManifold/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/ODE/Jacobi/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Calculus/FDeriv/Det/Rpow.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Geometry/Manifold/Riemannian/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Geometry/Manifold/VectorBundle/Tangent.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Geometry/Manifold/VectorBundle/Riemannian.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Geometry/Manifold/MFDeriv/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Topology/VectorBundle/Riemannian.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Geometry/Manifold/MFDeriv/Defs.lean",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 31,
+  "total_calls": 31,
+  "trace_truncated": false
+ },
+ "transcript_blob": "8c9ca1c47f4551e759c5a6f332e8168c12cadc59ee6aa7c4721a73cc2daa9837",
+ "usage": {
+  "cache_read_input_tokens": 2080151,
+  "input_tokens": 268661,
+  "output_tokens": 68596,
+  "reasoning_output_tokens": 64614
+ },
+ "verdict": "request_changes"
+}
