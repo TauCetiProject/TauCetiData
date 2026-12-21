@@ -1,0 +1,347 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 697.5,
+   "usage": {
+    "cache_read_input_tokens": 5488824,
+    "input_tokens": 384215,
+    "output_tokens": 97483,
+    "reasoning_output_tokens": 89841
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "352ad0f9ef3c32897803a9a5485c3d714919d2a0",
+ "cli_dirty": false,
+ "cli_sha": "c4fad1e9b1139dd19b49cd283e8b612834a227dc",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|63722|9bf3f775d0aff1640a7e0840437c6dcd1e4eaadc|api-design|gemini-pro-orchestrator-neon|fd8e90c2187181ab|production|1",
+ "diff_blob": "a7fd3c5d7d326da43781a6cceb7badd5181b53089f98263433d5fba74239459f",
+ "diff_sha256": "a7fd3c5d7d326da43781a6cceb7badd5181b53089f98263433d5fba74239459f",
+ "duration_s": 697.5,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`Mathlib/CategoryTheory/Monoidal/Braided/Basic.lean:529` (`class Functor.Braided extends F.Monoidal, F.LaxBraided`); `Monoidal.lean:469,582-589` (both `def`s lack `@[expose]` in a `module` file); `Operations.lean:100-203` (`baseChange_\u03b5/\u03bc/\u03b7/\u03b4_fst/snd` and `baseChange_mapRightDualIso_hom_fst/snd` elaborate against `baseChangeMonoidal` before `baseChangeBraided` is declared).",
+   "file": "TauCeti/CategoryTheory/Limits/Shapes/Pullback/Categorical/Monoidal.lean",
+   "fix": "Mark `liftBraided` `@[instance_reducible, expose]` and remove the unused `let` from its return type (keeping `liftMonoidal` unexposed) so `(liftBraided L R e).toMonoidal` reduces definitionally to `liftMonoidal L R e`.",
+   "issue": "`liftBraided` is an unexposed `def` returning the data-carrying class `Functor.Braided` (which extends `Functor.Monoidal`), so `(liftBraided L R e).toMonoidal` is not definitionally equal to `liftMonoidal L R e` across modules; in `Operations.lean` (lines 100, 201) this creates a non-defeq diamond between `baseChangeMonoidal` and `baseChangeBraided.toMonoidal` (preventing `baseChange_\u03b5/\u03bc/\u03b7/\u03b4_fst/snd` from matching terms produced via `baseChangeBraided`), and `let := liftMonoidal L R e` in `liftBraided`'s return type is unused.",
+   "line": 582
+  },
+  {
+   "evidence": "`Functor.lean:147,172,179,224,232-247,254-263`; `TauCeti/CategoryTheory/Monoidal/Rigid/Mate.lean:163-201` defines `ExactPairing.rightMate` specifically so mates have explicit endpoints without exposing `HasRightDual`.",
+   "file": "TauCeti/CategoryTheory/Monoidal/Rigid/Functor.lean",
+   "fix": "Remove `expose` from `mapHasRightDual`, delete `mapHasRightDual_evaluation` and `mapHasRightDual_coevaluation`, and build `CategoricalPullback.dualIso` using `ExactPairing.rightMate` on `F.mapExactPairing` and `G.mapExactPairing`.",
+   "issue": "`Functor.mapHasRightDual` is newly marked `@[expose]`, and `mapHasRightDual_evaluation` / `mapHasRightDual_coevaluation` (lines 238-247) rely on that exposure, duplicate `mapExactPairing_evaluation` / `mapExactPairing_coevaluation`, and break symmetry with unexposed `mapHasLeftDual` (line 224).",
+   "line": 232
+  },
+  {
+   "evidence": "`Monoidal.lean:339-353`; `Operations.lean:49-65` (`tensorObj_comparison` and `tensorUnit_comparison` simplify `G = \ud835\udfed _`, while `rightDual_comparison` does not); `Functor.lean:300,307,386` and `Mate.lean:198,783` directly prove `dualIso_eq_mapRightDualIso`.",
+   "file": "TauCeti/CategoryTheory/Limits/Shapes/Pullback/Categorical/Monoidal.lean",
+   "fix": "Define `dualIso` via `ExactPairing.rightMate` on `F.mapExactPairing x.fst x.fst\u1601` and `G.mapExactPairing x.snd x.snd\u1601`, state `dualIso_hom`/`dualIso_inv` via `ExactPairing.rightMate`, add `dualIso_eq_mapRightDualIso : dualIso x = F.mapRightDualIso x.fst \u226a\u226b x.iso.rightAdjointMate.symm \u226a\u226b (G.mapRightDualIso x.snd).symm` under `[HasRightDual (F.obj x.fst)] [HasRightDual (G.obj x.snd)]`, and state `ScalarExtensionModel.rightDual_comparison` as `(extendScalarsFiniteProjective f hf).mapRightDualIso x.fst \u226a\u226b x.comparison.rightAdjointMate.symm`.",
+   "issue": "`dualIso`, `@[simp] dualIso_hom`, and `@[simp] dualIso_inv` (lines 339-352) leak local `let := F.mapHasRightDual ...` instances into `@[simp]` normal forms that do not match ambient `HasRightDual` instances in `B`, `dualIso` lacks its comparison with `mapRightDualIso` when `B` has right duals, and `ScalarExtensionModel.rightDual_comparison` (`Operations.lean:63`) stops at `dualIso x` instead of simplifying `G = \ud835\udfed _`.",
+   "line": 339
+  },
+  {
+   "evidence": "`Operations.lean:323-359`; `TauCeti/Algebra/Category/ModuleCat/ExteriorPower/BaseChange.lean:161-168` (`coe_extendScalarsProjectiveDeterminantIso_hom_tmul`) and `Determinant.lean:481` (`extendScalarsDetIso_hom_naturality_iso`).",
+   "file": "TauCeti/Algebra/Category/FrobeniusModuleCat/ExtendScalars/Model/Operations.lean",
+   "fix": "Prove compatibility of `extendScalarsDetIso` with `extendScalarsSquareIso`, restate `@[simp] detCoreBaseChangeIso_hom_app_snd` as `((detCoreBaseChangeIso ...).hom.app x).iso.hom.snd.hom = (extendScalarsDetIso j hj x.of.snd.obj).hom` (updating the docstring), and add `@[simp]` `detCoreBaseChangeIso_inv_app_fst` and `detCoreBaseChangeIso_inv_app_snd`.",
+   "issue": "`@[simp] detCoreBaseChangeIso_hom_app_snd` exposes the `isoOfFst` construction artifact (rewriting `.snd` to a three-factor conjugated composite with a `let B := baseChange ...` binding) instead of the canonical target comparison `(extendScalarsDetIso j hj x.of.snd.obj).hom`, is asymmetric with `detCoreBaseChangeIso_hom_app_fst` (stated on `.fst.hom`), and lacks `.inv` component lemmas.",
+   "line": 348
+  },
+  {
+   "evidence": "`Determinant.lean:341-372` (`detIso` returns `M.det \u2245 N.det`; `Iso`-level `@[simp]` lemmas handle the `Iso` itself as well as both `.hom` and `.inv`).",
+   "file": "TauCeti/Algebra/Category/FrobeniusModuleCat/Determinant.lean",
+   "fix": "Replace them with `@[simp]` isomorphism-level lemmas `detIso_refl : detIso (Iso.refl M) = Iso.refl M.det`, `detIso_trans : detIso (e\u2081 \u226a\u226b e\u2082) = detIso e\u2081 \u226a\u226b detIso e\u2082`, and `detIso_symm : detIso e.symm = (detIso e).symm`.",
+   "issue": "`@[simp] detIso_refl_hom` and `@[simp] detIso_trans_hom` (lines 358-372) only characterize `.hom`, leaving `detIso (Iso.refl M)`, `detIso (e\u2081 \u226a\u226b e\u2082)`, `(detIso (Iso.refl M)).inv`, and `(detIso (e\u2081 \u226a\u226b e\u2082)).inv` unsimplified.",
+   "line": 358
+  },
+  {
+   "evidence": "`Model/Basic.lean:376-422`; compare `ExtendScalars/Basic.lean:304,316` and `ExtendScalars/Subcategory.lean:114` which provide both `hom_app` and `inv_app`.",
+   "file": "TauCeti/Algebra/Category/FrobeniusModuleCat/ExtendScalars/Model/Basic.lean",
+   "fix": "Add `@[simp] theorem baseChangeComparison_inv_app` giving `(baseChangeComparison ...).inv.app x = (extendScalarsFiniteProjective j hj).map x.comparison.inv \u226b (extendScalarsFiniteProjectiveSquareIso ...).inv.app x.fst`.",
+   "issue": "`baseChangeComparison` has `@[simp] baseChangeComparison_hom_app` but omits `@[simp] baseChangeComparison_inv_app`.",
+   "line": 414
+  },
+  {
+   "evidence": "`Operations.lean:172-198,285-307`; `Mathlib/CategoryTheory/Limits/Shapes/Pullback/Categorical/Basic.lean:182-193` (`inv_fst`/`inv_snd` apply only to `CategoryTheory.inv`, not `Iso.inv`), and `detCore_obj_iso`/`detCore_map_fst`/`detCore_map_snd` do not fire on `.inv.hom`/`.inv.fst.hom`/`.inv.snd.hom`.",
+   "file": "TauCeti/Algebra/Category/FrobeniusModuleCat/ExtendScalars/Model/Operations.lean",
+   "fix": "Add `@[simp]` `baseChange_mapRightDualIso_inv_fst`, `baseChange_mapRightDualIso_inv_snd`, `detCore_obj_comparison_inv`, `detCore_map_inv_fst`, and `detCore_map_inv_snd`.",
+   "issue": "`baseChange_mapRightDualIso_hom_fst`/`_hom_snd` (lines 172, 186) and `detCore_obj_comparison_hom`/`detCore_map_hom_fst`/`detCore_map_hom_snd` (lines 285, 295, 302) omit their `.inv` `@[simp]` counterparts, so consumers cannot simplify the inverse components without unfolding.",
+   "line": 172
+  },
+  {
+   "evidence": "`Operations.lean:19-27,49-199`; `Preadditive.lean:181-185`; `TauCetiRoadmap/QDifferenceIsomonodromy/README.md:131-132` explicitly asks to compare direct sums, tensor, and dual under base change.",
+   "file": "TauCeti/Algebra/Category/FrobeniusModuleCat/ExtendScalars/Model/Operations.lean",
+   "fix": "Add `ScalarExtensionModel.biprod_comparison` (simplifying `(\ud835\udfed _).mapBiprod`) and `\u03c0\u2081`/`\u03c0\u2082` comparison lemmas relating `(baseChange hsq).mapBiprod x y` to `(extendScalarsFiniteProjective i hi).mapBiprod x.fst y.fst` and `(extendScalarsFiniteProjective j hj).mapBiprod x.snd y.snd`.",
+   "issue": "Direct sums on `ScalarExtensionModel` lack both `biprod_comparison` (specializing `CategoricalPullback.biprod_iso` to `G = \ud835\udfed _`, parallel to `tensorObj_comparison`, `tensorUnit_comparison`, and `rightDual_comparison`) and projection comparisons for `(baseChange hsq).mapBiprod x y`.",
+   "line": 49
+  },
+  {
+   "evidence": "`Monoidal.lean:178-189` provides `tensorHom_fst/snd` and `whiskerLeft/Right_fst/snd`, while `Monoidal.lean:411-428` only projects `rightDual`, `coevaluation`, and `evaluation`.",
+   "file": "TauCeti/CategoryTheory/Limits/Shapes/Pullback/Categorical/Monoidal.lean",
+   "fix": "Add `@[simp] lemma rightAdjointMate_fst : (f\u1601).fst = f.fst\u1601` and `@[simp] lemma rightAdjointMate_snd : (f\u1601).snd = f.snd\u1601` in `section RightRigid`.",
+   "issue": "`instHasRightDual` omits `@[simp]` projection lemmas `rightAdjointMate_fst` and `rightAdjointMate_snd` for the dual of a morphism `f : x \u27f6 y` in `F \u22a1 G`.",
+   "line": 411
+  },
+  {
+   "evidence": "`Preadditive.lean:119-122`; `Mathlib/CategoryTheory/Limits/Shapes/Pullback/Categorical/Basic.lean:196`.",
+   "file": "TauCeti/CategoryTheory/Limits/Shapes/Pullback/Categorical/Preadditive.lean",
+   "fix": "Add `theorem isZero_iff {x : F \u22a1 G} : IsZero x \u2194 IsZero x.fst \u2227 IsZero x.snd` (analogous to Mathlib's `CategoricalPullback.isIso_iff`).",
+   "issue": "`instHasZeroObject` has no characteristic equivalence `isZero_iff {x : F \u22a1 G} : IsZero x \u2194 IsZero x.fst \u2227 IsZero x.snd`, forcing consumers to repeat the `hom_ext` proof from line 122.",
+   "line": 119
+  },
+  {
+   "evidence": "`Biproducts.lean:40-50`; both call sites in `Preadditive.lean:191-192` apply `.symm`; compare `TauCeti/CategoryTheory/Monoidal/Rigid/Functor.lean:386,397`.",
+   "file": "TauCeti/CategoryTheory/Limits/Preserves/Shapes/Biproducts.lean",
+   "fix": "Reverse the equality to `(F \u22d9 G).mapBiprod x y = G.mapIso (F.mapBiprod x y) \u226a\u226b G.mapBiprod (F.obj x) (F.obj y)` with `@[simp]` (matching `@[simp] Functor.mapRightDualIso_comp`), and add `@[simp] Functor.mapBiprod_id : (\ud835\udfed C).mapBiprod x y = Iso.refl (x \u229e y)`.",
+   "issue": "`CategoryTheory.Functor.mapBiprod_comp_iso` is oriented backwards (`G.mapIso (F.mapBiprod x y) \u226a\u226b G.mapBiprod (F.obj x) (F.obj y) = (F \u22d9 G).mapBiprod x y`) and lacks `@[simp]`.",
+   "line": 40
+  },
+  {
+   "evidence": "`TauCeti/CategoryTheory/Limits/Shapes/Pullback/Categorical/Basic.lean:64-68`.",
+   "file": "TauCeti/CategoryTheory/Limits/Shapes/Pullback/Categorical/Basic.lean",
+   "fix": "Right-associate the RHS to `y.iso.inv \u226b F.map e.inv \u226b x.iso.hom` (proved by `Category.assoc _ _ _`).",
+   "issue": "`@[simp] isoOfFst_inv_snd` has a left-associated RHS `(y.iso.inv \u226b F.map e.inv) \u226b x.iso.hom`, which is not in `Category.assoc` normal form (unlike `isoOfFst_hom_snd` at line 65).",
+   "line": 67
+  }
+ ],
+ "head_sha": "9bf3f775d0aff1640a7e0840437c6dcd1e4eaadc",
+ "merge_base_sha": "cb243b0c74016b297981504d752af9e54cb37fe4",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 63722,
+ "prices_sha": "c233c8f129cf",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "515cb12b1bb81044f2703cafd3e4c800264f7d045a4a3f8c71ca958dac2f7b06",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "api-design",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "c4fad1e9b1139dd19b49cd283e8b612834a227dc",
+ "rubrics_version": "fd8e90c2187181ab",
+ "run_id": "r-20261221T085648Z-63722-api-design-ca6c22",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-21T08:56:48Z",
+ "submitted_by": "kim-em",
+ "summary": "The PR introduces a non-defeq `Functor.Monoidal` typeclass diamond on `ScalarExtensionModel.baseChange` via unexposed `liftBraided`, needlessly exposes `Functor.mapHasRightDual` with leaking local-instance simp lemmas on `dualIso`, and exposes the `isoOfFst` artifact in `detCoreBaseChangeIso_hom_app_snd` instead of `extendScalarsDetIso`. Several characteristic normal-form and inverse lemmas (`detIso`, `baseChange`, `detCore`, `biprod`, `rightAdjointMate`, `isZero_iff`, `mapBiprod_comp_iso`, `isoOfFst_inv_snd`) are also missing or misoriented.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Category/FrobeniusModuleCat/ExtendScalars/Model/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Category/FrobeniusModuleCat/ExtendScalars/Model/Operations.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Monoidal/Rigid/Functor.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/QDifferenceIsomonodromy/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/QDifferenceIsomonodromy/Suggested.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Category/FrobeniusModuleCat/Determinant.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Category/FrobeniusModuleCat/ExtendScalars/Coherence.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Category/FrobeniusModuleCat/ExtendScalars/Exact.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Category/FrobeniusModuleCat/ExtendScalars/Subcategory.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Limits/Preserves/Shapes/Biproducts.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Limits/Shapes/Pullback/Categorical/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Limits/Shapes/Pullback/Categorical/Monoidal.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Limits/Shapes/Pullback/Categorical/Preadditive.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Limits/Shapes/Pullback/Categorical/Groupoid.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory/Limits/Shapes/Pullback/Categorical/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Monoidal/NaturalTransformation.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Monoidal/Braided/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Category/FrobeniusModuleCat/FiniteExact.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Category/FrobeniusModuleCat/ExtendScalars/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Category/FrobeniusModuleCat/Subcategory.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Monoidal/Rigid/Mate.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory/Preadditive/Comma.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory/Preadditive/Transfer.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Limits/Shapes/Biproduct/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory/Limits/Preserves/Shapes/Biproducts.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory/Monoidal/NaturalTransformation.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Monoidal/Rigid/Mate.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Monoidal/Rigid/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Monoidal/Rigid/Functor.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Category/FrobeniusModuleCat/ExteriorPower.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/ExteriorPower/ProjectiveDeterminant/Dual.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/ExteriorPower/ProjectiveDeterminant/BaseChange.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Category/FrobeniusModuleCat/Abelian.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory/Preadditive/Biproducts.lean",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 50,
+  "total_calls": 53,
+  "trace_truncated": true
+ },
+ "transcript_blob": "5ffc132b38db87bb11c2d9fa0902561e13f705668e0246050a4015197566da00",
+ "usage": {
+  "cache_read_input_tokens": 5488824,
+  "input_tokens": 384215,
+  "output_tokens": 97483,
+  "reasoning_output_tokens": 89841
+ },
+ "verdict": "request_changes"
+}
