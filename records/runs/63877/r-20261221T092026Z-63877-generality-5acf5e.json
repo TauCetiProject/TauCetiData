@@ -1,0 +1,277 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 586.2,
+   "usage": {
+    "cache_read_input_tokens": 2402193,
+    "input_tokens": 347952,
+    "output_tokens": 86883,
+    "reasoning_output_tokens": 81993
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "158368fae077f8a205ba5e719301c313f12b12de",
+ "cli_dirty": false,
+ "cli_sha": "c4fad1e9b1139dd19b49cd283e8b612834a227dc",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|63877|22fbb8f1f08731689e13b5a374d211f778881f91|generality|gemini-pro-orchestrator-neon|fd8e90c2187181ab|production|1",
+ "diff_blob": "3786db3437bd9c831561dc4406a5ab83d5a4817eb75b02a521c877cb069874d6",
+ "diff_sha256": "3786db3437bd9c831561dc4406a5ab83d5a4817eb75b02a521c877cb069874d6",
+ "duration_s": 586.2,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`mul_logBasisFactor` (lines 362\u2013364) immediately extracts `IsUnit.prod_iff.mp hu i hi`, `isUnit_logBasisFactor` (lines 371\u2013373) does the same only in the `i \u2208 s` branch, and `prod_inter_mul_prod_logBasisFactor` (line 387) invokes `mul_logBasisFactor` only for `i \u2208 I \u2229 s`.",
+   "file": "TauCeti/RingTheory/DeRham/Logarithmic/Basic.lean",
+   "fix": "Weaken `hu` to `(hu : IsUnit (algebraMap R T (x i)))` in `mul_logBasisFactor`, `(hu : i \u2208 s \u2192 IsUnit (algebraMap R T (x i)))` in `isUnit_logBasisFactor`, and `(hu : \u2200 i \u2208 I \u2229 s, IsUnit (algebraMap R T (x i)))` in `prod_inter_mul_prod_logBasisFactor` and `prod_mul_prod_logBasisFactor_eq_prod_sdiff`.",
+   "issue": "`mul_logBasisFactor` (line 359), `isUnit_logBasisFactor` (line 367), `prod_inter_mul_prod_logBasisFactor` (line 380), and `prod_mul_prod_logBasisFactor_eq_prod_sdiff` (line 391) all assume `hu : IsUnit (algebraMap R T (\u220f j \u2208 s, x j))` for the whole divisor, though their proofs only invert `algebraMap R T (x i)` at `i` or on `I \u2229 s`.",
+   "line": 359
+  },
+  {
+   "evidence": "`extDeriv_\u03b9_logBasisFactor_smul_D` (line 416) already uses `Ring.inverse_non_unit` to avoid `IsUnit`; if some `i \u2208 J.val \u2229 s` is not a unit, `logBasisFactor T x s i = 0`, so the product over `J.val` is `0` and lies in `logForms` by `Submodule.zero_mem`.",
+   "file": "TauCeti/RingTheory/DeRham/Logarithmic/Basic.lean",
+   "fix": "Drop `hu` from `prod_logBasisFactor_smul_\u03b9Multi_family_D_mem_logForms` by splitting on `\u2200 i \u2208 J.val \u2229 s, IsUnit (algebraMap R T (x i))`: use the weakened `prod_mul_prod_logBasisFactor_eq_prod_sdiff` in the unit branch, and in the non-unit branch use `Ring.inverse_non_unit` to reduce the form to `0 \u2208 logForms`.",
+   "issue": "`prod_logBasisFactor_smul_\u03b9Multi_family_D_mem_logForms` takes `(hu : IsUnit (algebraMap R T (\u220f j \u2208 s, x j)))`, which is unused mathematically and contradicted by `extDeriv_\u03b9_logBasisFactor_smul_D` (line 405) and `d_prod_logBasisFactor_smul_\u03b9Multi_family_D` (line 427) right above it.",
+   "line": 460
+  },
+  {
+   "evidence": "`logFormsCoordinateContractionCoeffMap` (line 170), `projectionToForms` (line 225), and `logFormsCoordinateContractionValue` (line 597) already omit `Fact`; the only genuine uses of invertibility in `Residue.lean` are `coe_logFormsCoordinateProjection_logFormsBasisOne_of_mem_erase` (line 402, single index `j`) and `coe_logFormsCoordinateProjection_pullbackLogForms_basis_of_notMem` (line 745, vacuous at `n = 0`).",
+   "file": "TauCeti/RingTheory/DeRham/Logarithmic/Residue.lean",
+   "fix": "Remove the section-level `Fact` once `prod_logBasisFactor_smul_\u03b9Multi_family_D_mem_logForms` drops `hu`; take `(hu : IsUnit (algebraMap Q Tk (\u03c0 (x j))))` on `coe_logFormsCoordinateProjection_logFormsBasisOne_of_mem_erase` (line 393, with RHS `dlogForm A Tk hu.unit`) and `(hu : IsUnit (algebraMap Q Tk (\u220f j \u2208 s.erase k, \u03c0 (x j))))` only on `logFormsCoordinateProjection_pullbackLogForms_of_D_map_eq_zero` (line 807) and its corollaries (lines 817, 830).",
+   "issue": "`section EraseDefs` (line 72) and `section Core` (line 165) require `[Fact (IsUnit (algebraMap Q Tk (\u220f j \u2208 s.erase k, \u03c0 (x j))))]`, propagating an unneeded invertibility assumption to `logFormsCoordinateProjection` (line 281), `logFormsCoordinateContraction` (line 311), and over 20 downstream theorems (including degree-0 projection/contraction where `Tk = Q` needs no localization, `logFormsCoordinateProjection_pullbackLogForms_zero` at line 797, `logFormsCoordinateContraction_pullbackLogForms` at line 842, and `logFormsCoordinateContraction_of_coe_eq_dlogForm_mul_add*` at lines 941 and 960).",
+   "line": 165
+  },
+  {
+   "evidence": "`logFormsCoordinateProjection_pullbackLogForms_of_D_map_eq_zero` (line 807) only needs `D A Tk (algebraMap Q Tk (\u03c0 (x k))) = 0`, and `logFormsCoordinateContraction_pullbackLogForms` (line 842) and `logFormsCoordinateContraction_of_coe_eq_dlogForm_mul_add*` (lines 942, 961) all use `algebraMap Q Tk (\u03c0 (x k)) = 0`.",
+   "file": "TauCeti/RingTheory/DeRham/Logarithmic/Residue.lean",
+   "fix": "Weaken the hypothesis to `(hxk : algebraMap Q Tk (\u03c0 (x k)) = 0)` and derive the theorem directly from `logFormsCoordinateProjection_pullbackLogForms_of_D_map_eq_zero` via `by rw [hxk, map_zero]`.",
+   "issue": "`logFormsCoordinateProjection_pullbackLogForms` assumes `(hxk : \u03c0 (x k) = 0)`, which is strictly stronger than `algebraMap Q Tk (\u03c0 (x k)) = 0` and contradicted by nearby theorems in the same section.",
+   "line": 830
+  },
+  {
+   "evidence": "`logFormsCoordinateContractionValue` (line 597) and `logFormsCoordinateContractionValue_logFormsWedge` (line 635) are already public; lines 892\u2013897 duplicate the vanishing rewrite from line 877, and callers with arbitrary `{n : \u2115}` cannot invoke line 899 without case-splitting on `n`.",
+   "file": "TauCeti/RingTheory/DeRham/Logarithmic/Residue.lean",
+   "fix": "Prove the general `{p q : \u2115}` lemma `logFormsCoordinateContractionValue_logFormsWedge_eq_zero` first and derive lines 869 and 883 from it; make `logFormsCoordinateContraction_of_coe_eq_dlogForm_mul_add_aux` public alongside its degree-zero and positive-degree specializations.",
+   "issue": "`logFormsCoordinateContraction_logFormsWedge_eq_zero` covers only positive degrees `(p + 1, q + 1)`, so `logFormsCoordinateContraction_logFormsWedgeLeft_eq_zero` (line 883) re-derives vanishing from `logFormsCoordinateContractionValue_logFormsWedge`, and the unified arbitrary-degree theorem `logFormsCoordinateContraction_of_coe_eq_dlogForm_mul_add_aux` (line 899) is `private`, exposing only `n = 0` (line 941) and `n + 1` (line 960).",
+   "line": 869
+  },
+  {
+   "evidence": "Lines 146\u2013151 only rewrite `map_smul\u209b\u2097` using `h\u03c1 (\u03c3 r)`; the generalized form drops `\u03c1`, handles any `\u03c4 : R \u2192+* T`, and unifies with `toLinearMapOfCompHom` (line 68) and `toSemilinearMapOfCompHom` (line 80) in the same file.",
+   "file": "TauCeti/Algebra/Module/LinearMap/CompHom.lean",
+   "fix": "Generalize to `def restrictTargetScalars {\u03c4 : R \u2192+* T} (\u03c3 : R \u2192+* S) (h : \u2200 (r : R) (n : N), \u03c4 r \u2022 n = \u03c3 r \u2022 n) (f : M \u2192\u209b\u2097[\u03c4] N) : M \u2192\u209b\u2097[\u03c3] N` (and update `restrictTargetScalars_apply` at line 155 and the call site in `Residue.lean` line 230).",
+   "issue": "`LinearMap.restrictTargetScalars` hardcodes `f : M \u2192\u209b\u2097[\u03c1.comp \u03c3] N` and requires `h\u03c1 : \u2200 (s : S) (n : N), \u03c1 s \u2022 n = s \u2022 n` for all `s : S`, preventing use on maps whose ring homomorphism is only propositionally equal to `\u03c1.comp \u03c3` (such as `AlgHom` compositions) and assuming more than the proof needs.",
+   "line": 146
+  }
+ ],
+ "head_sha": "22fbb8f1f08731689e13b5a374d211f778881f91",
+ "merge_base_sha": "158368fae077f8a205ba5e719301c313f12b12de",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 63877,
+ "prices_sha": "c233c8f129cf",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "d23f16da8fe1de5a8c8a08e50653a9973c54235f9b9bcf4890507122729a9591",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "generality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "c4fad1e9b1139dd19b49cd283e8b612834a227dc",
+ "rubrics_version": "fd8e90c2187181ab",
+ "run_id": "r-20261221T092026Z-63877-generality-5acf5e",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-21T09:20:26Z",
+ "submitted_by": "kim-em",
+ "summary": "Several new declarations carry stronger or unused hypotheses than their proofs and neighboring theorems require, most notably the unnecessary `IsUnit` assumption on `prod_logBasisFactor_smul_\u03b9Multi_family_D_mem_logForms` that propagates `[Fact (IsUnit ...)]` across `Residue.lean`, the stronger `\u03c0 (x k) = 0` hypothesis in `logFormsCoordinateProjection_pullbackLogForms`, and syntactic `\u03c1.comp \u03c3` in `LinearMap.restrictTargetScalars`. In addition, the arbitrary-degree vanishing and `dt/t \u2227 \u03b2 + \u03b3` residue results in `Residue.lean` should be exposed publicly and used to derive the degree-split special cases.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Module/LinearMap/CompHom.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/ExteriorAlgebra/Semilinear/Cocycle.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/ExteriorPower/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/DeRham/Pullback.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/DeRham/Logarithmic/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/DeRham/Logarithmic/Residue.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/LogCalabiYauPairs/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/DeRham/Logarithmic/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/DeRham/Logarithmic/Residue.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/LogCalabiYauPairs/Suggested.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/ExteriorAlgebra/Semilinear/Contraction.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/ExteriorAlgebra/Contraction.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/LinearMap/SemilinearPair.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/KoszulComplex/Basis.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/Basis/Semilinear.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/ExteriorAlgebra/Semilinear/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/DeRham/FormallyEtale.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/Kaehler/DeRham/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Order/Hom/PowersetCard.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/DeRham/Complex.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Module/LinearMap/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/ExteriorPower/Basis.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Ring/CompTypeclasses.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Module/LinearMap/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Module/LinearMap/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Module/LinearMap/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Algebra/Tower.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/ExteriorPower/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Data/Set/PowersetCard.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/Alternating/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/ExteriorPower/Basic.lean",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 33,
+  "total_calls": 34,
+  "trace_truncated": false
+ },
+ "transcript_blob": "631c60ed9092be126efee9316583d8416add02d04e245b91506c4fa53dff618f",
+ "usage": {
+  "cache_read_input_tokens": 2402193,
+  "input_tokens": 347952,
+  "output_tokens": 86883,
+  "reasoning_output_tokens": 81993
+ },
+ "verdict": "request_changes"
+}

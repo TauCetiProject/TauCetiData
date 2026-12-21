@@ -1,0 +1,300 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 570.6,
+   "usage": {
+    "cache_read_input_tokens": 4449590,
+    "input_tokens": 260191,
+    "output_tokens": 77020,
+    "reasoning_output_tokens": 70843
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "158368fae077f8a205ba5e719301c313f12b12de",
+ "cli_dirty": false,
+ "cli_sha": "c4fad1e9b1139dd19b49cd283e8b612834a227dc",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|63877|22fbb8f1f08731689e13b5a374d211f778881f91|proof-quality|gemini-pro-orchestrator-neon|fd8e90c2187181ab|production|1",
+ "diff_blob": "3786db3437bd9c831561dc4406a5ab83d5a4817eb75b02a521c877cb069874d6",
+ "diff_sha256": "3786db3437bd9c831561dc4406a5ab83d5a4817eb75b02a521c877cb069874d6",
+ "duration_s": 570.6,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`Mathlib/Algebra/Algebra/Hom.lean:256` (`AlgHom.id_apply`), `Mathlib/Algebra/Module/LinearMap/Defs.lean:509,512` (`LinearMap.id_comp`, `LinearMap.comp_assoc`), and `Mathlib/LinearAlgebra/Prod.lean:184` (`LinearMap.snd_comp_inr`).",
+   "file": "TauCeti/LinearAlgebra/ExteriorAlgebra/Semilinear/Cocycle.lean",
+   "fix": "Add `AlgHom.id_apply` to the `simp only` on line 90 to eliminate the first `rfl`, and replace line 94's `rfl` with `dsimp only [\u03c8]; rw [\u2190 LinearMap.comp_assoc, LinearMap.snd_comp_inr, LinearMap.id_comp]`.",
+   "issue": "In `semilinearContraction_eq_semilinearMap_contractLeft`, `hg` (line 91) closes `AlgHom.id R _ _ = _` by `rfl`, and the main goal (line 94) closes `semilinearMap (LinearMap.snd R' R' M' \u2218\u209b\u2097 \u03c8) _ = semilinearMap (LinearMap.snd R' R' M' \u2218\u209b\u2097 \u03c6) _` by `rfl` across `LinearMap.comp`, `LinearMap.snd`, `LinearMap.inr`, and `Prod.snd`.",
+   "line": 91
+  },
+  {
+   "evidence": "Lines 225\u2013237 define `projectionToForms` as `(F.restrict ...).comp e.toLinearMap`; `Mathlib/Algebra/Module/Submodule/LinearMap.lean:218` provides `LinearMap.restrict_apply` (as used for `coe_logD` in `TauCeti/RingTheory/DeRham/Logarithmic/Basic.lean:248-250`).",
+   "file": "TauCeti/RingTheory/DeRham/Logarithmic/Residue.lean",
+   "fix": "Replace lines 244\u2013250 with explicit rewrites: `simp only [projectionToForms, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.restrict_apply, LinearMap.restrictTargetScalars_apply, ExteriorAlgebra.semilinearMapLinear_apply, resRestrictHom_def]`.",
+   "issue": "`coe_projectionToForms` uses `exact (LinearMap.restrictTargetScalars_apply ...).trans (ExteriorAlgebra.semilinearMapLinear_apply _ _)`, relying on silent definitional unfolding across `projectionToForms`, `LinearMap.comp`, `LinearEquiv.toLinearMap`, `LinearMap.restrict`, and `Subtype.val`.",
+   "line": 245
+  },
+  {
+   "evidence": "`logFormsCoordinateProjection` is defined via `.codRestrict` at line 284; contrast with `logFormsCoordinateProjection_basis_eq` at line 475, which explicitly rewrites `[logFormsCoordinateProjection, LinearMap.codRestrict_apply]`.",
+   "file": "TauCeti/RingTheory/DeRham/Logarithmic/Residue.lean",
+   "fix": "Replace lines 328\u2013329 with `rw [logFormsCoordinateProjection, LinearMap.codRestrict_apply, coe_projectionToForms, resRestrictHom_def]`.",
+   "issue": "`coe_logFormsCoordinateProjection_eq_semilinearMap` closes by `exact coe_projectionToForms ...` without rewriting `logFormsCoordinateProjection` or `LinearMap.codRestrict_apply`, relying on definitional equality across `LinearMap.codRestrict`.",
+   "line": 329
+  },
+  {
+   "evidence": "`he` at lines 349\u2013351 equates `LinearMap.fst ... \u2218\u209b\u2097 ...` and `a.toSemilinearMap \u2218\u209b\u2097 B.coord k`, while lines 791\u2013792 and 864\u2013865 in the same file explicitly unpack `DFunLike.congr_fun he _` with `simpa only`; `RingHom.coe_toSemilinearMap` is at `Mathlib/Algebra/Module/LinearMap/Defs.lean:469` and `LinearMap.fst_apply` is generated at `Mathlib/LinearAlgebra/Prod.lean:64`.",
+   "file": "TauCeti/RingTheory/DeRham/Logarithmic/Residue.lean",
+   "fix": "Replace line 355 with `simpa only [LinearMap.comp_apply, LinearMap.fst_apply, RingHom.coe_toSemilinearMap] using DFunLike.congr_fun he m`.",
+   "issue": "`coeffMap_fst` closes with `exact DFunLike.congr_fun he m`, relying on silent definitional equality across `LinearMap.comp`, `LinearMap.fst`, and `RingHom.toSemilinearMap`.",
+   "line": 355
+  },
+  {
+   "evidence": "`logFormsContractLeft` does not take `[DecidableEq \u03b9]` (confirmed by `omit [DecidableEq \u03b9] in` on `coe_exteriorPowerLogFormsEquiv_symm_logFormsContractLeft` at line 296), `logFormsBasis` (`Basic.lean:664`) and `basisEraseSign` (`Contraction.lean:148`) take only `[LinearOrder \u03b9]`, and line 537 already unifies `\u2039DecidableEq \u03b9\u203a` before calling `logFormsContractLeft_logFormsBasis` on line 539.",
+   "file": "TauCeti/RingTheory/DeRham/Logarithmic/Residue.lean",
+   "fix": "Add `omit [DecidableEq \u03b9] in` before `logFormsContractLeft_logFormsBasis` and delete line 509.",
+   "issue": "`logFormsContractLeft_logFormsBasis` takes `[LinearOrder \u03b9]` yet inherits a redundant `[DecidableEq \u03b9]` from `section Core`, forcing `obtain rfl : \u2039DecidableEq \u03b9\u203a = LinearOrder.toDecidableEq := Subsingleton.elim _ _` on line 509.",
+   "line": 502
+  }
+ ],
+ "head_sha": "22fbb8f1f08731689e13b5a374d211f778881f91",
+ "merge_base_sha": "158368fae077f8a205ba5e719301c313f12b12de",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 63877,
+ "prices_sha": "c233c8f129cf",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "64abd5da4f4afddd094701f5738e3d5f603423c00e0db69e561165412e75e11d",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "proof-quality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "c4fad1e9b1139dd19b49cd283e8b612834a227dc",
+ "rubrics_version": "fd8e90c2187181ab",
+ "run_id": "r-20261221T094148Z-63877-proof-quality-7149c0",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-21T09:41:48Z",
+ "submitted_by": "kim-em",
+ "summary": "Four proofs rely on undocumented definitional equality across `AlgHom`, `LinearMap`, and subtype wrappers where explicit rewrite lemmas exist, and `logFormsContractLeft_logFormsBasis` carries a redundant `[DecidableEq \u03b9]` hypothesis alongside `[LinearOrder \u03b9]`. Replace the defeq-dependent `rfl`/`exact` steps with explicit rewrites and omit `[DecidableEq \u03b9]` from `logFormsContractLeft_logFormsBasis`.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Module/LinearMap/CompHom.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/ExteriorAlgebra/Semilinear/Cocycle.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/ExteriorPower/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/DeRham/Pullback.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/DeRham/Logarithmic/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/DeRham/Logarithmic/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/DeRham/Logarithmic/Residue.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/DeRham/Logarithmic/Residue.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/ExteriorAlgebra/Semilinear/Contraction.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/ExteriorAlgebra/Contraction.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/LinearMap/SemilinearPair.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/ExteriorAlgebra/Semilinear/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/KoszulComplex/Basis.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/DeRham/Logarithmic/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/ExteriorAlgebra/Contraction.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/DeRham/FormallyEtale.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/Prod.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/Prod.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Algebra/Hom.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Algebra/Hom.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Module/LinearMap/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Module/LinearMap/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Module/LinearMap/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Module/LinearMap/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Module/Submodule/RestrictScalars.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Module/Submodule/LinearMap.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Module/Submodule/LinearMap.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/DeRham/Pullback.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/DeRham/Complex.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/DeRham/Differential.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Module/LinearMap/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/Kaehler/DeRham/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/Kaehler/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/Kaehler/MapSemilinear.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Algebra/Tower.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Algebra/Tower.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Algebra/Tower.lean",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 48,
+  "total_calls": 50,
+  "trace_truncated": true
+ },
+ "transcript_blob": "2f1f3c0fdbaada72a0ca214608e49701bb50a28091dd967ef5278fb7a13a344b",
+ "usage": {
+  "cache_read_input_tokens": 4449590,
+  "input_tokens": 260191,
+  "output_tokens": 77020,
+  "reasoning_output_tokens": 70843
+ },
+ "verdict": "request_changes"
+}
