@@ -1,0 +1,292 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 485.3,
+   "usage": {
+    "cache_read_input_tokens": 5810341,
+    "input_tokens": 339508,
+    "output_tokens": 64671,
+    "reasoning_output_tokens": 59378
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "08f33bc6416fc0dd0d21d5d737bf199d45341239",
+ "cli_dirty": false,
+ "cli_sha": "c4fad1e9b1139dd19b49cd283e8b612834a227dc",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|64916|563fdc75d70c87687762c901328be6f7727d9a66|generality|gemini-pro-orchestrator-neon|fd8e90c2187181ab|production|1",
+ "diff_blob": "16bc6874fa5bd188da33e24f65d708d447eecee742b2db796d079aeca4f6fdd6",
+ "diff_sha256": "16bc6874fa5bd188da33e24f65d708d447eecee742b2db796d079aeca4f6fdd6",
+ "duration_s": 485.3,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "Lines 229\u2013252 use `f` and `IsMinimalImmersion` only via `\u03c6 y = \u2016f y\u2016 ^ 2` being continuous on `closure U`, `C\u00b2` on `U`, and having `0 < laplaceBeltrami I \u03c6 y` on `U`; `TauCeti/Geometry/Manifold/Riemannian/MaximumPrinciple.lean:388-425` already implements the same barrier perturbation via `BddAbove.le_of_forall_pos_exists_add_mul_le`, specialized to `U = interior K`.",
+   "file": "TauCeti/Geometry/Manifold/Riemannian/Immersion/ConvexHull.lean",
+   "fix": "Prove the general weak maximum and minimum principles in `MaximumPrinciple.lean` for a compact `K` and open `U \u2286 K` with `hUint : \u2200 x \u2208 U, I.IsInteriorPoint x` (boundary `K \\ U`, arbitrary strictly subharmonic barrier `w` continuous on `K` and `C\u00b2` on `U` with `0 < \u0394 w` on `U`) via `BddAbove.le_of_forall_pos_exists_add_mul_le`, derive the existing `K \\ interior K` theorems (`U = interior K`) and open-set `closure U` / `frontier U` theorems (`K = closure U`) from it, and make `IsMinimalImmersion.le_of_forall_mem_frontier_le_of_laplaceBeltrami_nonpos` a short corollary with barrier `fun y \u21a6 \u2016f y\u2016 ^ 2`.",
+   "issue": "`IsMinimalImmersion.le_of_forall_mem_frontier_le_of_laplaceBeltrami_nonpos` (lines 221\u2013252) re-proves the barrier perturbation weak minimum principle inline for the special case `\u03c6 y = \u2016f y\u2016 ^ 2`, duplicating `MaximumPrinciple.lean`'s barrier argument instead of proving the general open-subset version first.",
+   "line": 215
+  },
+  {
+   "evidence": "`Mathlib/Geometry/Manifold/IsManifold/InteriorBoundary.lean:166-182` defines `BoundarylessManifold I M` strictly weaker than `I.Boundaryless`; `ConvexHull.lean:247` and `MaximumPrinciple.lean:357,370,384` only invoke `BoundarylessManifold.isInteriorPoint`; `Minimal.lean:169`, `FirstVariation/Basic.lean:260,293,322,343`, and `Isometry/Local.lean:201` all use `[BoundarylessManifold I M]`; `MinimalSurfaces/README.md:859` states MS3.3 for compact minimal submanifolds with boundary.",
+   "file": "TauCeti/Geometry/Manifold/Riemannian/Immersion/ConvexHull.lean",
+   "fix": "Replace `[I.Boundaryless]` with `[BoundarylessManifold I M]` on the boundaryless declarations (lines 158, 194, 204, 215; also weaken `MaximumPrinciple.lean:206`), and prove the general `(K, U)` convex hull theorem under `hUint : \u2200 x \u2208 U, I.IsInteriorPoint x` with no boundaryless typeclass so `[CompactSpace M]` with `K = univ`, `U = I.interior M` (`I.isOpen_interior two_ne_zero`, `I.compl_interior`) directly yields `range f \u2286 convexHull \u211d (f '' I.boundary M)`.",
+   "issue": "`variable [I.Boundaryless]` imposes boundarylessness of the model with corners on all four declarations below it (lines 158, 194, 204, 215), which is strictly stronger than Mathlib's `[BoundarylessManifold I M]` and blocks direct application to compact manifolds with boundary (`I.boundary M`) required by MS3.3.",
+   "line": 152
+  },
+  {
+   "evidence": "Lines 167 and 176\u2013186 only use continuity on `K` (and `K \\ interior K \u2286 K`), `ContMDiffAt` at `y \u2208 interior K` (lines 178\u2013179 discard `hy`), and `hg` eventually near `y \u2208 interior K`, matching `MaximumPrinciple.lean:391-397` and `ConvexHull.lean:114-117,218`.",
+   "file": "TauCeti/Geometry/Manifold/Riemannian/Immersion/ConvexHull.lean",
+   "fix": "Weaken the hypotheses to `(hfc : ContinuousOn f K) (hf : \u2200 x \u2208 interior K, ContMDiffAt I \ud835\udcd8(\u211d, F) 2 f x) (hg : \u2200 x \u2208 interior K, \u2200 v w : TangentSpace I x, \u27eav, w\u27eb_\u211d = \u27eamvfderiv I f x v, mvfderiv I f x w\u27eb_\u211d)` (or on `U` in the `(K, U)` general form), using `IsCompact.image_of_continuousOn`, `ContinuousOn.inner`, `ContinuousOn.norm`, and `Filter.eventually_of_mem (isOpen_interior.mem_nhds hy) hg`.",
+   "issue": "`image_subset_convexHull_sdiff_interior_of_immersionMeanCurvatureVector_eq_zero` assumes `hf : ContMDiff I \ud835\udcd8(\u211d, F) 2 f` and `hg : \u2200 x v w, \u27eav, w\u27eb_\u211d = \u27eamvfderiv I f x v, mvfderiv I f x w\u27eb_\u211d` globally on `M`, even though `hmin` is restricted to `interior K` and the proof uses only continuity of `f` on `K` and `C\u00b2`/isometry on `interior K`.",
+   "line": 158
+  },
+  {
+   "evidence": "`TauCeti/Geometry/Manifold/Riemannian/Immersion/Minimal.lean:38-60,67,72,87,180` define `IsMinimalImmersion` and its API without `[IsContMDiffRiemannianBundle I 1 E ...]`; `TauCeti/Geometry/Manifold/Riemannian/Pullback/Basic.lean:696-703` proves `ContMDiff.isContMDiffRiemannianBundle_of_inner_mfderiv` from `[IsManifold I 1 M]` and `[RiemannianBundle ...]` alone.",
+   "file": "TauCeti/Geometry/Manifold/Riemannian/Immersion/ConvexHull.lean",
+   "fix": "Omit `[IsContMDiffRiemannianBundle I 1 E (fun x : M \u21a6 TangentSpace I x)]` from `IsMinimalImmersion.image_subset_convexHull_frontier` and `not_isMinimalImmersion`, and derive the instance inside the proof via `(by simpa only [one_add_one_eq_two] using h.contMDiff).isContMDiffRiemannianBundle_of_inner_mfderiv h.inner_mfderiv`.",
+   "issue": "`IsMinimalImmersion.image_subset_convexHull_frontier` (line 194) and `not_isMinimalImmersion` (line 204) inherit `[IsContMDiffRiemannianBundle I 1 E (fun x : M \u21a6 TangentSpace I x)]` from line 69, even though `IsMinimalImmersion` does not require it and already implies it.",
+   "line": 194
+  }
+ ],
+ "head_sha": "563fdc75d70c87687762c901328be6f7727d9a66",
+ "merge_base_sha": "0325f1d96e0a2e63a9b1b5d55c3a775363d3398a",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 64916,
+ "prices_sha": "c233c8f129cf",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "0f9c3b3baede4f6ddc4b3e4754ea7e73bf8d8c0039aeb3e771a5f820e7814982",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "generality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "c4fad1e9b1139dd19b49cd283e8b612834a227dc",
+ "rubrics_version": "fd8e90c2187181ab",
+ "run_id": "r-20261221T194559Z-64916-generality-578010",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-21T19:45:59Z",
+ "submitted_by": "kim-em",
+ "summary": "The PR duplicates the barrier weak minimum principle inline for minimal immersions instead of generalizing `MaximumPrinciple.lean`, and carries unnecessarily strong regularity, global-domain, and model-boundaryless assumptions across the convex hull theorems.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/Immersion/Minimal.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/MaximumPrinciple.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/RiemannianGeometry/MinimalSurfaces/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/Immersion/ConvexHull.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/Immersion/Laplacian.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/Laplacian.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/RiemannianGeometry/MinimalSurfaces/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/Laplacian.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/Hessian/ChainRule.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/Immersion/Euclidean.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Order/Field/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/Immersion/FirstVariation/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Geometry/Manifold/IsManifold/InteriorBoundary.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Order/Field/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/MFDeriv/Inner.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/Immersion/MeanCurvature.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Convex/Caratheodory.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/Immersion/AmbientIsometry.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/Hessian/SecondDerivativeTest.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/Immersion/SourceIsometry.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/Immersion/SecondFundamentalForm/Norm.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/Sphere/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/CriticalHessian.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/VolumeDensity/Relative/Pullback.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Geometry/Manifold/Instances/Sphere.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/Isometry/Local.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/Isometry/Local.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Topology/Compactness/Compact.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Topology/Compactness/Compact.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Topology/Compactness/Compact.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Topology/Compactness/Compact.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/InnerProductSpace/Continuous.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/Induced.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Geometry/Manifold/Riemannian/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Geometry/Manifold/VectorBundle/Riemannian.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Geometry/Manifold/VectorBundle/Riemannian.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/MFDeriv/NormedSpace.lean",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 46,
+  "total_calls": 47,
+  "trace_truncated": true
+ },
+ "transcript_blob": "06658e4c6744681f99201b33ec50362e3bae1b6e3b32f284ca6f04274531f10b",
+ "usage": {
+  "cache_read_input_tokens": 5810341,
+  "input_tokens": 339508,
+  "output_tokens": 64671,
+  "reasoning_output_tokens": 59378
+ },
+ "verdict": "request_changes"
+}

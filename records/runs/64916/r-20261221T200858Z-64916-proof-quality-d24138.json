@@ -1,0 +1,313 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 469.2,
+   "usage": {
+    "cache_read_input_tokens": 4230394,
+    "input_tokens": 381854,
+    "output_tokens": 67597,
+    "reasoning_output_tokens": 61747
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "08f33bc6416fc0dd0d21d5d737bf199d45341239",
+ "cli_dirty": false,
+ "cli_sha": "c4fad1e9b1139dd19b49cd283e8b612834a227dc",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|64916|563fdc75d70c87687762c901328be6f7727d9a66|proof-quality|gemini-pro-orchestrator-neon|fd8e90c2187181ab|production|1",
+ "diff_blob": "16bc6874fa5bd188da33e24f65d708d447eecee742b2db796d079aeca4f6fdd6",
+ "diff_sha256": "16bc6874fa5bd188da33e24f65d708d447eecee742b2db796d079aeca4f6fdd6",
+ "duration_s": 469.2,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`TauCeti.finrank_tangentSpace` (`@[simp]`, `TauCeti/Geometry/Manifold/IsManifold/Basic.lean:200`, used in `TauCeti/Geometry/Manifold/Riemannian/Laplacian.lean:1091,1108`) and `VectorBundle.finrank_eq` (`Mathlib/Topology/VectorBundle/FiniteDimensional.lean:31`) prove the dimension identity explicitly; `Finset.sum_const` and `nsmul_one` are `@[simp]`.",
+   "file": "TauCeti/Geometry/Manifold/Riemannian/Immersion/ConvexHull.lean",
+   "fix": "Import `TauCeti.Geometry.Manifold.IsManifold.Basic` (or use the already-imported `VectorBundle.finrank_eq \u211d E (TangentSpace I) x`) and replace lines 140\u2013142 with `rw [Finset.sum_comm, Finset.sum_congr rfl fun i _ \u21a6 hnorm i, c.sum_inner_mul_inner]` followed by `simp [finrank_tangentSpace]` and `ring`.",
+   "issue": "Uses an uncommented `show finrank \u211d (TangentSpace I x) = finrank \u211d E from rfl` hiding definitional unfolding of `TangentSpace I x` to `E`, inside a 9-step `rw` chain that manually expands `Finset.sum_const`, `Finset.card_univ`, `Fintype.card_fin`, `nsmul_eq_mul`, and `mul_one`.",
+   "line": 142
+  },
+  {
+   "evidence": "`immersionMeanCurvatureVector` has codomain `TangentSpace J (f x)` (`TauCeti/Geometry/Manifold/Riemannian/Immersion/MeanCurvature.lean:328`), and `NormedSpace.fromTangentSpace_apply` (`TauCeti/Geometry/Manifold/MFDeriv/NormedSpace.lean:135`, already imported via `MFDeriv.Inner`) is the explicit conversion lemma.",
+   "file": "TauCeti/Geometry/Manifold/Riemannian/Immersion/ConvexHull.lean",
+   "fix": "Replace lines 136\u2013139 with `rw [\u2190 NormedSpace.fromTangentSpace_apply (f x) (immersionMeanCurvatureVector (I := I) (leviCivitaConnection \ud835\udcd8(\u211d, F) F) f x)]`, or state the private `laplaceBeltrami_inner_sq` directly with `NormedSpace.fromTangentSpace (f x) (...)`.",
+   "issue": "`obtain \u27e8V, hV\u27e9 : \u2203 V : F, immersionMeanCurvatureVector ... f x = V := \u27e8_, rfl\u27e9; rw [hV]` crosses the `TangentSpace \ud835\udcd8(\u211d, F) (f x)` wrapper to `F` by an undocumented `rfl` solely to give `c.sum_inner_mul_inner` a term of type `F`.",
+   "line": 136
+  },
+  {
+   "evidence": "In `h`, `0` has type `TangentSpace \ud835\udcd8(\u211d, F) (f x)`, while `\u27eaf x, _\u27eb_\u211d` uses `Inner \u211d F`; `NormedSpace.fromTangentSpace_apply` (`TauCeti/Geometry/Manifold/MFDeriv/NormedSpace.lean:135`) avoids the undocumented wrapper unfolding.",
+   "file": "TauCeti/Geometry/Manifold/Riemannian/Immersion/ConvexHull.lean",
+   "fix": "Rewrite explicitly through `NormedSpace.fromTangentSpace`: `rw [\u2190 NormedSpace.fromTangentSpace_apply (f x) (immersionMeanCurvatureVector (I := I) (leviCivitaConnection \ud835\udcd8(\u211d, F) F) f x), h, map_zero, inner_zero_right]`.",
+   "issue": "`inner_immersionMeanCurvatureVector_eq_zero` proves `\u27eaf x, H\u27eb_\u211d = 0` via `rw [h]; exact inner_zero_right _`, relying on undocumented definitional equality `(0 : TangentSpace \ud835\udcd8(\u211d, F) (f x)) = (0 : F)` across the `TangentSpace` wrapper.",
+   "line": 149
+  },
+  {
+   "evidence": "`TauCeti.immersionMeanCurvatureVector_eq_zero_iff_laplaceBeltrami_inner_eq_zero` (`TauCeti/Geometry/Manifold/Riemannian/Immersion/Laplacian.lean:187`, already imported via `Immersion.Minimal`) gives `laplaceBeltrami I (fun y \u21a6 \u27eaf y, e\u27eb_\u211d) y = 0` directly from `hmin y hy`.",
+   "file": "TauCeti/Geometry/Manifold/Riemannian/Immersion/ConvexHull.lean",
+   "fix": "Replace lines 181\u2013183 with `exact ((immersionMeanCurvatureVector_eq_zero_iff_laplaceBeltrami_inner_eq_zero (hf y) (.of_forall hg)).1 (hmin y hy) e).ge`.",
+   "issue": "Proving `0 \u2264 laplaceBeltrami I (fun y \u21a6 \u27eaf y, e\u27eb_\u211d) y` via `rw [laplaceBeltrami_inner_eq_..., hmin y hy]` and `exact ((congrArg (_ * \u00b7) (inner_zero_left e)).trans (mul_zero _)).symm.le` relies on undocumented definitional equality between `Inner \u211d (TangentSpace \ud835\udcd8(\u211d, F) (f y))` and `Inner \u211d F` (`inner_zero_left e` is in `F`) and obscures an existing characterization.",
+   "line": 181
+  },
+  {
+   "evidence": "`laplaceBeltrami_inner_eq_finrank_mul_inner_immersionMeanCurvatureVector` (`TauCeti/Geometry/Manifold/Riemannian/Immersion/Laplacian.lean:121`) forms the inner product in `TangentSpace \ud835\udcd8(\u211d, F) (f x)`; `TauCeti.Manifold.inner_tangentSpace_vectorSpace` (`TauCeti/Geometry/Manifold/Riemannian/Basic.lean:549`) is the explicit transport lemma to `F`.",
+   "file": "TauCeti/Geometry/Manifold/Riemannian/Immersion/ConvexHull.lean",
+   "fix": "Import `TauCeti.Geometry.Manifold.Riemannian.Basic` and derive `h\u0394` with `rw [laplaceBeltrami_inner_eq_finrank_mul_inner_immersionMeanCurvatureVector hf hg e, inner_tangentSpace_vectorSpace, NormedSpace.fromTangentSpace_apply, NormedSpace.fromTangentSpace_apply, real_inner_comm]` (or omit the second `fromTangentSpace_apply` if `laplaceBeltrami_inner_sq` keeps `NormedSpace.fromTangentSpace (f x) H`).",
+   "issue": "`(laplaceBeltrami_inner_eq_finrank_mul_inner_immersionMeanCurvatureVector hf hg e).trans (congrArg _ (real_inner_comm e _))` silently equates the `RiemannianBundle` inner product on `TangentSpace \ud835\udcd8(\u211d, F) (f x)` with `Inner \u211d F` (from `real_inner_comm e _`) by undocumented definitional unfolding.",
+   "line": 100
+  },
+  {
+   "evidence": "`IsMinimalImmersion.inner_mfderiv` (`TauCeti/Geometry/Manifold/Riemannian/Immersion/Minimal.lean:56`) is stated with `mfderiv`; `TauCeti.Manifold.inner_mfderiv_eq_inner_mvfderiv` (`TauCeti/Geometry/Manifold/Riemannian/Basic.lean:562`) explicitly converts `\u27eamfderiv ..., mfderiv ...\u27eb_\u211d` to `\u27eamvfderiv ..., mvfderiv ...\u27eb_\u211d`.",
+   "file": "TauCeti/Geometry/Manifold/Riemannian/Immersion/ConvexHull.lean",
+   "fix": "Import `TauCeti.Geometry.Manifold.Riemannian.Basic` and write `fun x v w \u21a6 (h.inner_mfderiv x v w).symm.trans (inner_mfderiv_eq_inner_mvfderiv f x v w)`.",
+   "issue": "`(fun x v w \u21a6 (h.inner_mfderiv x v w).symm)` passes an inner-product equality for `mfderiv` in `TangentSpace \ud835\udcd8(\u211d, F) (f x)` where an inner-product equality for `mvfderiv` in `F` is expected, relying on undocumented definitional equality across `TangentSpace`, `mfderiv`/`mvfderiv`, and `RiemannianBundle`.",
+   "line": 198
+  },
+  {
+   "evidence": "`IsMinimalImmersion.inner_mfderiv` (`TauCeti/Geometry/Manifold/Riemannian/Immersion/Minimal.lean:56`) vs. `hg` in `laplaceBeltrami_norm_sq_eq_mul_one_add_inner_immersionMeanCurvatureVector` (line 116); `TauCeti.Manifold.inner_mfderiv_eq_inner_mvfderiv` (`TauCeti/Geometry/Manifold/Riemannian/Basic.lean:562`) provides the explicit rewrite.",
+   "file": "TauCeti/Geometry/Manifold/Riemannian/Immersion/ConvexHull.lean",
+   "fix": "Use `.of_forall fun y v w \u21a6 (h.inner_mfderiv y v w).symm.trans (inner_mfderiv_eq_inner_mvfderiv f y v w)`.",
+   "issue": "`(.of_forall fun y v w \u21a6 (h.inner_mfderiv y v w).symm)` has the same undocumented definitional conversion from `\u27eamfderiv ..., mfderiv ...\u27eb_\u211d` in `TangentSpace \ud835\udcd8(\u211d, F) (f y)` to `\u27eamvfderiv ..., mvfderiv ...\u27eb_\u211d` in `F` as line 198.",
+   "line": 226
+  }
+ ],
+ "head_sha": "563fdc75d70c87687762c901328be6f7727d9a66",
+ "merge_base_sha": "0325f1d96e0a2e63a9b1b5d55c3a775363d3398a",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 64916,
+ "prices_sha": "c233c8f129cf",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "202a872aebf1a16fc2015de0c6514b4cfa94dbb57d20a5dd4d1610d8895efd44",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "proof-quality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "c4fad1e9b1139dd19b49cd283e8b612834a227dc",
+ "rubrics_version": "fd8e90c2187181ab",
+ "run_id": "r-20261221T200858Z-64916-proof-quality-d24138",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-21T20:08:58Z",
+ "submitted_by": "kim-em",
+ "summary": "The proofs rely repeatedly on undocumented definitional unfolding across the `TangentSpace` wrapper and its `RiemannianBundle` inner product instead of using existing conversion lemmas, and one proof pairs an uncommented `show ... from rfl` with a long manual `rw` chain. Replace these defeq bridges with `finrank_tangentSpace`, `NormedSpace.fromTangentSpace_apply`, `inner_tangentSpace_vectorSpace`, `inner_mfderiv_eq_inner_mvfderiv`, and `immersionMeanCurvatureVector_eq_zero_iff_laplaceBeltrami_inner_eq_zero`.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/Immersion/ConvexHull.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/MaximumPrinciple.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/Immersion/Minimal.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/Hessian/ChainRule.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/MFDeriv/Inner.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/Immersion/Laplacian.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/Laplacian.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/Laplacian.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/Immersion/Euclidean.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/VectorBundle/Tangent/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Geometry/Manifold/VectorBundle/Tangent.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/Gradient/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Geometry/Manifold/Riemannian/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/Immersion/MeanCurvature.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Order/Field/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/VectorBundle/Riemannian/Riesz.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/VectorBundle/Tangent/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Order/Field/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/VectorBundle/Riemannian/ChartGram.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/VectorBundle/LocalFrame.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Topology/VectorBundle/FiniteDimensional.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/ContMDiff/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/IsManifold/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Topology/VectorBundle/Riemannian/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Geometry/Manifold/VectorBundle/Riemannian.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/VectorBundle/CovariantDerivative/LeviCivita/Regularity.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/Immersion/SecondFundamentalForm/Norm.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/Immersion/AmbientIsometry.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/Immersion/SourceIsometry.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/Immersion/FirstVariation/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/InnerProductSpace/PiL2.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/InnerProductSpace/PiL2.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/MFDeriv/NormedSpace.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Geometry/Manifold/MFDeriv/NormedSpace.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/MFDeriv/NormedSpace.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Geometry/Manifold/Algebra/SMul.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Geometry/Manifold/Algebra/SMul.lean",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 46,
+  "total_calls": 46,
+  "trace_truncated": true
+ },
+ "transcript_blob": "5708706e3ca68488db5638129f1583819c22481098f08b181f0f8cf3268e3388",
+ "usage": {
+  "cache_read_input_tokens": 4230394,
+  "input_tokens": 381854,
+  "output_tokens": 67597,
+  "reasoning_output_tokens": 61747
+ },
+ "verdict": "request_changes"
+}
