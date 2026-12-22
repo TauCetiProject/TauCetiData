@@ -1,0 +1,191 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.3274272,
+   "model": "claude-opus-5-5",
+   "returncode": 0,
+   "secs": 100.2,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 17224
+    },
+    "cache_creation_input_tokens": 17224,
+    "cache_read_input_tokens": 332316,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 16,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 1382
+      },
+      "cache_creation_input_tokens": 1382,
+      "cache_read_input_tokens": 57607,
+      "input_tokens": 2,
+      "output_tokens": 2664,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 8739,
+    "output_tokens_details": {
+     "thinking_tokens": 4893
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "98f1a4b6f14194fa5087ba2ed66ce3289eb99fd0",
+ "cli_dirty": false,
+ "cli_sha": "c4fad1e9b1139dd19b49cd283e8b612834a227dc",
+ "cost_usd": 0.327427,
+ "dedupe_key": "TauCetiProject/TauCeti|18515|e17a8e0ee87592cc65b75f367438567a0bf06245|proof-quality|claude-opus-5-5|fd8e90c2187181ab|production|1",
+ "diff_blob": "c204e5ea309c21d5d115f660c7e6031adfaf5df1d8724e2020c7661e7768eeda",
+ "diff_sha256": "c204e5ea309c21d5d115f660c7e6031adfaf5df1d8724e2020c7661e7768eeda",
+ "duration_s": 100.2,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "Lines 196-198: `rw [MonoidHom.comp_apply, MonoidHom.comp_apply, map_inv (D.semisimplePartHom hI)]; exact D.semisimplePart_r_conj_N w`.",
+   "file": "TauCeti/RepresentationTheory/WeilDeligne/FrobeniusSemisimplification/Basic.lean",
+   "fix": "Add a private `@[simp] semisimplePartHom_apply` lemma proved by `rfl` and rewrite with it and `Units.coeHom_apply` before the `exact`.",
+   "issue": "`conj_N` ends with `exact D.semisimplePart_r_conj_N w`. The goal mentions `Units.coeHom _ (D.semisimplePartHom hI w)` and the lemma mentions `\u2191(semisimplePart (D.r.toHomUnits w))`, so this only works because the private def unfolds definitionally across the `Units.coeHom` wrapper. Nothing documents this.",
+   "line": 198
+  },
+  {
+   "evidence": "`Hom.comp_r` (WeilDeligne/Basic.lean:181) is stated with `D.r w`, while `comp_semisimplePart_eq_of_comp_eq` (JordanChevalley/Functoriality.lean:143) expects `(g : Module.End K V)` for `g : GeneralLinearGroup`.",
+   "file": "TauCeti/RepresentationTheory/WeilDeligne/FrobeniusSemisimplification/Basic.lean",
+   "fix": "Use a tactic proof: `rw [frobeniusSemisimplification_r, frobeniusSemisimplification_r]`, then apply `comp_semisimplePart_eq_of_comp_eq` to `by simpa only [MonoidHom.coe_toHomUnits] using f.comp_r w`.",
+   "issue": "`isIntertwining' w := comp_semisimplePart_eq_of_comp_eq _ _ _ (f.comp_r w)` works only because of two definitional unfoldings. Unifying `\u2191(semisimplePart ?g)` with `(D.frobeniusSemisimplification hI).r w` unfolds the definition and the private hom. `f.comp_r w`, which is stated with `D.r w`, then has to match `\u2191(D.r.toHomUnits w)`.",
+   "line": 294
+  },
+  {
+   "evidence": "Line 159 starts the 11-step `rw [frobeniusSemisimplification_r, hw, semisimplePart_contragredient, MonoidHom.coe_toHomUnits, dual_r, Representation.dual_apply, Representation.dual_apply, \u2190 toHomUnits_frobeniusSemisimplification_r D hI, \u2190 map_inv, Units.coeHom_apply, MonoidHom.coe_toHomUnits]`; the `sym` proof (line 232 on) has the same shape.",
+   "file": "TauCeti/RepresentationTheory/WeilDeligne/FrobeniusSemisimplification/Operations.lean",
+   "fix": "Factor out a helper, at least for the group-hom cases (dual, baseChange, sym): if `F : GL \u2192* GL'` preserves semisimple and unipotent elements and `\u2200 w, D'.r.toHomUnits w = F (D.r.toHomUnits w)`, then `(D'.frobeniusSemisimplification h).r.toHomUnits w = F ((D.frobeniusSemisimplification hI).r.toHomUnits w)`, via `semisimplePart_map`. Each operation lemma then reduces to supplying `hw`.",
+   "issue": "`frobeniusSemisimplification_prod`, `_tensor`, `_dual`, `_baseChange` and `_sym` (lines 127, 138, 150, 182, 232) all repeat one argument. Each proves `hw : (op D).r.toHomUnits w = F (D.r.toHomUnits w)`, then runs a 6\u201311 step order-sensitive `rw` chain through `semisimplePart_F`, `MonoidHom.coe_toHomUnits`, `*_apply` and `\u2190 frobeniusSemisimplification_r`. The `dual` chain has 11 steps, including `\u2190 map_inv` and two `Representation.dual_apply`, and the `sym` chain has 10. These break on minor renames.",
+   "line": 150
+  },
+  {
+   "evidence": "Lines 163-164: `rw [h, h, h, D.unipotentPart_r_mul hI, map_mul, mul_assoc, mul_assoc, mul_inv_rev, \u2190 mul_assoc _\u207b\u00b9 (D.r.toHomUnits w'), hc.eq, mul_assoc]`.",
+   "file": "TauCeti/RepresentationTheory/WeilDeligne/FrobeniusSemisimplification/Basic.lean",
+   "fix": "Write the reordering as a short `calc` that names each commutation step (`hc`, then the commutation of the inverse unipotent factors), or normalize with `simp only [mul_assoc, mul_inv_rev]` before the single `hc.eq` rewrite.",
+   "issue": "`semisimplePart_r_mul` reorders the product with an 11-step `rw` of `mul_assoc`/`mul_inv_rev`/`\u2190 mul_assoc _\u207b\u00b9 (D.r.toHomUnits w')`/`hc.eq`. The chain depends on exact term shapes, and it is unclear which commutation is used where.",
+   "line": 164
+  },
+  {
+   "evidence": "Mathlib defines `Module.End.baseChangeHom` as `.ofLinearMap (LinearMap.baseChangeHom _ _ _ _) ...` (TensorProduct/Tower.lean:736-737), and `LinearMap.baseChangeHom` is `@[simps]` with `toFun := baseChange A`. `baseChange_r_tmul` exists at WeilDeligne/BaseChange.lean:98.",
+   "file": "TauCeti/RepresentationTheory/WeilDeligne/FrobeniusSemisimplification/Operations.lean",
+   "fix": "Since `Module.End.baseChangeHom E E' V f` is `f.baseChange E'` by `rfl` (Mathlib uses this at CartanCriterion.lean:190-191), rewrite to `LinearMap.baseChange` explicitly, or use `ext v; simp [LinearMap.baseChange_tmul]`.",
+   "issue": "`baseChange_r_eq_baseChangeHom` is closed by `simp [TensorProduct.liftAux_tmul]`, which unfolds the tensor-product `lift` down to the internal `liftAux`. This is brittle against Mathlib refactors.",
+   "line": 82
+  }
+ ],
+ "head_sha": "e17a8e0ee87592cc65b75f367438567a0bf06245",
+ "merge_base_sha": "6126d8b4e2adda5ea6204123aea00939e34c7212",
+ "mode": "commit",
+ "model": "claude-opus-5-5",
+ "pr": 18515,
+ "prices_sha": "c233c8f129cf",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "8ce7f9ec69bec38caa9b5d415b82fd2861bb627dd708bd9008abecc0473d7ac0",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "requested_effort": "high",
+ "round": 1,
+ "rubric": "proof-quality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "c4fad1e9b1139dd19b49cd283e8b612834a227dc",
+ "rubrics_version": "fd8e90c2187181ab",
+ "run_id": "r-20261222T030155Z-18515-proof-quality-835ef2",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-22T03:01:55Z",
+ "submitted_by": "forgejo:https://git.taucetiproject.org/users/3",
+ "summary": "Two proofs rely on undocumented definitional unfolding of the private `semisimplePartHom` and of the `toHomUnits`/`Units.coeHom` coercions, and the same argument is copied across five operation lemmas as long order-sensitive `rw` chains. One `rw` chain reorders products by hand, and one `simp` call depends on the Mathlib internal `TensorProduct.liftAux_tmul`.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RepresentationTheory/WeilDeligne/Basic.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RepresentationTheory/WeilDeligne",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RepresentationTheory/WeilDeligne/FrobeniusSemisimplification",
+   "tool": "Grep"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 6,
+  "successful_calls": 6,
+  "total_calls": 6,
+  "trace_truncated": false
+ },
+ "transcript_blob": "e7df8aac1bc533ff28e996c3333b96000040aaf40e58cf29588a4d446fb09fcf",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 17224
+  },
+  "cache_creation_input_tokens": 17224,
+  "cache_read_input_tokens": 332316,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 16,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 1382
+    },
+    "cache_creation_input_tokens": 1382,
+    "cache_read_input_tokens": 57607,
+    "input_tokens": 2,
+    "output_tokens": 2664,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 8739,
+  "output_tokens_details": {
+   "thinking_tokens": 4893
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
