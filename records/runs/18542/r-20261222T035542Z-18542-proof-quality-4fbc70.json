@@ -1,0 +1,171 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.2029442,
+   "model": "claude-opus-5-5",
+   "returncode": 0,
+   "secs": 66.0,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 8117
+    },
+    "cache_creation_input_tokens": 8117,
+    "cache_read_input_tokens": 175396,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 10,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 1936
+      },
+      "cache_creation_input_tokens": 1936,
+      "cache_read_input_tokens": 48247,
+      "input_tokens": 2,
+      "output_tokens": 2224,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 6362,
+    "output_tokens_details": {
+     "thinking_tokens": 3726
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "f9802ec39baeab2b2ea2a70fd4ddd52bf02e3cae",
+ "cli_dirty": false,
+ "cli_sha": "c4fad1e9b1139dd19b49cd283e8b612834a227dc",
+ "cost_usd": 0.202944,
+ "dedupe_key": "TauCetiProject/TauCeti|18542|d2a0f9ace280b9d2a356085d391346ea52139b86|proof-quality|claude-opus-5-5|fd8e90c2187181ab|production|1",
+ "diff_blob": "336e6d20fd002d1db2525014a289921edf931113baf0f7eb8dcad637051226e0",
+ "diff_sha256": "336e6d20fd002d1db2525014a289921edf931113baf0f7eb8dcad637051226e0",
+ "duration_s": 66.0,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "grep `rw \\[sub_re|rw \\[sub_im` gives six hits at lines 72, 74, 76, 89, 91 and 94.",
+   "file": "TauCeti/Examples/Analysis/ODE/DiracSystem/Resonance.lean",
+   "fix": "Add one private helper, e.g. `(s - (y : \u211d) * I).re = s \u2227 (s - (y : \u211d) * I).im = -y` proved by `simp`, or close each bullet with `simp [abs_of_pos hpos]` followed by `positivity`, `gcongr` or `linarith`.",
+   "issue": "The same order-sensitive rewrite chain, `rw [sub_re, re_ofReal_mul, ofReal_re, I_re, mul_zero, sub_zero, sub_self, abs_zero]` and its `sub_im, im_ofReal_mul, ofReal_im, I_im, mul_one, zero_sub, \u2026` counterpart, appears six times (lines 72, 74, 76, 89, 91, 94). It breaks if any of these names or simp normal forms change.",
+   "line": 72
+  },
+  {
+   "evidence": "Lines 144 and 155 both read `simp [diracCoeff_def]`, followed by `ring` and by `linear_combination -(z * \u2026) * I_sq` respectively.",
+   "file": "TauCeti/Examples/Analysis/ODE/DiracSystem/Resonance.lean",
+   "fix": "Use `simp only [diracCoeff_def, Matrix.add_apply, Matrix.smul_apply, \u2026]` with an explicit lemma list, or make `simp` terminal (`simpa \u2026 using` / `simp [...]; ring` replaced by a `simp only` set that `ring` closes).",
+   "issue": "In `diracHermiteBiehler_const` and `diracHermiteBiehlerDirichlet_const`, an unrestricted `simp [diracCoeff_def]` is followed by `ring` (line 144) and by `linear_combination -(z * (sinh (t * \u03ba) / \u03ba)) * I_sq` (line 155). That coefficient is tuned to whatever goal `simp` leaves, so any change to the simp set breaks it.",
+   "line": 144
+  },
+  {
+   "evidence": "Line 124: `(Bool.forall_bool.2 \u27e8fun C hC \u21a6 (h C hC).2, fun C hC \u21a6 (h C hC).1\u27e9)`, and `\u27e8ht true z hz, ht false z hz\u27e9` on the next lines.",
+   "file": "TauCeti/Analysis/ODE/DiracSystem/Resonance/Basic.lean",
+   "fix": "Use `cond b E \u1ebc`, which reduces by plain pattern matching, or rewrite explicitly with `Bool.forall_bool` plus `if_pos`/`if_neg` (`simpa using`). Alternatively state a two-family version of `exists_tendsto_atTop_forall_notMem_resonanceTimes`.",
+   "issue": "`IsDiracResonanceFree.exists_tendsto_atTop` indexes the family by `fun b : Bool \u21a6 if b then E else \u1ebc`. It then passes `(h C hC).2` (about `\u1ebc`) and `ht true z hz` / `ht false z hz` where the goals mention `if false = true then \u2026 else \u2026`. These are accepted only because the kernel unfolds `ite` and the `Bool` decidability instance, and no comment says so.",
+   "line": 124
+  },
+  {
+   "evidence": "Lines 221\u2013238 and 240\u2013258. The `hne0` line is character-identical at lines 226 and 246.",
+   "file": "TauCeti/Examples/Analysis/ODE/DiracSystem/Resonance.lean",
+   "fix": "Factor a private lemma taking `w`, the nonvanishing `\u03ba s + w s \u2260 0`, and a pointwise formula for `F t z` in terms of `cosh + w sinh / \u03ba`, and derive both results from it.",
+   "issue": "`bddAbove_resonanceTimes_diracHermiteBiehler_const` and `bddAbove_resonanceTimes_diracHermiteBiehlerDirichlet_const` repeat the same multi-line setup: `hc`, `kappa_facts`, `rw [bddAbove_resonanceTimes_iff]`, the identical `hne0`, and the same `filter_upwards [eventually_cosh_add_ne_zero \u2026, eventually_resonanceBox_div_subset hne0 C]`, plus the same `by rw [\u2190 cpow_nat_mul]; simp`. Only `w`, `hsum` and the closing step differ.",
+   "line": 221
+  },
+  {
+   "evidence": "Lines 93\u201396: `rw [Real.sinh_eq, \u2190 Real.exp_natCast_mul, mul_sub, \u2190 Real.exp_add]; push_cast; ring_nf`. Lines 105\u2013106: `field_simp; linear_combination -h2`.",
+   "file": "TauCeti/Analysis/ODE/DiracSystem/Resonance/Factor.lean",
+   "fix": "Close `hsinh` by rewriting `Real.exp (-(4 * p)) = Real.exp (-p) ^ 4` (or `Real.exp_neg`) and then `field_simp`/`ring`. Alternatively compute the quotient through `resonanceFactor_sq` and `Real.sinh_eq`, avoiding `generalize`/`field_simp`/`linear_combination`.",
+   "issue": "In `isEquivalent_resonanceFactor`, `hsinh` is closed by `ring_nf`, which only works because it normalises the arguments of `Real.exp` to the same form, and the final step `field_simp; linear_combination -h2` depends on `field_simp`'s output. Both steps are fragile to normal-form changes.",
+   "line": 96
+  }
+ ],
+ "head_sha": "d2a0f9ace280b9d2a356085d391346ea52139b86",
+ "merge_base_sha": "6126d8b4e2adda5ea6204123aea00939e34c7212",
+ "mode": "commit",
+ "model": "claude-opus-5-5",
+ "pr": 18542,
+ "prices_sha": "c233c8f129cf",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "6e489f43779d182b92cce7a6ce71c99dbaa138858c83e32f6f7667d48bbcb6f5",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "requested_effort": "high",
+ "round": 1,
+ "rubric": "proof-quality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "c4fad1e9b1139dd19b49cd283e8b612834a227dc",
+ "rubrics_version": "fd8e90c2187181ab",
+ "run_id": "r-20261222T035542Z-18542-proof-quality-4fbc70",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-22T03:55:42Z",
+ "submitted_by": "forgejo:https://git.taucetiproject.org/users/3",
+ "summary": "The proofs have four problems: one long re/im rewrite chain is repeated six times; several `ring`, `linear_combination` and `linarith` steps depend on the exact output of an unrestricted `simp` or `field_simp`; one proof relies on undocumented unfolding of `ite` over `Bool`; and the setup of the two constant-potential lemmas is copied.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": ".",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 2,
+  "successful_calls": 2,
+  "total_calls": 2,
+  "trace_truncated": false
+ },
+ "transcript_blob": "35a6dc4341f29c2f127fffdca57fda3d3648b911419c200f390711463de84cdf",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 8117
+  },
+  "cache_creation_input_tokens": 8117,
+  "cache_read_input_tokens": 175396,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 10,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 1936
+    },
+    "cache_creation_input_tokens": 1936,
+    "cache_read_input_tokens": 48247,
+    "input_tokens": 2,
+    "output_tokens": 2224,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 6362,
+  "output_tokens_details": {
+   "thinking_tokens": 3726
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
