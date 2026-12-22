@@ -1,0 +1,290 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 615.9,
+   "usage": {
+    "cache_read_input_tokens": 4626570,
+    "input_tokens": 358390,
+    "output_tokens": 88730,
+    "reasoning_output_tokens": 82393
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "1bdd5e16ef6a897e8ad9b7de873fcd610f6d9515",
+ "cli_dirty": false,
+ "cli_sha": "c4fad1e9b1139dd19b49cd283e8b612834a227dc",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|64184|317a42feb3344d03302fb3073ec5c92505ec54e1|api-design|gemini-pro-orchestrator-neon|fd8e90c2187181ab|production|1",
+ "diff_blob": "18802da6520a983fdd2fa2fe7e0ff5906255cd22a90130e95978adc73744cfca",
+ "diff_sha256": "18802da6520a983fdd2fa2fe7e0ff5906255cd22a90130e95978adc73744cfca",
+ "duration_s": 615.9,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`Coproduct.lean:203-228,281-291` wraps `picardSectionCoproductMap` with `picardSheafPoints.ofLineBundleClass`; `ProjectiveLine/Injective.lean:44-45` and `ProjectiveLine/Representability.lean:33-41` unwrap it back to `picardSectionCoproductMap`, while `ProjectiveLine/Basic.lean:36-46,143` was left unmigrated.",
+   "file": "TauCeti/AlgebraicGeometry/PicardFunctor/Coproduct.lean",
+   "fix": "Delete `picardClassCoproductMap`, `picardClassCoproductMap_eq_picardSectionCoproductMap`, `picardClassCoproductMap_app_comp_\u03b9`, and `picardClassCoproductMap_app_injective`, and migrate in-repository callers (including `ProjectiveLine/Basic.lean`, `ProjectiveLine/Injective.lean`, and `ProjectiveLine/Representability.lean`) directly to `picardSectionCoproductMap`.",
+   "issue": "`picardClassCoproductMap` (L203), `picardClassCoproductMap_eq_picardSectionCoproductMap` (L209), `picardClassCoproductMap_app_comp_\u03b9` (L218), and `picardClassCoproductMap_app_injective` (L281) survive as a compatibility wrapper around `picardSectionCoproductMap` after `_app_\u03b9` and `_unique` were removed, forcing double rewrites and private unwrapping helpers in `ProjectiveLine/Injective.lean` and `ProjectiveLine/Representability.lean`.",
+   "line": 203
+  },
+  {
+   "evidence": "`Degree/ConstRepresentability.lean:6,23,155-175` only exports `_homEquiv_comp_\u03b9` and `_homEquiv_\u03b9`, unlike the parallel `relativePicardRepresentableByCoproduct_homEquiv` (`Coproduct.lean:161`) and `projectiveLine.relativePicardRepresentableBy_homEquiv` (`ProjectiveLine/Representability.lean:55`).",
+   "file": "TauCeti/AlgebraicGeometry/PicardFunctor/Degree/ConstRepresentability.lean",
+   "fix": "Add `theorem relativePicardRepresentableByDegreeCoproduct_homEquiv {T : Over S} (g : T \u27f6 sigmaConstOver (S := S) \u2124) : (relativePicardRepresentableByDegreeCoproduct f a ha hs hc).homEquiv g = (picardSectionCoproductMap f a).app (op T) \u27e8g\u27e9 := relativePicardRepresentableByCoproduct_homEquiv f a _ _ g`.",
+   "issue": "`relativePicardRepresentableByDegreeCoproduct` is opaque in a `module` file without a `*_homEquiv` lemma evaluating `.homEquiv g` on an arbitrary `g : T \u27f6 sigmaConstOver (S := S) \u2124`, leaving disconnected test schemes without direct evaluation in terms of `picardSectionCoproductMap f a`.",
+   "line": 155
+  },
+  {
+   "evidence": "`Degree/ConstRepresentability.lean:69-76` and `ProjectiveLine/DegreeComponent.lean:44-50` use `g = Over.mkIdTerminal.from T \u226b sigmaConstOver\u03b9 n`, whereas lines 185-192 wrap that exact equality in an existential using `Over.mkIdTerminal.hom_ext`.",
+   "file": "TauCeti/AlgebraicGeometry/PicardFunctor/Degree/ConstRepresentability.lean",
+   "fix": "Change the right-hand side to `g = Over.mkIdTerminal.from T \u226b sigmaConstOver\u03b9 n` so it matches `homEquiv_mem_relativePicardDegreeFppfSubfunctor_iff_of_sigmaConstOver` directly.",
+   "issue": "`relativePicardRepresentableByDegreeCoproduct_homEquiv_mem_relativePicardDegreeFppfSubfunctor_iff` states `\u2203 j : T \u27f6 Over.mk (\ud835\udfd9 S), g = j \u226b sigmaConstOver\u03b9 n` even though `Over.mk (\ud835\udfd9 S)` is terminal, degrading the `.mp` direction and conflicting with `homEquiv_mem_relativePicardDegreeFppfSubfunctor_iff_of_sigmaConstOver` in the same file.",
+   "line": 180
+  },
+  {
+   "evidence": "`GenusZero/Representability.lean:77-85` uses `\u2203 j : T \u27f6 Over.mk (\ud835\udfd9 S\u2080), g = j \u226b sigmaConstOver\u03b9 d`, conflicting with `ProjectiveLine/DegreeComponent.lean:44-48` and `Degree/ConstRepresentability.lean:69-76`.",
+   "file": "TauCeti/AlgebraicGeometry/PicardFunctor/GenusZero/Representability.lean",
+   "fix": "Change the right-hand side to `g = Over.mkIdTerminal.from T \u226b sigmaConstOver\u03b9 d`.",
+   "issue": "`relativePicardRepresentableByOfGenusEqZero_homEquiv_mem_relativePicardDegreeFppfSubfunctor_iff` repeats the spurious existential `\u2203 j : T \u27f6 Over.mk (\ud835\udfd9 S\u2080), g = j \u226b sigmaConstOver\u03b9 d` instead of the canonical terminal-map equality, breaking parity with `projectiveLine.relativePicardRepresentableBy_homEquiv_mem_relativePicardDegreeFppfSubfunctor_iff`.",
+   "line": 78
+  }
+ ],
+ "head_sha": "317a42feb3344d03302fb3073ec5c92505ec54e1",
+ "merge_base_sha": "1bdd5e16ef6a897e8ad9b7de873fcd610f6d9515",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 64184,
+ "prices_sha": "c233c8f129cf",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "62e724b0f13e6821658d92ed3c59f716bdc54de91b54717c7eb15d7c55050551",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "api-design",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "c4fad1e9b1139dd19b49cd283e8b612834a227dc",
+ "rubrics_version": "fd8e90c2187181ab",
+ "run_id": "r-20261222T075125Z-64184-api-design-ac98c8",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-22T07:51:25Z",
+ "submitted_by": "kim-em",
+ "summary": "The PR retains a compatibility wrapper surface (`picardClassCoproductMap` and three partial wrapper lemmas) after replacing it with `picardSectionCoproductMap`, omits the general-map evaluation lemma for the opaque `relativePicardRepresentableByDegreeCoproduct`, and weakens the two specialized degree-membership equivalences with a spurious existential over the terminal base.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/JacobianChallenge/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/PicardFunctor/Coproduct.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/PicardFunctor/Degree/ConstRepresentability.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/PicardFunctor/GenusZero/Representability.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/JacobianChallenge/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/PicardFunctor/GenusZero/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/PicardFunctor/ProjectiveLine/DegreeComponent.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/PicardFunctor/ProjectiveLine/Representability.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/PicardFunctor/ProjectiveLine/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/PicardFunctor/ProjectiveLine/Injective.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/PicardFunctor/Scheme.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/PicardFunctor/SheafPoints.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/PicardFunctor/Degree/AtPoint.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/PicardFunctor/Degree/Component.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/PicardFunctor/PicZero/Fppf/GenusZero.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Limits/Coproduct/Constant.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/PicardFunctor/Degree/LocallyConstant.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/PicardFunctor/Degree/Locus.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/JacobianChallenge/Suggested.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Sites/Over/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/PicardFunctor/ComponentTorsor/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Sites/LocallyBijective.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/PicardFunctor/Degree/FieldValued.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Limits/Coproduct/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/PicardFunctor/Period.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Yoneda.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory/Sites/SubcanonicalOver.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory/Sites/LocallyBijective.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Sites/Zariski/Coproduct.lean",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 48,
+  "total_calls": 72,
+  "trace_truncated": true
+ },
+ "transcript_blob": "b70a6552ac344d971870701bc19c48c7f3eddec535c6cbde6aea2e9c4bdccb19",
+ "usage": {
+  "cache_read_input_tokens": 4626570,
+  "input_tokens": 358390,
+  "output_tokens": 88730,
+  "reasoning_output_tokens": 82393
+ },
+ "verdict": "request_changes"
+}
