@@ -1,0 +1,242 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 440.0,
+   "usage": {
+    "cache_read_input_tokens": 3198149,
+    "input_tokens": 260838,
+    "output_tokens": 63606,
+    "reasoning_output_tokens": 59317
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "0147d8665127319bb41bc35528494e8f81dd9ced",
+ "cli_dirty": false,
+ "cli_sha": "f403ab7a98d3ad06871fc8c874e6f3ee5d2cb49b",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|64576|4a23e73df5876b662cc3052bccc9a2f578300bea|generality|gemini-pro-orchestrator-neon|fd8e90c2187181ab|production|1",
+ "diff_blob": "735c4591c09a2295854b0df3a3c51150bc8f56858e4a63581695d357471abe22",
+ "diff_sha256": "735c4591c09a2295854b0df3a3c51150bc8f56858e4a63581695d357471abe22",
+ "duration_s": 440.0,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "Mathlib omits measurability on RHS `eLpNorm` factors for positive exponents (`eLpNorm_le_eLpNorm_mul_eLpNorm_ennreal_of_pos`, `lintegral_eNorm_le_eLpNorm_one`, and TauCeti's own `lintegral_mul_le_rpow_mul_eLpNorm`). In `lintegral_lintegral_mul_mul_le` (lines 319-325), replacing `eLpNorm_one_eq_lintegral_eNorm` with `lintegral_eNorm_le_eLpNorm_one` already eliminates `hf`; when `\u00ac AEMeasurable g \u03bd`, `eLpNorm g q \u03bd = \u221e` (`eLpNorm_of_not_aestronglyMeasurable`), and the RHS is `\u221e` unless `eLpNorm f p \u03bc = 0` (`f =\u1d50[\u03bc] 0` by `eLpNorm_eq_zero_iff` since `p \u2260 0`) or `C = 0` / `A = 0` / `B = 0` (`k x =\u1d50[\u03bd] 0` for `\u03bc`-a.e. `x` via `hk.prodMk_left`, `lintegral_eq_zero_iff'`, and `lintegral_lintegral_swap hk`), in all of which cases the LHS is `0` by `lintegral_eq_zero_of_ae_eq_zero`.",
+   "file": "TauCeti/MeasureTheory/Integral/SchurTest.lean",
+   "fix": "Drop `(hf : AEMeasurable f \u03bc)` and `(hg : AEMeasurable g \u03bd)` to give `theorem lintegral_lintegral_mul_mul_le_mul_eLpNorm_mul_eLpNorm [SFinite \u03bc] [SFinite \u03bd] {k : \u03b1 \u2192 \u03b2 \u2192 \u211d\u22650\u221e} (hk : AEMeasurable (Function.uncurry k) (\u03bc.prod \u03bd)) {f : \u03b1 \u2192 \u211d\u22650\u221e} {g : \u03b2 \u2192 \u211d\u22650\u221e} {p q : \u211d\u22650\u221e} [ENNReal.HolderConjugate p q] {C : \u211d\u22650\u221e} (hrow : \u2200\u1d50 x \u2202\u03bc, \u222b\u207b y, k x y \u2202\u03bd \u2264 C) (hcol : \u2200\u1d50 y \u2202\u03bd, \u222b\u207b x, k x y \u2202\u03bc \u2264 C) : \u222b\u207b x, \u222b\u207b y, f x * (k x y * g y) \u2202\u03bd \u2202\u03bc \u2264 C * eLpNorm f p \u03bc * eLpNorm g q \u03bd`; ideally drop `hf` and `hg` from the parent `lintegral_lintegral_mul_mul_le` (line 309) first so the general theorem stays at least as general as its specialization, then drop the redundant measurability arguments in the callers (including `SchurTest.lean:404`, `Bilinear.lean:475`, and `HomogeneousKernel/Basic.lean:337-340`).",
+   "issue": "`lintegral_lintegral_mul_mul_le_mul_eLpNorm_mul_eLpNorm` assumes `(hf : AEMeasurable f \u03bc)` and `(hg : AEMeasurable g \u03bd)`, which are unnecessary because `[ENNReal.HolderConjugate p q]` gives `p \u2260 0` and `q \u2260 0`, and `eLpNorm` is `\u221e` for non-a.e.-strongly-measurable functions.",
+   "line": 335
+  },
+  {
+   "evidence": "Lines 412-428 of `TauCeti/MeasureTheory/Integral/SchurTest.lean`: `hf` and `hg` appear nowhere in the proof except as arguments to `lintegral_lintegral_mul_mul_le_mul_eLpNorm_mul_eLpNorm` on line 427.",
+   "file": "TauCeti/MeasureTheory/Integral/SchurTest.lean",
+   "fix": "Once `hf` and `hg` are removed from `lintegral_lintegral_mul_mul_le_mul_eLpNorm_mul_eLpNorm`, drop `(hf : AEMeasurable f) (hg : AEMeasurable g)` from `lintegral_lintegral_mul_indicator_ball_mul_le` as well (giving `{f g : \u211d \u2192 \u211d\u22650\u221e} {p q : \u211d\u22650\u221e} [ENNReal.HolderConjugate p q] (R : \u211d)`) and update any callers.",
+   "issue": "`lintegral_lintegral_mul_indicator_ball_mul_le` (modified in this PR) takes `(hf : AEMeasurable f) (hg : AEMeasurable g)` solely to forward them to `lintegral_lintegral_mul_mul_le_mul_eLpNorm_mul_eLpNorm`.",
+   "line": 412
+  }
+ ],
+ "head_sha": "4a23e73df5876b662cc3052bccc9a2f578300bea",
+ "merge_base_sha": "0147d8665127319bb41bc35528494e8f81dd9ced",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 64576,
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "reactivation",
+ "prompt_sha256": "dcfd6284b6e8dc7364f16e720ae1f791090f4010d5681b4a0b7012a0dc3c3353",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "generality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "f403ab7a98d3ad06871fc8c874e6f3ee5d2cb49b",
+ "rubrics_version": "fd8e90c2187181ab",
+ "run_id": "r-20261222T155713Z-64576-generality-1d3582",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-22T15:57:13Z",
+ "submitted_by": "kim-em",
+ "summary": "The new uniform-bound bilinear Schur corollary carries unnecessary `AEMeasurable` hypotheses on `f` and `g` that are stronger than Mathlib's standard `eLpNorm` convention for positive exponents. Dropping `hf` and `hg` (ideally from `lintegral_lintegral_mul_mul_le` first, and propagating to `lintegral_lintegral_mul_indicator_ball_mul_le` and the migrated callers) puts the API at the natural Mathlib level and removes measurability boilerplate across the PR.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti/MeasureTheory/Integral/SchurTest.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Inequalities/HomogeneousKernel/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Normed/Interpolation/Bilinear.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/MeasureTheory/Integral/MeanInequalities.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/MeasureTheory/Function/LpSeminorm/Lintegral.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/MeasureTheory/Measure/Prod.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Basic/ENNReal/Holder.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/MeasureTheory/Function/LpSeminorm/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/MeasureTheory/Function/LpSeminorm/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/MeasureTheory/Integral/MeanInequalities.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/MeasureTheory/Function/LpSeminorm/CompareExp.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/MeasureTheory/Function/LpSeminorm/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/MeasureTheory/Function/LpSeminorm/CompareExp.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/MeasureTheory/Measure/Prod.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/MeasureTheory/Integral/Lebesgue/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Inequalities/HomogeneousKernel/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/MeanInequalities/SchurTest.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/MeasureTheory/Function/LpSeminorm/TriangleInequality.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/MeasureTheory/Function/LpSeminorm/SMul.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/MeasureTheory/Integral/Lebesgue/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/MeasureTheory/Integral/Prod.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/MeasureTheory/Measure/Prod.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/MeasureTheory/Measure/Prod.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/RealVariableHarmonicAnalysis/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/SpecialFunctions/Pow/NNReal.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/SpecialFunctions/Pow/NNReal.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/SpecialFunctions/Pow/NNReal.lean",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 31,
+  "total_calls": 33,
+  "trace_truncated": false
+ },
+ "transcript_blob": "2c58cd03d7a83e60b55531b204aef3acdf59aaf0d8789a97f4421e58bb728560",
+ "usage": {
+  "cache_read_input_tokens": 3198149,
+  "input_tokens": 260838,
+  "output_tokens": 63606,
+  "reasoning_output_tokens": 59317
+ },
+ "verdict": "request_changes"
+}
