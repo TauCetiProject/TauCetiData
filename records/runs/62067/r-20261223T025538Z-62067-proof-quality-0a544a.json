@@ -1,0 +1,277 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 568.5,
+   "usage": {
+    "cache_read_input_tokens": 6828342,
+    "input_tokens": 367972,
+    "output_tokens": 74824,
+    "reasoning_output_tokens": 68623
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "5bfb6b7ff5fb7804c4e02463a0f4598899a7fdb2",
+ "cli_dirty": false,
+ "cli_sha": "f403ab7a98d3ad06871fc8c874e6f3ee5d2cb49b",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|62067|4d1457f6950fed0f11dcdd1af3c2c962394583f6|proof-quality|gemini-pro-orchestrator-neon|fd8e90c2187181ab|production|1",
+ "diff_blob": "3bb69bb5e97ee2bca03ee8dd57fbe273e8d69cbc966d5d0eaf4655de91ce5403",
+ "diff_sha256": "3bb69bb5e97ee2bca03ee8dd57fbe273e8d69cbc966d5d0eaf4655de91ce5403",
+ "duration_s": 568.5,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`Equiv.Set.prod` (`Mathlib/Logic/Equiv/Set.lean:430`) wraps `Equiv.subtypeProdEquivProd` (`Mathlib/Logic/Equiv/Prod.lean:477`), neither of which even has `@[simps]` lemmas; lines 47-80 depend on all of `Equiv.symm`, `Equiv.trans`, `Equiv.prodCongr`, `Equiv.Set.univ`, `Equiv.refl`, `Equiv.Set.prod`, and `Equiv.subtypeProdEquivProd` reducing definitionally.",
+   "file": "TauCeti/Geometry/Manifold/Diffeomorph/Interval.lean",
+   "fix": "Define `prodIooOpens` directly with `toFun p := \u27e8(p.1, p.2.val), TauCeti.mem_prodIooOpens.mpr p.2.property\u27e9`, `invFun p := (p.val.1, \u27e8p.val.2, TauCeti.mem_prodIooOpens.mp p.property\u27e9)`, `left_inv _ := rfl`, and `right_inv _ := rfl` (as in `Diffeomorph.ofTop` and `Diffeomorph.nestedOpen` in `LocalDiffeomorph/OpenSubset.lean`), and prove `contMDiff_toFun` with `(TauCeti.ContMDiff.subtypeVal_comp_iff _ _).mp (contMDiff_fst.prodMk (contMDiff_subtypeVal.comp contMDiff_snd))` so the three simp lemmas reduce directly to the structure fields without `unfold` or crossing Mathlib `Equiv` wrappers.",
+   "issue": "`Diffeomorph.prodIooOpens` defines `toEquiv` via `((Equiv.Set.prod univ (Ioo a b)).trans ((Equiv.Set.univ M).prodCongr (Equiv.refl _))).symm`, and `contMDiff_toFun` (lines 47-49), `contMDiff_invFun` (lines 50-59), `prodIooOpens_apply_coe` (lines 63-66), `prodIooOpens_symm_apply_fst` (lines 70-73), and `prodIooOpens_symm_apply_snd_coe` (lines 77-80, each using `unfold prodIooOpens; rfl`) rely on undocumented definitional unfolding through all six Mathlib `Equiv` wrappers.",
+   "line": 42
+  },
+  {
+   "evidence": "`TangentSpace` is a non-reducible type synonym; `TauCeti.Manifold.tangentSpaceProdEquiv` (`TauCeti/Geometry/Manifold/VectorBundle/Tangent/Basic.lean:1226-1231`) and `NormedSpace.fromTangentSpace` are already imported (via `ShrinkingCylinder/Basic.lean:96-99`) specifically to avoid unfolding `TangentSpace`.",
+   "file": "TauCeti/Geometry/RicciFlow/Neck/Distance.lean",
+   "fix": "Construct `v := (Manifold.tangentSpaceProdEquiv x.val).symm (0, (NormedSpace.fromTangentSpace x.val.2).symm 1)` and apply `congrArg (fun w \u21a6 NormedSpace.fromTangentSpace x.val.2 (Manifold.tangentSpaceProdEquiv x.val w).2) hv`, then rewrite with `ContinuousLinearEquiv.apply_symm_apply`, `map_zero`, and `Prod.snd_zero`.",
+   "issue": "In `riemannianEDist_neck_sq_le_mul`, `let v : TangentSpace P x.val := (0, 1)` (line 95) and `exact one_ne_zero (congrArg Prod.snd hv)` (line 100) rely on undocumented definitional equality unfolding the non-reducible `TangentSpace` wrapper and its `Zero` instance to `EuclideanSpace \u211d (Fin n) \u00d7 \u211d`.",
+   "line": 95
+  }
+ ],
+ "head_sha": "4d1457f6950fed0f11dcdd1af3c2c962394583f6",
+ "merge_base_sha": "5bfb6b7ff5fb7804c4e02463a0f4598899a7fdb2",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 62067,
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "c997e0d265eb4d92fe87c4790e812f0e0cf57082f559f6fa8a52d956ddf54a60",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "proof-quality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "f403ab7a98d3ad06871fc8c874e6f3ee5d2cb49b",
+ "rubrics_version": "fd8e90c2187181ab",
+ "run_id": "r-20261223T025538Z-62067-proof-quality-0a544a",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-23T02:55:38Z",
+ "submitted_by": "kim-em",
+ "summary": "Most proofs are concise and explicit, but two locations rely on undocumented definitional unfolding across wrappers: `Diffeomorph.prodIooOpens` (and its three coordinate simp lemmas) unfolds a six-layer Mathlib `Equiv` pipeline by `rfl`, and `riemannianEDist_neck_sq_le_mul` unfolds `TangentSpace` to `Prod` via `(0, 1)` and `congrArg Prod.snd`.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Diffeomorph/Interval.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/Distance/Diffeomorph.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/Prod/Strip.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/Restriction/Distortion.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/Sphere/Radius/Distance.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/RicciFlow/ShrinkingCylinder/Distance.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/RicciFlow/Neck/Distance.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/Prod/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/Curvature/Norm/Prod.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/Sphere/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/Sphere/Quotient.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/WarpedProd/Volume.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/VectorBundle/CovariantDerivative/Curvature/Prod.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Topology/Sets/Opens/Prod.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/ContMDiff/Subtype.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/VectorBundle/Tangent/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/VectorBundle/Tangent/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Logic/Equiv/Set.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Diffeomorph/OpenSubset.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/LocalDiffeomorph/OpenSubset.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/Restriction/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/LocalDiffeomorph/Riemannian.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/Prod/Distance.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/Isometry/Distance.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Diffeomorph/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/RicciFlow/ShrinkingCylinder/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/Sphere/Radius/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/WithMetric/Distance.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/Prod/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Logic/Equiv/Set.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/Distance.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/Isometry/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/Convex.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/Sphere/Distance.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Logic/Equiv/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Geometry/Manifold/LocalDiffeomorph.lean",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 66,
+  "total_calls": 66,
+  "trace_truncated": true
+ },
+ "transcript_blob": "7750df04eeea64f4247bd0e551b3712470227b13a703a1e48787d32b01ee308b",
+ "usage": {
+  "cache_read_input_tokens": 6828342,
+  "input_tokens": 367972,
+  "output_tokens": 74824,
+  "reasoning_output_tokens": 68623
+ },
+ "verdict": "request_changes"
+}
