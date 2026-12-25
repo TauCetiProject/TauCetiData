@@ -1,0 +1,314 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 482.5,
+   "usage": {
+    "cache_read_input_tokens": 5750812,
+    "input_tokens": 265367,
+    "output_tokens": 60210,
+    "reasoning_output_tokens": 54401
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "acc4df3b149481dc82c441d5709f5221ef8b31c3",
+ "cli_dirty": false,
+ "cli_sha": "f403ab7a98d3ad06871fc8c874e6f3ee5d2cb49b",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|67566|4f660d1844db24e37bce3634d09b71cd386766c3|proof-quality|gemini-pro-orchestrator-neon|fd8e90c2187181ab|production|1",
+ "diff_blob": "4078f2c7df56b2ac006c30ce630cf7033e4d02ccf4d7da340fec73b61f438b5c",
+ "diff_sha256": "4078f2c7df56b2ac006c30ce630cf7033e4d02ccf4d7da340fec73b61f438b5c",
+ "duration_s": 482.5,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`AtMaximal.lean:83, 125, 130, 139`; `AlgEquiv.commutes` (`Mathlib/Algebra/Algebra/Equiv.lean:211`), `Algebra.algebraMap_self` (`Mathlib/Algebra/Algebra/Defs.lean:393`), `Pi.algebraMap_apply` (`Mathlib/Algebra/Algebra/Pi.lean:47`), `Ideal.Quotient.algebraMap_eq` (`Mathlib/RingTheory/Ideal/Quotient/Operations.lean:418`).",
+   "file": "TauCeti/Algebra/Module/LocalizedModule/AtMaximal.lean",
+   "fix": "Drop `h\u03a8` from `crt_idempotent_notMem` and prove `\u03a8 r \ud835\udd2a = Ideal.Quotient.mk (\ud835\udd2a.asIdeal ^ n) r` without unfolding `\u03a8` via `simpa using congrFun (\u03a8.commutes r) \ud835\udd2a` (using `AlgEquiv.commutes`, `Algebra.algebraMap_self`, `Pi.algebraMap_apply`, and `Ideal.Quotient.algebraMap_eq`).",
+   "issue": "`crt_idempotent_notMem` takes a redundant hypothesis `h\u03a8`, and `exists_crt_idempotent_and_unit` proves it via `show ... from rfl` (line 125) and `fun _ _ \u21a6 rfl` (lines 130, 139) by unfolding a three-step `AlgEquiv.trans` composition.",
+   "line": 83
+  },
+  {
+   "evidence": "`AtMaximal.lean:303, 306, 341, 476`; `LocalizedModule.mkLinearMap_apply` (`Mathlib/Algebra/Module/LocalizedModule/Basic.lean:480`), `DirectSum.zero_apply` (`Mathlib/Algebra/DirectSum/Basic.lean:105`).",
+   "file": "TauCeti/Algebra/Module/LocalizedModule/AtMaximal.lean",
+   "fix": "Rewrite explicitly with `LocalizedModule.mkLinearMap_apply` (or `LocalizedModule.smul'_mk` at line 306) and close line 476 with `DirectSum.zero_apply _` (matching line 340).",
+   "issue": "Proofs cross `LocalizedModule.mkLinearMap` by definitional equality (lines 303, 306, 341) and close `(0 : DirectSum ...) _ = 0` by `rfl` (line 476).",
+   "line": 303
+  },
+  {
+   "evidence": "Verbatim 9-line duplicate at `BaseChange.lean:280-288` and `BaseChange.lean:297-305`; `Ideal.over_under` is a global instance at `Mathlib/RingTheory/Ideal/Over.lean:128`.",
+   "file": "TauCeti/Algebra/Module/LocalizedModule/BaseChange.lean",
+   "fix": "Extract the proof into a `private theorem` (omitting the redundant `LiesOver` `have`, which is already given by `Ideal.over_under`) and reuse it in both declarations.",
+   "issue": "`atPrimeUnderEquivOfSurjective` (lines 280\u2013288) and `atPrimeUnderEquivOfSurjective_symm_mk` (lines 297\u2013305) duplicate verbatim the same 9-line proof of `IsLocalizedModule (P.under R).primeCompl ((mkLinearMap P.primeCompl M).restrictScalars R)`, including a redundant `have : P.LiesOver (P.under R) := \u27e8rfl\u27e9`.",
+   "line": 280
+  },
+  {
+   "evidence": "`LocallyFinite.lean:206-207`; `DirectSum.sum_support_of` (`Mathlib/Algebra/DirectSum/Basic.lean:166`), `DirectSum.lof_eq_of` (`Mathlib/Algebra/DirectSum/Module.lean:81`).",
+   "file": "TauCeti/Algebra/Module/LocallyFinite.lean",
+   "fix": "Rewrite with `\u2190 DirectSum.sum_support_of x` and `\u2190 DirectSum.lof_eq_of R \u03b9 F` before applying `Submodule.sum_mem`.",
+   "issue": "`have hx : x = \u2211 i \u2208 x.support, DirectSum.lof R \u03b9 F i (x i) := (DFinsupp.sum_single (f := x)).symm` relies on definitional equality across `DirectSum`/`DFinsupp` and `DirectSum.lof`/`DFinsupp.single` (followed by raw `Eq.mpr (congrArg ...)` at line 207).",
+   "line": 206
+  },
+  {
+   "evidence": "`LocallyFinite.lean:305-306, 320-321, 332-333, 344-345`; `Module.support` and `Module.mem_support_iff` at `Mathlib/RingTheory/Support.lean:48-52`.",
+   "file": "TauCeti/Algebra/Module/LocallyFinite.lean",
+   "fix": "Pass `Module.mem_support_iff.mpr hnt` explicitly (and optionally factor the repeated lambda into a private helper).",
+   "issue": "Passing `hnt : Nontrivial (LocalizedModule.AtPrime \ud835\udd10.asIdeal M)` directly to `isMaximal_under_of_mem_support` (lines 306, 321, 333, 345) crosses the `Module.support` definition by definitional unfolding.",
+   "line": 306
+  },
+  {
+   "evidence": "`Examples/Algebra/Module/LocallyFinite.lean:87, 97`; `RingHom.mem_ker` (`Mathlib/RingTheory/Ideal/Maps.lean:757`), `Module.mem_support_iff` (`Mathlib/RingTheory/Support.lean:51`).",
+   "file": "TauCeti/Examples/Algebra/Module/LocallyFinite.lean",
+   "fix": "Replace line 87 using `RingHom.mem_ker` (e.g. `have h1 : (.T 1 - 1 : B) \u2208 \ud835\udd10\u2081 := RingHom.mem_ker.mpr (by simp [ev\u2081])` and `RingHom.mem_ker.mp (h \u25b8 h1)`) and replace line 97 with `rw [\u2190 Module.mem_support_iff (p := \u27e8\ud835\udd10, inferInstance\u27e9)]`.",
+   "issue": "Undocumented `change` tactics hide definitional unfolding of `RingHom.mem_ker` (`change _ \u2208 \ud835\udd10\u2082` and `change ev 1 (.T 1 - 1) = 0` at line 87) and `Module.mem_support_iff` (line 97).",
+   "line": 87
+  },
+  {
+   "evidence": "`Examples/Algebra/Module/LocallyFinite.lean:83-84, 135-139, 150-151`; `Ideal.Quotient.algebraMap_eq` (`Mathlib/RingTheory/Ideal/Quotient/Operations.lean:418`), `Ideal.Quotient.mk_eq_mk` (`Mathlib/RingTheory/Ideal/Quotient/Defs.lean:111`), `Ideal.mem_under` (`Mathlib/RingTheory/Ideal/Over.lean:100`), `LaurentPolynomial.algebraMap_apply` (`Mathlib/Algebra/Polynomial/Laurent.lean:136`).",
+   "file": "TauCeti/Examples/Algebra/Module/LocallyFinite.lean",
+   "fix": "Use `Ideal.Quotient.algebraMap_eq` and `Ideal.Quotient.mk_eq_mk` (or `Ideal.Quotient.mk_surjective`) at lines 150\u2013151, `Ideal.ext fun c \u21a6 by simp [ev, Ideal.mem_under, LaurentPolynomial.algebraMap_apply]` at lines 83\u201384, and rewrite `heq`/`hs` with `LocalizedModule.mkLinearMap_apply`, `Submonoid.smul_def`, `Algebra.smul_def`, `mul_one`, and `Ideal.Quotient.algebraMap_eq` at lines 135\u2013139.",
+   "issue": "Lines 150\u2013151 use two undocumented `show ... from rfl` rewrites for `algebraMap`/`Ideal.Quotient.mk` and `Submodule.Quotient.mk`/`Ideal.Quotient.mk`; lines 83\u201384 (`hunder`) and 135\u2013139 (`exact hs`) similarly rely on silent definitional unfolding across `Ideal.under`, `RingHom.ker`, `algebraMap`, `LocalizedModule.mkLinearMap`, and `Submonoid`/`Algebra` scalar actions.",
+   "line": 150
+  }
+ ],
+ "head_sha": "4f660d1844db24e37bce3634d09b71cd386766c3",
+ "merge_base_sha": "acc4df3b149481dc82c441d5709f5221ef8b31c3",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 67566,
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "2a6ba8e05c62b90e18dc186b2170a92d1651ecb53fe9d8f2a4b3d86ae224a018",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "proof-quality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "f403ab7a98d3ad06871fc8c874e6f3ee5d2cb49b",
+ "rubrics_version": "fd8e90c2187181ab",
+ "run_id": "r-20261225T022903Z-67566-proof-quality-45b06b",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-25T02:29:03Z",
+ "submitted_by": "kim-em",
+ "summary": "Multiple proofs rely on undocumented `change`, `show ... from rfl`, and definitional unfolding across wrappers where explicit Mathlib lemmas apply. In addition, `crt_idempotent_notMem` takes a redundant hypothesis and `BaseChange.lean` repeats a 9-line `IsLocalizedModule` proof verbatim.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Module/LocalizedModule/AtMaximal.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Module/LocalizedModule/BaseChange.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Module/LocallyFinite.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Examples/Algebra/Module/LocallyFinite.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/Support/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/Artinian/FiniteLength.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/Artinian/Ring.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/Artinian/Module.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Module/Torsion/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/Artinian/Module.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Module/LocalizedModule/AtPrime.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/Ideal/Quotient/Operations.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/Ideal/Quotient/Operations.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/Ideal/Quotient/Operations.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Algebra/Pi.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Algebra/Equiv.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Algebra/Equiv.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Algebra/Equiv.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Algebra/Equiv.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Algebra/Equiv.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Algebra/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Algebra/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/Support.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/Support.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/Ideal/Over.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/DirectSum/Module.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/DirectSum/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Colimit/Module.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Colimit/Module.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Module/Congruence/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Module/Congruence/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/Ideal/Quotient/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Polynomial/Laurent.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Module/LocalizedModule/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Module/LocalizedModule/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Module/LocalizedModule/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Module/LocalizedModule/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Polynomial/Laurent.lean",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 47,
+  "total_calls": 48,
+  "trace_truncated": true
+ },
+ "transcript_blob": "a2681346772bdc58e4f5379ad6729c638d7d2bea71888f0320932d9eb71723a7",
+ "usage": {
+  "cache_read_input_tokens": 5750812,
+  "input_tokens": 265367,
+  "output_tokens": 60210,
+  "reasoning_output_tokens": 54401
+ },
+ "verdict": "request_changes"
+}

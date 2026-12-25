@@ -1,0 +1,321 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 753.4,
+   "usage": {
+    "cache_read_input_tokens": 2411090,
+    "input_tokens": 285999,
+    "output_tokens": 76613,
+    "reasoning_output_tokens": 71647
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "acc4df3b149481dc82c441d5709f5221ef8b31c3",
+ "cli_dirty": false,
+ "cli_sha": "f403ab7a98d3ad06871fc8c874e6f3ee5d2cb49b",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|67566|4f660d1844db24e37bce3634d09b71cd386766c3|api-design|gemini-pro-orchestrator-neon|fd8e90c2187181ab|production|1",
+ "diff_blob": "4078f2c7df56b2ac006c30ce630cf7033e4d02ccf4d7da340fec73b61f438b5c",
+ "diff_sha256": "4078f2c7df56b2ac006c30ce630cf7033e4d02ccf4d7da340fec73b61f438b5c",
+ "duration_s": 753.4,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "Lines 72-78 prove `IsArtinian B (B \u2219 x) \u2192 IsArtinianRing (B \u29f8 (B \u2219 x).annihilator)` using only `TauCeti.isArtinianRing_quotient_annihilator` and `isNoetherian_of_finite_isArtinian`.",
+   "file": "TauCeti/Algebra/Module/LocalizedModule/AtMaximal.lean",
+   "fix": "Relocate and export it publicly in `TauCeti/RingTheory/Artinian/FiniteLength.lean` alongside `TauCeti.isArtinianRing_quotient_annihilator`.",
+   "issue": "`isArtinianRing_quotient_annihilator_span` is general Artinian-ring infrastructure mentioning only Mathlib types and independent of `LocalizedModule`, yet is hidden as `private` here.",
+   "line": 72
+  },
+  {
+   "evidence": "Lines 150-157 require only `[CommRing B] [AddCommGroup M] [Module B M] {\ud835\udd10 : Ideal B} [\ud835\udd10.IsPrime]`.",
+   "file": "TauCeti/Algebra/Module/LocalizedModule/AtMaximal.lean",
+   "fix": "Export it publicly (preferably as the `\u2194` characterization `LocalizedModule.mk x s = 0 \u2194 \u00ac (B \u2219 x).annihilator \u2264 \ud835\udd10`) in a general module-localization or support file such as `TauCeti/RingTheory/Support/Basic.lean` or `TauCeti/Algebra/Module/LocalizedModule/AtPrime.lean`.",
+   "issue": "`mk_eq_zero_of_not_annihilator_le` is general `LocalizedModule.AtPrime` infrastructure valid for any prime ideal `\ud835\udd10` and arbitrary module `M` (no Artinian or maximal assumption), yet is hidden as `private`.",
+   "line": 150
+  },
+  {
+   "evidence": "Inlined raw proof term at `AtMaximal.lean:536-538` (with an `rfl` bridge at lines 540-544) and `LocallyFinite.lean:315-317`; Mathlib has `Localization.le_comap_primeCompl_iff` at `Mathlib/RingTheory/Localization/AtPrime/Basic.lean:219`.",
+   "file": "TauCeti/Algebra/Module/LocalizedModule/AtMaximal.lean",
+   "fix": "Either reuse Mathlib's `Localization.le_comap_primeCompl_iff` or export `Ideal.algebraMap_mem_primeCompl_of_under_eq` publicly, and use it in both public `atPrimeEquivDirectSumOver_mk` statements.",
+   "issue": "`algebraMap_mem_primeCompl_of_under_eq` is a general `Ideal.under`/`primeCompl` lemma hidden as `private`, forcing raw `Eq.mp (congrArg ...)` proof terms into the public signatures of `LocalizedModule.atPrimeEquivDirectSumOver_mk` and `TauCeti.IsLocallyFinite.atPrimeEquivDirectSumOver_mk`.",
+   "line": 159
+  },
+  {
+   "evidence": "`AtMaximal.lean:551-555` had to prove the `mk x 1` identity inline by unfolding `atPrimeEquivDirectSumOver`; neither file exposes any `.symm` lemma; `Mathlib/Algebra/Module/LocalizedModule/Basic.lean:882,909` provide `iso_mk_one` and `iso_symm_apply`.",
+   "file": "TauCeti/Algebra/Module/LocalizedModule/AtMaximal.lean",
+   "fix": "Add `@[simp]` lemmas `atPrimeEquivDirectSumOver_mk_one` (`atPrimeEquivDirectSumOver ... (LocalizedModule.mk x 1) = toDirectSumAtMaximalOver ... x`) and `atPrimeEquivDirectSumOver_symm_toDirectSumAtMaximalOver` to both `AtMaximal.lean` and `LocallyFinite.lean` (mirroring `IsLocalizedModule.iso_mk_one` and `IsLocalizedModule.iso_symm_apply`).",
+   "issue": "The opaque equivalences `LocalizedModule.atPrimeEquivDirectSumOver` (and `TauCeti.IsLocallyFinite.atPrimeEquivDirectSumOver` at `LocallyFinite.lean:298`) lack `mk x 1` and `.symm` characteristic lemmas, so `.symm` has no API and `simp` turns `atPrimeEquivDirectSumOver ... (mk x 1) \ud835\udd10` into `mk x \u27e81, _\u27e9` instead of `mk x 1`.",
+   "line": 516
+  },
+  {
+   "evidence": "`LocallyFinite.lean:79,150-152` declare `{R M N : Type*}` and `theorem restrictScalars {A : Type*} ... [IsLocallyFinite R M] : IsLocallyFinite A M`; compare `Mathlib/RingTheory/Artinian/Module.lean:360`.",
+   "file": "TauCeti/Algebra/Module/LocallyFinite.lean",
+   "fix": "Make `R` explicit in `TauCeti.IsLocallyFinite.restrictScalars` (matching Mathlib's `isArtinian_of_tower (R)`).",
+   "issue": "`TauCeti.IsLocallyFinite.restrictScalars` leaves the source ring `R` implicit even though `R` appears in neither the conclusion `IsLocallyFinite A M` nor any explicit argument, forcing every caller to pass `(R := ...)`.",
+   "line": 150
+  },
+  {
+   "evidence": "Every call site in the PR had to pass explicit named arguments: `LocallyFinite.lean:313` (`(A := A) (B := B) (M := M)`) and `TauCeti/Examples/Algebra/Module/LocallyFinite.lean:124,141`.",
+   "file": "TauCeti/Algebra/Module/LocallyFinite.lean",
+   "fix": "Make `B` and `M` explicit on `atPrimeEquivDirectSumOver`, `subsingleton_atPrime_iff_forall_over`, and `nontrivial_atPrime_iff_exists_over` (keeping `{B M}` implicit on `atPrimeEquivDirectSumOver_mk`, where `x` and `\ud835\udd10` determine them).",
+   "issue": "`IsLocallyFinite.atPrimeEquivDirectSumOver` (line 298), `subsingleton_atPrime_iff_forall_over` (line 326), and `nontrivial_atPrime_iff_exists_over` (line 338) leave `B` and `M` implicit despite neither appearing in any explicit argument (nor `B` on the LHS of the two `\u2194` lemmas), preventing elaboration and `rw` without explicit named arguments.",
+   "line": 298
+  },
+  {
+   "evidence": "`BaseChange.lean:108` (`baseChangeEquiv T A M`) and `BaseChange.lean:200` (`restrictScalarsEquiv T A P`) take the module explicitly, whereas `BaseChange.lean:272-279` declare `{R A M : Type*}`.",
+   "file": "TauCeti/Algebra/Module/LocalizedModule/BaseChange.lean",
+   "fix": "Make `M` explicit in `atPrimeUnderEquivOfSurjective`, matching `baseChangeEquiv` and `restrictScalarsEquiv` in the same file.",
+   "issue": "`LocalizedModule.atPrimeUnderEquivOfSurjective` leaves `M` implicit even though `M` appears in neither `hsurj` nor `P`, forcing `(M := M)` whenever the equivalence is used standalone.",
+   "line": 277
+  },
+  {
+   "evidence": "`BaseChange.lean:280-288` and `297-305` repeat the same `IsLocalizedModule` proof; `BaseChange.lean:87,134,229` establish the file's pattern of exposing `IsLocalizedModule.*` and `*_map_apply`; `atPrimeUnderEquivOfSurjective_symm_mk` (line 295) matches `\u27e8algebraMap R A s, _\u27e9` and does not fire on `mk x 1`.",
+   "file": "TauCeti/Algebra/Module/LocalizedModule/BaseChange.lean",
+   "fix": "Export `IsLocalizedModule.atPrime_under_of_surjective` in `section IsLocalizedModule` (parallel to `IsLocalizedModule.baseChange`), and add `@[simp] atPrimeUnderEquivOfSurjective_symm_mk_one` and `atPrimeUnderEquivOfSurjective_map_apply` (parallel to `baseChangeEquiv_map_apply` and `restrictScalarsEquiv_map_apply`).",
+   "issue": "`section AtPrimeOfSurjective` duplicates the `IsLocalizedModule.AtPrime (P.under R)` proof inline instead of exposing the general `IsLocalizedModule` predicate, and omits both `@[simp]` `atPrimeUnderEquivOfSurjective_symm_mk_one` (since `_symm_mk` does not match `mk x 1`) and naturality `atPrimeUnderEquivOfSurjective_map_apply`.",
+   "line": 277
+  }
+ ],
+ "head_sha": "4f660d1844db24e37bce3634d09b71cd386766c3",
+ "merge_base_sha": "acc4df3b149481dc82c441d5709f5221ef8b31c3",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 67566,
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "772db1223906b881e836188b891c0ef8424774855157ef4cb16751f6c3c6c692",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "api-design",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "f403ab7a98d3ad06871fc8c874e6f3ee5d2cb49b",
+ "rubrics_version": "fd8e90c2187181ab",
+ "run_id": "r-20261225T014517Z-67566-api-design-bb222e",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-25T01:45:17Z",
+ "submitted_by": "kim-em",
+ "summary": "The PR hides general ring-theoretic and localization infrastructure as `private` in `AtMaximal.lean`, leaves un-inferable implicit type arguments on several public APIs in `LocallyFinite.lean` and `BaseChange.lean`, and omits key characteristic lemmas (`mk_one`, `.symm`, `IsLocalizedModule`, and naturality) for the new opaque equivalences.",
+ "tool_trace": [
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Module/LocalizedModule/BaseChange.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/Support/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/Finiteness/LocallyFinite.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/IgusaVarietiesAndTorsionConcentration/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/IgusaVarietiesAndTorsionConcentration/Suggested.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/Artinian/FiniteLength.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Module/LocalizedModule/AtMaximal.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Module/LocallyFinite.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Module/LocalizedModule/AtPrime.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/Support.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/Artinian/Ring.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/Ideal/Over.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Module/LocalizedModule/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Examples/Algebra/Module/LocallyFinite.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/Artinian/Module.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Module/LocalizedModule/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/Localization/Module.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/Spectrum/Maximal/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Colimit/Module.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/Localization/Annihilator.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Module/Submodule/Finite.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/Ideal/Prime.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/Localization/AtPrime/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/LocalProperties/Submodule.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Module/LocalizedModule/Exact.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Module/LocalizedModule/Submodule.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Module/LocalizedModule/IsLocalization.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Module/LocalizedModule/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/OreLocalization/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/OreLocalization/OreSet.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Group/Submonoid/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Group/Submonoid/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/DirectSum/Basic.lean",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 36,
+  "total_calls": 40,
+  "trace_truncated": false
+ },
+ "transcript_blob": "d6e5a0e153c4defef8c8fc91b6384656b05ee9fe10ac44d69e3c5724d4a60f62",
+ "usage": {
+  "cache_read_input_tokens": 2411090,
+  "input_tokens": 285999,
+  "output_tokens": 76613,
+  "reasoning_output_tokens": 71647
+ },
+ "verdict": "request_changes"
+}
