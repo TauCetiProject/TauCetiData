@@ -1,0 +1,300 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 599.3,
+   "usage": {
+    "cache_read_input_tokens": 5236941,
+    "input_tokens": 376624,
+    "output_tokens": 84509,
+    "reasoning_output_tokens": 78336
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "0670fb5269bc23cb10717fced45ebb3c279a9910",
+ "cli_dirty": false,
+ "cli_sha": "f403ab7a98d3ad06871fc8c874e6f3ee5d2cb49b",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|67812|2495601a399cb44e15080f6a4b2d8c7401172721|api-design|gemini-pro-orchestrator-neon|fd8e90c2187181ab|production|1",
+ "diff_blob": "d00274b779a4fa781f89980687f85f7f208b6df725c01b6c5f95ef9a619145d1",
+ "diff_sha256": "d00274b779a4fa781f89980687f85f7f208b6df725c01b6c5f95ef9a619145d1",
+ "duration_s": 599.3,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "Lines 56\u2013113, 233\u2013281, and 359\u2013384 each omit `[GradedLinearQuiver R C]` and depend only on `DirectSum.lof`, `DirectSum.component`, `Module.End`, `List.ofFn`, and `LinearMap.compFin` (which was already relocated publicly to `TauCeti/LinearAlgebra/LinearMap/Comp.lean`).",
+   "file": "TauCeti/CategoryTheory/AInfinity/Additive.lean",
+   "fix": "Relocate and export this block-endomorphism API in a general direct-sum module (e.g., `TauCeti/Algebra/DirectSum/End.lean` over an arbitrary index type `\u03b9`, module family `M : \u03b9 \u2192 Type*`, and `CommSemiring R`, with `@[simp]` on the normal-form lemmas `restrict_extend`, `restrict_extend_ne`, `extend_mul_extend_same`, `extend_mul_extend_of_ne`), and instantiate it in `Additive.lean`.",
+   "issue": "The three `omit [GradedLinearQuiver R C]` blocks (lines 60\u2013112, 237\u2013280, 363\u2013383: `inj`, `pr`, `pr_inj`, `pr_inj_ne`, `extend`, `restrict`, `restrict_extend`, `restrict_extend_ne`, `extend_mul_extend`, `extend_mul_extend_same`, `extend_mul_extend_of_ne`, `prod_extend`, `prod_extend_zero`, `prod_extend_compose`) are general `DirectSum` block-endomorphism infrastructure hidden as `private` by specializing the index type to `Slot := AdditiveEnlargement R C \u00d7 C` and the module family to `space p := p.1.obj p.2`.",
+   "line": 60
+  },
+  {
+   "evidence": "`TauCeti/CategoryTheory/AInfinity/Additive.lean:198-217` (`embed_degree`) must unfold both `grading_eq` and `componentGrading_def` and re-derive the `trivialGrading` tensor-product case split (`InternalGrading.tensorProduct_piece_le_of_add_eq`, `ofDecomposition_piece`, `mem_trivialGrading_iff`, `rcases hf with rfl | rfl`) to prove a map out of `homModule X Y` is homogeneous.",
+   "file": "TauCeti/CategoryTheory/Graded/AdditiveEnlargement.lean",
+   "fix": "Add `tmul_mem_componentGrading_piece`, an elimination lemma `componentGrading_piece_le` (or `componentGrading_piece_eq`), and a graded induction principle `grading_piece_induction` (mirroring `GradedLinearQuiver.totalGrading_piece_induction`), then use them in `embed_degree`.",
+   "issue": "The grading API for `componentGrading` and `(grading (R := R) X Y).piece n` (lines 54\u201357, 129\u2013164) provides only the unfolding lemma `componentGrading_def` and introduction `inclusion_tmul_mem_piece`, with no elimination lemma for `(componentGrading X Y p).piece n` and no homogeneous induction principle for `(grading (R := R) X Y).piece n`.",
+   "line": 54
+  },
+  {
+   "evidence": "`TauCeti/CategoryTheory/AInfinity/Additive.lean:123-135` (`embed`, `embed_inclusion`) has to rely on `homModule` unfolding definitionally to `DirectSum`, invoke `classical`, apply `DirectSum.toModule`, and rewrite through `inclusion_eq_lof` and `DirectSum.toModule_lof`; compare `totalHom_linearMap_ext` in `TauCeti/CategoryTheory/Graded/TotalHom.lean:175`.",
+   "file": "TauCeti/CategoryTheory/Graded/AdditiveEnlargement.lean",
+   "fix": "Add a linear-map constructor out of `homModule (R := R) X Y` from component maps `\u2200 i j, Component X Y (i, j) \u2192\u2097[R] M` (with its `@[simp]` evaluation on `inclusion X Y i j`) and `hom_linearMap_ext` testing agreement on `inclusion X Y i j (f \u2297\u209c[R] a)`.",
+   "issue": "`homModule (R := R) X Y` has no universal-property linear-map constructor (`lift`/`toModule` with its `@[simp]` evaluation on `inclusion`) and no linear-map extensionality lemma (`hom_linearMap_ext`, analogous to `GradedLinearQuiver.totalHom_linearMap_ext`).",
+   "line": 60
+  },
+  {
+   "evidence": "`DirectSum.induction_on` (`Mathlib/Algebra/DirectSum/Basic.lean:181`), `GradedLinearQuiver.totalHom_induction` (`TauCeti/CategoryTheory/Graded/TotalHom.lean:149`), and `composableWords_induction` (`TauCeti/CategoryTheory/Graded/ComposableWords.lean:126`) all carry `@[elab_as_elim]`.",
+   "file": "TauCeti/CategoryTheory/Graded/AdditiveEnlargement.lean",
+   "fix": "Annotate `hom_induction_on` with `@[elab_as_elim]`.",
+   "issue": "`AdditiveEnlargement.hom_induction_on` is missing `@[elab_as_elim]`, so term-mode applications cannot reliably infer the motive `P` from the target goal.",
+   "line": 167
+  },
+  {
+   "evidence": "Unlike `tensorDGAlgebra_m_one_apply` and `tensorDGAlgebra_m_apply`, `tensorDGAlgebra_trivialGrading_m_apply` has no side conditions and strictly eliminates `tensorDGAlgebra` on the RHS, matching `@[simp]` evaluation lemmas such as `AInfinityAlgebra.map_m_apply` (`Map.lean:88`) and `AInfinitySingleObj.homProjection_m_homInclusion_aInfinityCategory` (`SingleObj.lean:140`).",
+   "file": "TauCeti/Algebra/Homology/AInfinity/Algebra/TensorProduct.lean",
+   "fix": "Add `@[simp]` to `tensorDGAlgebra_trivialGrading_m_apply`.",
+   "issue": "`AInfinityAlgebra.tensorDGAlgebra_trivialGrading_m_apply` is an unconditional normal-form evaluation lemma that lacks `@[simp]`.",
+   "line": 770
+  }
+ ],
+ "head_sha": "2495601a399cb44e15080f6a4b2d8c7401172721",
+ "merge_base_sha": "0670fb5269bc23cb10717fced45ebb3c279a9910",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 67812,
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "fdea1184c3072acbbc8c1f9f9d84d1694a1c18a7717bdb2e501af96da4a315f3",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "api-design",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "f403ab7a98d3ad06871fc8c874e6f3ee5d2cb49b",
+ "rubrics_version": "fd8e90c2187181ab",
+ "run_id": "r-20261225T035652Z-67812-api-design-08738e",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-25T03:56:52Z",
+ "submitted_by": "kim-em",
+ "summary": "General direct-sum block-endomorphism infrastructure is artificially specialized and hidden as `private` in `Additive.lean`, and `AdditiveEnlargement.lean` lacks characteristic elimination/universal-property API for `componentGrading` and `homModule`. Two public declarations also miss standard annotations (`@[simp]` on `tensorDGAlgebra_trivialGrading_m_apply` and `@[elab_as_elim]` on `hom_induction_on`).",
+ "tool_trace": [
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/AInfinity/Additive.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Graded/AdditiveEnlargement.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/LinearMap/Comp.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/AInfinity/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Graded/TotalHom.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Homology/AInfinity/Algebra/TensorProduct.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/DGAInfinity/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/DGAInfinity/Suggested.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Graded/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Homology/AInfinity/Algebra/TensorProduct.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/DGAInfinity/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/DGAInfinity/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Homology/AInfinity/Algebra/Map.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Module/GradedModule/Trivial.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/GradedAlgebra/Trivial.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/DGAInfinity/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/AInfinity/Unit.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/DG/AdditiveClosure/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/AInfinity/Opposite.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/AInfinity/Induced.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Graded/InducedQuiver.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Graded/Opposite.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Module/GradedModule/TensorProduct/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Module/GradedModule/DirectSum.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Data/List/ProdOfFn.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/Multilinear/Span.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/DirectSum/Internal.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/AInfinity/SingleObj.lean",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 49,
+  "total_calls": 68,
+  "trace_truncated": true
+ },
+ "transcript_blob": "88c71df15c08557b64a663ed6f63e2c76fdf3aa407eb38ba76628d060534428b",
+ "usage": {
+  "cache_read_input_tokens": 5236941,
+  "input_tokens": 376624,
+  "output_tokens": 84509,
+  "reasoning_output_tokens": 78336
+ },
+ "verdict": "request_changes"
+}
