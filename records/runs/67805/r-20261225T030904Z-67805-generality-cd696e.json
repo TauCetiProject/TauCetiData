@@ -1,0 +1,298 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 657.1,
+   "usage": {
+    "cache_read_input_tokens": 12407058,
+    "input_tokens": 488979,
+    "output_tokens": 71732,
+    "reasoning_output_tokens": 63068
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "0670fb5269bc23cb10717fced45ebb3c279a9910",
+ "cli_dirty": false,
+ "cli_sha": "f403ab7a98d3ad06871fc8c874e6f3ee5d2cb49b",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|67805|e2c6ac53e3a0c9c97c3cb2cc2479137b73c69f4d|generality|gemini-pro-orchestrator-neon|fd8e90c2187181ab|production|1",
+ "diff_blob": "fc7f26d251924c530a4499ee41e4559993cfc448bf3151bd10f0deb5cac00dd4",
+ "diff_sha256": "fc7f26d251924c530a4499ee41e4559993cfc448bf3151bd10f0deb5cac00dd4",
+ "duration_s": 657.1,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "Lines 155\u2013161 derive `n.factorial \u2022 lhs = n.factorial \u2022 rhs` via `coeffConv_one_pow` (`AdditiveGroup/Distribution.lean:107`, valid over any `CommSemiring`); `HasUniqueDiv` (`Mathlib/Algebra/Group/Monoid.lean:600`) is the exact torsion-free condition (`IsAddTorsionFree.of_isDomain_charZero` in `Mathlib/Algebra/Module/Torsion/Free.lean:136`), matching `MultiplicativeGroup/Differential.lean:45` and `Dynamic/Tangent/Weights.lean:358`.",
+   "file": "TauCeti/Algebra/AlgebraicGroup/Tangent/RootSpace/ConjugationWeight.lean",
+   "fix": "Replace `[Algebra \u211a R]` with `[HasUniqueDiv R]` on `hasConjugationWeight_of_coeffConv_one` and `hasConjugationWeight_iff_mem_adjointWeightSpace` (importing `Mathlib.Algebra.Module.Torsion.Free` so characteristic-zero domains and fields synthesize it automatically), cancelling `n.factorial \u2022` on coefficients via `nsmul_right_injective (Nat.factorial_ne_zero n)`, `WithConv.ofConv_smul`, and `MonoidAlgebra.coeffAddEquiv`.",
+   "issue": "`BialgHom.hasConjugationWeight_iff_mem_adjointWeightSpace` (and private `hasConjugationWeight_of_coeffConv_one` at line 150) assumes `[Algebra \u211a R]`, excluding `\u2124` and non-`\u211a`-algebra characteristic-zero domains even though the proof never divides by `n!` and only cancels `n.factorial \u2022`.",
+   "line": 244
+  },
+  {
+   "evidence": "Lines 98\u2013105 apply `HopfIdeal.eq_bot_of_lieSubalgebra_eq_top_of_charZero` to `LaurentPolynomial k` (not `H`), and `HopfIdeal.lieSubalgebra_map` (`HopfIdeal/Tangent.lean:407`), `BialgHom.cocharacter` (`DiagonalizableGroup/Cocharacter.lean:48`), and `MonoidAlgebra.mapDomainBialgHomPreimage` (`Bialgebra/MonoidAlgebra/GroupLike.lean:214`) are all universe-polymorphic without `[Algebra.FiniteType k H]`.",
+   "file": "TauCeti/Algebra/AlgebraicGroup/Tangent/Lie/Sl2Triple/Torus/Basic.lean",
+   "fix": "Prove the general theorem first for any cocharacter `l : H \u2192\u2090c[k] LaurentPolynomial k` (with `{k : Type u} {H : Type v} {X : Type w}`, no `IsSl2Triple`, and no `[Algebra.FiniteType k H]`): if `derivationComp (B := k) l ((MultiplicativeGroup.tangentLinearEquiv (R := k) (B := k)).symm 1) \u2208 (HopfIdeal.kerOfSurjective \u03c0 h\u03c0).lieSubalgebra (B := k)`, then `\u2203! \u03c8 : X \u2192* Multiplicative \u2124, \u03c0.cocharacter \u03c8 = l`, using `d = tangentLinearEquiv d \u2022 tangentLinearEquiv.symm 1`. Derive `IsSl2Triple.existsUnique_cocharacter_eq` as a one-line corollary via `t.derivationComp_cocharacter_unit`.",
+   "issue": "`IsSl2Triple.existsUnique_cocharacter_eq` proves a 35-line cocharacter-factorization theorem directly for `t.cocharacter` under `IsSl2Triple` and `[Algebra.FiniteType k H]`, although neither is used except `t.derivationComp_cocharacter`.",
+   "line": 93
+  },
+  {
+   "evidence": "Lines 167\u2013170 are the sole use of `h\u03c8`; lines 173\u2013192 depend only on `DirectSum.map_decompose_shift` and `IsSl2Triple.f_eq_of_isSl2Triple` (`TauCeti/Algebra/Lie/Sl2/EigenspaceMap.lean:115-122`), which holds over any characteristic-zero domain for Noetherian torsion-free Lie algebras.",
+   "file": "TauCeti/Algebra/AlgebraicGroup/Tangent/Lie/Sl2Triple/Torus/Basic.lean",
+   "fix": "Factor out the Lie-algebra theorem (`[CommRing K] [IsDomain K] [CharZero K] [IsNoetherian K L] [Module.IsTorsionFree K L] [Group G]`, `DirectSum.IsInternal W`, `\u2200 a b, \u2200 x \u2208 W a, \u2200 y \u2208 W b, \u2045x, y\u2046 \u2208 W (a * b)`, `h \u2208 W 1`, `e \u2208 W \u03b1` \u2192 `f \u2208 W \u03b1\u207b\u00b9`). Replace `h\u03c8` in `cotangentLinearEquiv_symm_f_mem_adjointWeightSpace_inv` with `hh : (Derivation.cotangentLinearEquiv (B := k)).symm h \u2208 Derivation.adjointWeightSpace \u03c0 1` (dropping `[Algebra.FiniteType k H]` for `[Module.Finite k (Bialgebra.CotangentSpace k H)]`), and extract a 3-line helper deriving `hh` from `h\u03c8`.",
+   "issue": "`IsSl2Triple.cotangentLinearEquiv_symm_f_mem_adjointWeightSpace_inv` takes an extra parameter `\u03c8` (absent from the conclusion) and `h\u03c8 : \u03c0.cocharacter \u03c8 = t.cocharacter`, used only to deduce `h \u2208 adjointWeightSpace \u03c0 1`, and embeds a general graded-Lie-algebra theorem under `[Algebra.FiniteType k H]`.",
+   "line": 154
+  },
+  {
+   "evidence": "Line 251 is the only use of `h\u03c8` in lines 237\u2013251, and `hasConjugationWeight_rootSubgroup_one_zero_iff` (line 207) already characterizes scaling of the lower root subgroup from the weight of `f` alone.",
+   "file": "TauCeti/Algebra/AlgebraicGroup/Tangent/Lie/Sl2Triple/Torus/Basic.lean",
+   "fix": "Weaken `h\u03c8` to `hh : (Derivation.cotangentLinearEquiv (B := k)).symm h \u2208 Derivation.adjointWeightSpace \u03c0 1` (and/or state the direct version taking `hf : (Derivation.cotangentLinearEquiv (B := k)).symm f \u2208 Derivation.adjointWeightSpace \u03c0 \u03b1`, symmetric to `mapDomain_mul_rootSubgroup_zero_one_mul_inv` at line 218, deriving the `\u03b1\u207b\u00b9` statement from `hh` and `he`).",
+   "issue": "`IsSl2Triple.mapDomain_mul_rootSubgroup_one_zero_mul_inv` likewise takes an unused parameter `\u03c8` and overly strong hypothesis `h\u03c8 : \u03c0.cocharacter \u03c8 = t.cocharacter`, solely to invoke `cotangentLinearEquiv_symm_f_mem_adjointWeightSpace_inv`.",
+   "line": 237
+  },
+  {
+   "evidence": "`SpecialLinear.pointsMulEquiv_mapValue` (`SpecialLinear/Basic.lean:313`), `pointsMulEquiv_mapValue_weylPoint` (`SpecialLinear/WeylPoint.lean:58`), `pointsMulEquiv_pointsHom_simpleCorootCocharacter` (`SpecialLinear/DiagonalTorus/Coroot.lean:77`), `HopfAlgebra.comp_pointConjugationAlgHom` (`Hopf/PointConjugation.lean:72`), `BialgHom.pointsHom_cocharacter` (`DiagonalizableGroup/Cocharacter.lean:101`), and `HasConjugationWeight.mapDomain_mul_mapDomain` (`AdditiveGroup/ConjugationWeight.lean:128`) are all universe-polymorphic; only `mapPointsFunctor_rootSubgroupCoordinateMap_app` at line 84 locked `A : Type u`.",
+   "file": "TauCeti/Algebra/AlgebraicGroup/SpecialLinear/WeylPoint/Reflection.lean",
+   "fix": "Generalize `WeylPoint/Reflection.lean` to `{R : Type u} {H : Type v} {X : Type w}` and `{A : Type x}` (and `Torus/Basic.lean` `section Diagonalizable` to `{X : Type*}`). Prove `mapDomain_rootSubgroup_comp` for arbitrary `A : Type x` by writing `c = AlgHom.mapValue c.ofConv (toConv (AlgHom.id R _))`, applying `BialgHom.mapDomain_mapValue_apply` and `mapPointsFunctor_rootSubgroupCoordinateMap_app` on `AdditiveGroup.coordinateHopfAlgebra R : Type u`, and comparing under `pointsMulEquiv 2` via `pointsMulEquiv_mapValue`.",
+   "issue": "`WeylPoint/Reflection.lean` restricts `R, H, X` (line 53) and the value algebra `A` in `mapDomain_weylPoint_mul_mapDomain_mul_inv` (line 97) to a single universe `u`, blocking arbitrary-universe value algebras and forcing `X : Type u` in both this file and `Torus/Basic.lean:87,275`.",
+   "line": 53
+  }
+ ],
+ "head_sha": "e2c6ac53e3a0c9c97c3cb2cc2479137b73c69f4d",
+ "merge_base_sha": "0670fb5269bc23cb10717fced45ebb3c279a9910",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 67805,
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "reactivation",
+ "prompt_sha256": "6ffa9c122cd295d6452fc2a819c2ea0eef7760cf94f64243704474f36321e594",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "generality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "f403ab7a98d3ad06871fc8c874e6f3ee5d2cb49b",
+ "rubrics_version": "fd8e90c2187181ab",
+ "run_id": "r-20261225T030904Z-67805-generality-cd696e",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-25T03:09:04Z",
+ "submitted_by": "kim-em",
+ "summary": "The four findings from round 1 are resolved, but five generality issues remain: an unnecessary `\u211a`-algebra assumption where additive torsion-freeness suffices, two `IsSl2Triple` theorems taking an unused cocharacter `\u03c8` instead of weight-zero `h`, a general cocharacter-factorization proof specialized to `sl\u2082` triples, and avoidable same-universe constraints in `WeylPoint/Reflection.lean` and `Torus/Basic.lean`.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/AlgebraicGroup/GeneralLinear/DiagonalTorus/Over.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/AlgebraicGroup/SpecialLinear/Root/Adjoint.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/AlgebraicGroup/SpecialLinear/WeylPoint/Reflection.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/AlgebraicGroup/Tangent/Lie/Sl2Triple/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/AlgebraicGroup/Tangent/Lie/Sl2Triple/Cocharacter.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/AlgebraicGroup/Tangent/Lie/Sl2Triple/Torus/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/AlgebraicGroup/Tangent/Lie/Sl2Triple/Torus/Standard.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/AlgebraicGroup/Tangent/RootSpace.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/AlgebraicGroup/Tangent/RootSpace/ConjugationWeight.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/AlgebraicGroup/AdditiveGroup/ConjugationWeight.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/AlgebraicGroup/AdditiveGroup/Distribution.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Module/Torsion/Free.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Group/Torsion.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Regular/SMul.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Module/NatInt.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Module/Rat.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Algebra/Rat.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Group/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Module/Torsion/Pi.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Ring/Torsion.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/CharZero/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Group/SelfInv.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Group/Commute/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Group/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Group/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Group/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Group/Commute/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Module/Torsion/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Group/DivInvMonoid.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Group/Action/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Group/Semiconj/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Group/Monoid.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Group/Monoid.lean",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 82,
+  "total_calls": 89,
+  "trace_truncated": true
+ },
+ "transcript_blob": "63e1310635b7b7eb47eea14c93036496240c053bfc6aaba10f0c0b890deb329a",
+ "usage": {
+  "cache_read_input_tokens": 12407058,
+  "input_tokens": 488979,
+  "output_tokens": 71732,
+  "reasoning_output_tokens": 63068
+ },
+ "verdict": "request_changes"
+}
