@@ -1,0 +1,285 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 484.1,
+   "usage": {
+    "cache_read_input_tokens": 4285845,
+    "input_tokens": 314227,
+    "output_tokens": 70851,
+    "reasoning_output_tokens": 66017
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "4cab27443e99d25fbc06aed4485251807c6ffd71",
+ "cli_dirty": false,
+ "cli_sha": "f403ab7a98d3ad06871fc8c874e6f3ee5d2cb49b",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|66622|1cc3ccc71611d781fa87ea44c4d105db0dde9521|generality|gemini-pro-orchestrator-neon|fd8e90c2187181ab|production|1",
+ "diff_blob": "0fe2e82aba7a2cc9d1b5f839812a878039bb85c034ee35cd9614b20f593541ec",
+ "diff_sha256": "0fe2e82aba7a2cc9d1b5f839812a878039bb85c034ee35cd9614b20f593541ec",
+ "duration_s": 484.1,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`LinearMap.instSMul` (`Mathlib/Algebra/Module/LinearMap/Defs.lean:735-738`) needs only `[DistribSMul A M] [SMulCommClass R A M]`; nearby Leibniz-operator lemmas (`Derivation.smul_pow_eq_sum_of_leibniz` in `TauCeti/RingTheory/Derivation/Basic.lean:347` and `Derivation.smul_pow_char_of_leibniz`, `ad_pow_apply_smul_one_of_leibniz`, `pow_expChar_apply_smul_of_leibniz` in `TauCeti/RingTheory/Derivation/PPow.lean:279,339,358`) use `[SMulCommClass R A M]`; `TauCeti.sum_range_neg_one_pow_mul_ringInverse_factorial` (`TauCeti/Data/Nat/Factorial/NatCast.lean:113`) needs only `[Ring A]`, and `-1` and `Ring.inverse (k ! : A)` are central in any ring (`Commute.neg_one_right`, `Nat.cast_commute`).",
+   "file": "TauCeti/RingTheory/Derivation/PCurvature/Projector.lean",
+   "fix": "Weaken the section variables to `variable {R A M : Type*} [Semiring R] [Ring A] [AddCommGroup M] [Module A M] [Module R M] [SMulCommClass R A M]` (which covers all nine declarations once the derivation hypotheses below are weakened; otherwise isolate `[CommSemiring R] [CommRing A] [Algebra R A]` to a subsection and still replace `[IsScalarTower R A M]` with `[SMulCommClass R A M]`).",
+   "issue": "The section variables `[CommSemiring R] [CommRing A] [Algebra R A] [IsScalarTower R A M]` over-constrain all nine declarations (`katzProjector`, `katzProjector_def`, `katzProjector_apply`, `apply_katzProjector_succ`, `apply_katzProjector_eq_zero`, `sum_katzProjector_eq`, `katzProjector_apply_of_apply_eq_zero`, `isProj_katzProjector`, `commute_katzProjector`): `[IsScalarTower R A M]` is only used indirectly to synthesize `[SMulCommClass R A M]`, and the five derivation-free declarations do not use `[Algebra R A]` or commutativity of `R` or `A`.",
+   "line": 39
+  },
+  {
+   "evidence": "Every `f : Module.End R M` commutes with `(-1 : A) ^ k \u2022 \u00b7` (`neg_one_pow_eq_or`, `map_neg`) and `Ring.inverse (c : A) \u2022 \u00b7` (zero if not a unit; by `map_nsmul` and `Ring.inverse_mul_cancel`/`Ring.mul_inverse_cancel` if a unit), and `hN` yields `N (x ^ (k + 1) \u2022 m) = x ^ (k + 1) \u2022 N m + ((k + 1 : A) * x ^ k) \u2022 m` by induction, giving the same proofs without `Derivation` while simplifying the call sites at `Cartier.lean:131-137` and `RankOne.lean:303-306`.",
+   "file": "TauCeti/RingTheory/Derivation/PCurvature/Projector.lean",
+   "fix": "Replace `(D : Derivation R A A) (hN : \u2200 a m, N (a \u2022 m) = a \u2022 N m + D a \u2022 m) {x : A} (hx : D x = 1)` with `{x : A} (hN : \u2200 m, N (x \u2022 m) = x \u2022 N m + m)` in `apply_katzProjector_succ`, `apply_katzProjector_eq_zero`, and `isProj_katzProjector`, and replace `(D : Derivation R A A) (hL : \u2200 a m, L (a \u2022 m) = a \u2022 L m + D a \u2022 m) {x : A} (hx : D x = 0)` with `{x : A} (hL : \u2200 m, L (x \u2022 m) = x \u2022 L m)` in `commute_katzProjector`.",
+   "issue": "`apply_katzProjector_succ` (line 58), `apply_katzProjector_eq_zero` (line 77), `isProj_katzProjector` (line 140), and `commute_katzProjector` (line 156) require a global `D : Derivation R A A` and full Leibniz rule `\u2200 a m, N (a \u2022 m) = a \u2022 N m + D a \u2022 m` with `D x = 1` (resp. `L` with `D x = 0`), even though only the single-coordinate relation with `x` is needed; this also prevents applying `commute_katzProjector` directly to an `A`-linear endomorphism commuting with `N`.",
+   "line": 58
+  },
+  {
+   "evidence": "All companion lemmas in `TauCeti/RingTheory/Connection/Evaluation.lean:48-84` specialize general `[CommSemiring R] [CommSemiring A]` `c.contract` lemmas from `TauCeti/RingTheory/Connection/Contraction.lean:23-63`; lines 36-42 of `Coordinates.lean` already reduce immediately to `contract_apply` and `TensorProduct.equivFinsuppOfBasisRight`.",
+   "file": "TauCeti/RingTheory/Connection/Coordinates.lean",
+   "fix": "First prove `apply_eq_zero_iff_contract_coord {R A \u03a9 M : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A] [AddCommMonoid \u03a9] [Module A \u03a9] [Module R \u03a9] {d : Derivation R A \u03a9} [AddCommMonoid M] [Module A M] [Module R M] [IsScalarTower R A M] (c : ModuleConnection d M) {\u03b9 : Type*} (b : Module.Basis \u03b9 A \u03a9) (m : M) : c m = 0 \u2194 \u2200 i, c.contract (b.coord i) m = 0`, then derive `apply_eq_zero_iff_evalDerivation_dualDerivation` from it via `evalDerivation_eq_contract` and `b.liftKaehlerDifferential_dualDerivation`.",
+   "issue": "`apply_eq_zero_iff_evalDerivation_dualDerivation` proves the basis-coordinate horizontality criterion directly for `KaehlerDifferential.D R A` over `[CommRing R] [CommRing A]`, although the underlying `TensorProduct.equivFinsuppOfBasisRight` proof works for any `ModuleConnection d M` and `b : Module.Basis \u03b9 A \u03a9` over `[CommSemiring R] [CommSemiring A]`.",
+   "line": 31
+  }
+ ],
+ "head_sha": "1cc3ccc71611d781fa87ea44c4d105db0dde9521",
+ "merge_base_sha": "4cab27443e99d25fbc06aed4485251807c6ffd71",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 66622,
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "37dec97b26960dc3daa54ada6f88afd6652b3f6b44b51d5ddc479a5a48b863b2",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "generality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "f403ab7a98d3ad06871fc8c874e6f3ee5d2cb49b",
+ "rubrics_version": "fd8e90c2187181ab",
+ "run_id": "r-20261225T023723Z-66622-generality-c80ea6",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-25T02:37:23Z",
+ "submitted_by": "kim-em",
+ "summary": "The Taylor-projector API in `Projector.lean` carries unused/too-strong algebra and global-derivation hypotheses, and `Coordinates.lean` proves the basis-coordinate horizontality test only in the K\u00e4hler-differential special case rather than first proving the general `contract` version.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/PCurvature/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/Connection/Coordinates.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/Derivation/PCurvature/Cartier.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/Derivation/PCurvature/Projector.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/Derivation/PCurvature/RankOne.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/Connection/Evaluation.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/Kaehler/DualDerivation.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/TensorProduct/Basis.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/Derivation/PCurvature/Flat.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/Derivation/Frobenius.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/Derivation/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Data/Nat/Factorial/NatCast.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/End/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/End/LocallyNilpotent.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Group/Semiconj.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/Derivation/PCurvature/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/Connection/Contraction.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/Connection/Flat.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/Derivation/PPow.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/Connection/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Data/Nat/Factorial/NatCast.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/Projection.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/TensorProduct/Lift.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/Connection/BaseChange.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/TensorProduct/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/Kaehler/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Module/LinearMap/End.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Module/LinearMap/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Module/LinearMap/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/Derivation/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Module/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/Connection/Integrable.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/Connection/Flat.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/CharP/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/GroupWithZero/Units/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Ring/Units.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Algebra/Tower.lean",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 45,
+  "total_calls": 46,
+  "trace_truncated": true
+ },
+ "transcript_blob": "465867c3c2e8f8863698ee3c559788cce013d7440fdbd18802057761ad0ce5bd",
+ "usage": {
+  "cache_read_input_tokens": 4285845,
+  "input_tokens": 314227,
+  "output_tokens": 70851,
+  "reasoning_output_tokens": 66017
+ },
+ "verdict": "request_changes"
+}
