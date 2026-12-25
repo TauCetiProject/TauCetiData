@@ -1,0 +1,286 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 456.8,
+   "usage": {
+    "cache_read_input_tokens": 2042257,
+    "input_tokens": 283502,
+    "output_tokens": 71805,
+    "reasoning_output_tokens": 67305
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "4cd3b42a25e85719b5cd4cc31e3d3e82a40dfc91",
+ "cli_dirty": false,
+ "cli_sha": "f403ab7a98d3ad06871fc8c874e6f3ee5d2cb49b",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|65738|d13f51ac0a470517972a0029431798df450d9909|generality|gemini-pro-orchestrator-neon|fd8e90c2187181ab|production|1",
+ "diff_blob": "f913c4da39781346cdb2cd053f78a8a46565d1d6b71c0d5b74c006de23f928c8",
+ "diff_sha256": "f913c4da39781346cdb2cd053f78a8a46565d1d6b71c0d5b74c006de23f928c8",
+ "duration_s": 456.8,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "Lines 145, 185, 222\u2013224, 239\u2013240, and 249\u2013251 only pass `hP`/`hu` through `ComputableIn.comp`, `ComputableIn.const`, `ComputableIn.pair`, and `Primrec.computableIn`, all of which take arbitrary `O : Set (\u2115 \u2192. \u2115)` (`Mathlib/Computability/RecursiveIn.lean:97`; cf. `TauCeti/Computability/Approximation/Limit.lean:60` and `TauCeti/Computability/Staged/Partial.lean:150`).",
+   "file": "TauCeti/Computability/DNC.lean",
+   "fix": "Replace `{P : Set \u2115}` and `{P.oracle}` with `{O : Set (\u2115 \u2192. \u2115)}` and `O` in all five signatures (e.g. `IsDNC2.exists_computableIn_extends {\u03b1 : Type*} [Primcodable \u03b1] {O : Set (\u2115 \u2192. \u2115)} {X : Set \u2115} {f : \u2115 \u2192 Bool} (hO : ComputableIn O f) ... : \u2203 g : \u03b1 \u2192 Bool, ComputableIn O g \u2227 ...`); the existing proofs carry over unchanged and implicit `{P.oracle}` call sites remain unaffected.",
+   "issue": "`IsDNC2.exists_computableIn_extends` (line 136), `IsDNC2.exists_computableIn_uniform_select_not_dom_eval` (line 159), `exists_computableIn_select_isPi_one_of_uniform` (line 207), `IsDNC2.exists_computableIn_select_isPi_one` (line 234), and `IsDNC2.exists_computableIn_separates_isSigma_one` (line 244) restrict the computing oracle to `{P.oracle}` for `{P : Set \u2115}` despite never using `P` as a set.",
+   "line": 136
+  },
+  {
+   "evidence": "`exists_computableIn_isDNC2_iff_forall_extends_bool` never inspects `P`, and `TuringReducible` is `abbrev TuringReducible (f g : \u2115 \u2192. \u2115) : Prop := RecursiveIn {g} f` (`Mathlib/Computability/TuringDegree.lean:45`); `TauCeti/Computability/Approximation/Instability.lean:111` uses the same `RecursiveIn O S.oracle` pattern.",
+   "file": "TauCeti/Computability/DNC.lean",
+   "fix": "Parameterize all four equivalences by `(O : Set (\u2115 \u2192. \u2115)) (X : Set \u2115)` with `ComputableIn O`, using `\u2203 C : Set \u2115, RecursiveIn O C.oracle \u2227 A \u2286 C \u2227 Disjoint C B` in `exists_computableIn_isDNC2_iff_forall_separates_isSigma_one` (which is definitionally `TuringReducible C.oracle p` when `O = {p}`) via the direct `Bool`/`indicator 1` equivalence between `RecursiveIn O C.oracle` and `\u2203 g : \u2115 \u2192 Bool, ComputableIn O g \u2227 \u2200 n, g n = true \u2194 n \u2208 C`.",
+   "issue": "`exists_computableIn_isDNC2_iff_forall_extends_bool` (line 259), `exists_turingReducible_separates` (line 276), `exists_computableIn_isDNC2_iff_forall_separates_isSigma_one` (line 287), `exists_computableIn_isDNC2_iff_forall_select_isPi_one` (line 322), and `exists_computableIn_isDNC2_iff_uniform_select_not_dom_eval` (line 338) unnecessarily restrict the computing oracle to `(P : Set \u2115)` / `{P.oracle}`.",
+   "line": 259
+  },
+  {
+   "evidence": "Lines 367, 375\u2013377, 385\u2013388, and 393\u2013395 only apply `ComputableIn.subst`, `exists_computableIn_isDNC2_iff_forall_extends_bool`, and `IsDNC2.not_computableIn`; nearby APIs in `TauCeti/Computability/TuringDegree.lean:221,605` and `TauCeti/Computability/Join.lean:110,124` take unconstrained `g : \u2115 \u2192. \u2115`.",
+   "file": "TauCeti/Computability/DNC.lean",
+   "fix": "Generalize `{P Q : Set \u2115}` to `{p q : \u2115 \u2192. \u2115}` in `_of_turingReducible_left`, `_congr`, and `not_exists_computableIn_isDNC2_of_turingReducible` (taking `TuringReducible p q`, `TuringEquivalent p q`, and `TuringReducible p X.oracle`), and generalize `{P : Set \u2115}` to `{O : Set (\u2115 \u2192. \u2115)}` in `_of_turingReducible_right`.",
+   "issue": "`exists_computableIn_isDNC2_of_turingReducible_left` (line 362), `exists_computableIn_isDNC2_of_turingReducible_right` (line 371), `exists_computableIn_isDNC2_congr` (line 381), and `not_exists_computableIn_isDNC2_of_turingReducible` (line 391) restrict the left oracle(s) to set oracles `P.oracle`/`Q.oracle` even though their proofs never use `Set.oracle` on the left.",
+   "line": 362
+  }
+ ],
+ "head_sha": "d13f51ac0a470517972a0029431798df450d9909",
+ "merge_base_sha": "4cd3b42a25e85719b5cd4cc31e3d3e82a40dfc91",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 65738,
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "reactivation",
+ "prompt_sha256": "31464d72b04d8705f91d4d03a7c1086ae6ba65b4963aec3bca3d6167ba557e3b",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "generality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "f403ab7a98d3ad06871fc8c874e6f3ee5d2cb49b",
+ "rubrics_version": "fd8e90c2187181ab",
+ "run_id": "r-20261225T040334Z-65738-generality-89d514",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-25T04:03:34Z",
+ "submitted_by": "kim-em",
+ "summary": "The computing oracle in `Consequences`, `Equivalences`, and `Degrees` of `TauCeti/Computability/DNC.lean` is unnecessarily restricted to `{P.oracle}` for a set `P : Set \u2115`, even though the proofs do not use `Set.oracle` on that side. Generalizing those parameters to `O : Set (\u2115 \u2192. \u2115)` (and `p q : \u2115 \u2192. \u2115` for the `TuringReducible`/`TuringEquivalent` lemmas) aligns the file with Mathlib's `ComputableIn`/`TuringReducible` and the rest of `TauCeti/Computability/`.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Computability/DNC.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Data/Set/BoolIndicator.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Computability/Hierarchy/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Computability/Hierarchy/One.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Computability/Jump/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/SecondOrderArithmetic/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/SecondOrderArithmetic/Suggested.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/ComputabilityTheory/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/ComputabilityTheory/Suggested.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/SecondOrderArithmetic/Suggested.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Computability/RE.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Computability/SingleOracle/Combinators.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Computability/SingleOracle/Staged/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Computability/Staged/Partial/Race.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Computability/TuringDegree.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Computability/RecursiveIn.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Computability/SingleOracle/Universal.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Computability/SingleOracle/Code.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Computability/Inseparable.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Computability/Jump/Low.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Computability/SingleOracle/Stage/Relative.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Computability/Staged/Partial.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Computability/Staged/Race/Relative.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Computability/RecursiveIn.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Computability/Hierarchy/Post.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Computability/TuringDegree.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Computability/Hierarchy/Closure.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Computability/Jump/Iterate.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Computability/SingleOracle/Relative.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Computability/SingleOracle/Domain.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Computability/Approximation/Modulus.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Computability/Approximation/Limit.lean",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 40,
+  "total_calls": 46,
+  "trace_truncated": true
+ },
+ "transcript_blob": "dde1ced172e1d620d043def96ab0c43a92f8be34a88d3e5e553756011b0b3a16",
+ "usage": {
+  "cache_read_input_tokens": 2042257,
+  "input_tokens": 283502,
+  "output_tokens": 71805,
+  "reasoning_output_tokens": 67305
+ },
+ "verdict": "request_changes"
+}
