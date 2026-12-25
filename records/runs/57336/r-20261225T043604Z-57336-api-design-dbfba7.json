@@ -1,0 +1,194 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 295.3,
+   "usage": {
+    "cache_read_input_tokens": 989350,
+    "input_tokens": 188860,
+    "output_tokens": 41603,
+    "reasoning_output_tokens": 38668
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "4cd3b42a25e85719b5cd4cc31e3d3e82a40dfc91",
+ "cli_dirty": false,
+ "cli_sha": "f403ab7a98d3ad06871fc8c874e6f3ee5d2cb49b",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|57336|abbcad9a9b18656645f6803349bf6b37e5efb87b|api-design|gemini-pro-orchestrator-neon|fd8e90c2187181ab|production|1",
+ "diff_blob": "24094e00751e2f9f42c9c313dad9689ef906b8072793abb02f0194914c9e53da",
+ "diff_sha256": "24094e00751e2f9f42c9c313dad9689ef906b8072793abb02f0194914c9e53da",
+ "duration_s": 295.3,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`Basic.lean:216-251` mentions only Mathlib types and `TauCeti.UpperHalfPlane.periodic_comp_ofComplex_iff`; neither `QExpansion/Growth.lean` nor `Analysis/Complex/UpperHalfPlane/Growth.lean` currently provides `isBigO_exp_of_isExpBoundedOnStrip`.",
+   "file": "TauCeti/NumberTheory/ModularForms/PrincipalParts/Basic.lean",
+   "fix": "Either rebase onto #58882 once it merges and replace `isBigO_exp_of_periodic_strip` with its public supplier, or relocate and export this strip-to-`atImInfty` lemma publicly in `TauCeti/NumberTheory/ModularForms/QExpansion/Growth.lean` (or `TauCeti/Analysis/Complex/UpperHalfPlane/Growth.lean`) if this PR lands first.",
+   "issue": "`isBigO_exp_of_periodic_strip` remains general `\u210d \u2192 \u2102` infrastructure hidden as `private`. While the reply cites open PR #58882 as owning `isBigO_exp_of_isExpBoundedOnStrip`, #58882 is not on `main` and no conflicting reviewer ruling is quoted, so merging this PR as-is still leaves a general periodic-strip lemma hidden in a domain file.",
+   "line": 216
+  },
+  {
+   "evidence": "Roadmap \u00a71.1 (`README.md:114-128`) explicitly assigns weak-carrier gauge holomorphy and periodicity to this section; `QExpansion/Laurent.lean:621,636,657` all require `Periodic (f \u2218 ofComplex) h`.",
+   "file": "TauCeti/NumberTheory/ModularForms/PrincipalParts/Basic.lean",
+   "fix": "Make both public (e.g., `NativeWeak.mdifferentiable_gauge` and `NativeWeak.periodic_gauge` alongside `NativeWeak.meromorphicAt_gauge`, or drop `private` on `gaugeFunction_mdifferentiable` and `gaugeFunction_periodic`).",
+   "issue": "`gaugeFunction_mdifferentiable` (line 188) and `gaugeFunction_periodic` (line 199) are `private`, leaving only `NativeWeak.meromorphicAt_gauge` (line 320) public. Downstream layers cannot invoke `hasSum_laurentQExpansion`, `laurentQExpansion_eq_laurentQExpansion_iff`, `tendsto_laurentQExpansion_coeff_zero`, or holomorphic identity-theorem transport on `gaugeFunction e F j` without re-proving both facts.",
+   "line": 188
+  },
+  {
+   "evidence": "`Basic.lean:10` imports all of `NativeWeak` solely for `exp_mul_le_abs_mul_exp` (`:308`), `nativeWeak_zero` (`:441`), `nativeWeak_add` (`:448`), `nativeWeak_smul` (`:457`), and `NativeWeak`'s body (`:498`).",
+   "file": "TauCeti/NumberTheory/ModularForms/PrincipalParts/NativeWeak.lean",
+   "fix": "Make `nativeWeak_zero`/`add`/`smul` and `holomorphicWeak_zero`/`add`/`smul` public (with `@[simp]` on the zero lemmas), use `NativeWeak.of_holomorphic_of_smul_of_growth` at `Basic.lean:498`, inline the two-line `mul_le_mul` at `Basic.lean:308` (or relocate `exp_mul_le_abs_mul_exp` publicly), and remove `import all` at `Basic.lean:10`.",
+   "issue": "Vector-space closure for the opaque predicates `NativeWeak` (`nativeWeak_zero`/`add`/`smul`, `NativeWeak.lean:117,125,150`) and `HolomorphicWeak` (`holomorphicWeak_zero`/`add`/`smul`, `Basic.lean:439,445,454`) is `private`. Consequently `Basic.lean:10` uses `import all ...NativeWeak` to reach `nativeWeak_zero`/`add`/`smul`, private `exp_mul_le_abs_mul_exp` (`NativeWeak.lean:107`), and the body of `NativeWeak` (`Basic.lean:498`), while ordinary importers have no direct closure lemmas.",
+   "line": 117
+  },
+  {
+   "evidence": "Compare `Basic.lean:167` (`@[simp] gaugeFunction_zero`) and `QExpansion/Gauge.lean:73,78` (`@[simp] exponentGauge_add`, `@[simp] exponentGauge_smul`).",
+   "file": "TauCeti/NumberTheory/ModularForms/PrincipalParts/Basic.lean",
+   "fix": "Tag `gaugeFunction_add` and `gaugeFunction_smul` with `@[simp]`.",
+   "issue": "`gaugeFunction_add` (line 174) and `gaugeFunction_smul` (line 182) are unconditional normal-form lemmas parallel to `@[simp] gaugeFunction_zero` (line 167) and `@[simp] exponentGauge_add`/`smul`, but lack `@[simp]`.",
+   "line": 174
+  },
+  {
+   "evidence": "Both parallel equivalences `rowWindowIndex` (`IntegerShift.lean:167,174`) and `principalPartCutoffEquiv` (`Basic.lean:119,127`) expose `@[simp]` `_apply` and `_symm_apply` lemmas.",
+   "file": "TauCeti/NumberTheory/ModularForms/PrincipalParts/IntegerShift.lean",
+   "fix": "Add `@[simp] theorem rowWindowCoordinates_symm_apply : (rowWindowCoordinates N s).symm v j n = v j ((rowWindowIndex N (s j)).symm n)`.",
+   "issue": "`rowWindowCoordinates` is an opaque `LinearEquiv` with `@[simp] rowWindowCoordinates_apply` (line 189) but no inverse evaluation lemma, so `simp` cannot evaluate `(rowWindowCoordinates N s).symm v j n` downstream.",
+   "line": 181
+  }
+ ],
+ "head_sha": "abbcad9a9b18656645f6803349bf6b37e5efb87b",
+ "merge_base_sha": "4cd3b42a25e85719b5cd4cc31e3d3e82a40dfc91",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 57336,
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "reactivation",
+ "prompt_sha256": "dc83b073efaa7363a9ae2fb297a4cab12b6d3311094d9d8041f3458d018ec759",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "api-design",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "f403ab7a98d3ad06871fc8c874e6f3ee5d2cb49b",
+ "rubrics_version": "fd8e90c2187181ab",
+ "run_id": "r-20261225T043604Z-57336-api-design-dbfba7",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-25T04:36:04Z",
+ "submitted_by": "kim-em",
+ "summary": "The six characteristic-API and annotation fixes from the first round landed in `abbcad9`, but `isBigO_exp_of_periodic_strip` remains private general infrastructure and key weak-form/gauge lemmas (`gaugeFunction_mdifferentiable`, `gaugeFunction_periodic`, and the `0`/`+`/`\u2022` closure laws for `NativeWeak` and `HolomorphicWeak`) are still hidden as `private`, forcing `Basic.lean` to use `import all`. Two normal-form `@[simp]` lemmas (`gaugeFunction_add`/`smul` and `rowWindowCoordinates_symm_apply`) are also missing.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/PrincipalPartsOfVectorValuedModularForms/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/NumberTheory/ModularForms/QExpansion/Growth.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/NumberTheory/ModularForms/QExpansion/Gauge.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/NumberTheory/ModularForms/QExpansion/PrincipalPart.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/NumberTheory/ModularForms/PrincipalParts/NativeWeak.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/NumberTheory/ModularForms/PrincipalParts/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/NumberTheory/ModularForms/PrincipalParts/IntegerShift.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Complex/UpperHalfPlane/Growth.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/NumberTheory/ModularForms/QExpansion/Laurent.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Complex/UpperHalfPlane/Topology.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Complex/UpperHalfPlane/Manifold.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/PrincipalPartsOfVectorValuedModularForms/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/PrincipalPartsOfVectorValuedModularForms/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/PrincipalPartsOfVectorValuedModularForms/Suggested.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Complex/UpperHalfPlane/Cusp/Coordinate.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/SpecialFunctions/Exp/Periodic.lean",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 19,
+  "total_calls": 19,
+  "trace_truncated": false
+ },
+ "transcript_blob": "06dff9799bd76814cd62d353ea4a48c78525064f6614e654e0cbfa60be4a6429",
+ "usage": {
+  "cache_read_input_tokens": 989350,
+  "input_tokens": 188860,
+  "output_tokens": 41603,
+  "reasoning_output_tokens": 38668
+ },
+ "verdict": "request_changes"
+}
