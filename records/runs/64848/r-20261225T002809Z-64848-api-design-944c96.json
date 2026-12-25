@@ -1,0 +1,284 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 467.7,
+   "usage": {
+    "cache_read_input_tokens": 2078946,
+    "input_tokens": 382142,
+    "output_tokens": 70030,
+    "reasoning_output_tokens": 65797
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "0bb1a10d622b69f3cce44c69d651ef7e03a8878b",
+ "cli_dirty": false,
+ "cli_sha": "f403ab7a98d3ad06871fc8c874e6f3ee5d2cb49b",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|64848|5f61682e7b250cadfe791592c88a3067223f6170|api-design|gemini-pro-orchestrator-neon|fd8e90c2187181ab|production|1",
+ "diff_blob": "3b374546d961c1ef929bf9897995816a0b2799f325e93c39346bf417bf56a86e",
+ "diff_sha256": "3b374546d961c1ef929bf9897995816a0b2799f325e93c39346bf417bf56a86e",
+ "duration_s": 467.7,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`Mathlib/Analysis/Normed/Group/Basic.lean:395` registers `@[simp] theorem ofReal_norm : ENNReal.ofReal \u2016x\u2016 = \u2016x\u2016\u2091`; every other extended-norm statement in `CutLocus/Basic.lean` (lines 95, 230, 275) and `InjectivityRadius/{Basic,Distance}.lean` uses `\u2016\u00b7\u2016\u2091`.",
+   "file": "TauCeti/Geometry/Manifold/Riemannian/CutLocus/Basic.lean",
+   "fix": "Restate the equality as `cutTime I M p (NormedSpace.normalize w) = \u2016w\u2016\u2091` and update the proof using `ofReal_norm` and `toReal_eNorm`.",
+   "issue": "`mem_tangentCutLocus_iff` writes `ENNReal.ofReal \u2016w\u2016` instead of `\u2016w\u2016\u2091`, which is not in simp-normal form and breaks unification with callers holding `cutTime I M p (NormedSpace.normalize w) = \u2016w\u2016\u2091`.",
+   "line": 257
+  },
+  {
+   "evidence": "All five other parallel triples in `CutLocus/Basic.lean` (lines 178-279, 306-343, 370-405) qualify all three distance forms; assigning `cutTime_le_iff` to `section Metric` misleads callers on disconnected manifolds or embedded spheres.",
+   "file": "TauCeti/Geometry/Manifold/Riemannian/CutLocus/Basic.lean",
+   "fix": "Rename them to `ofReal_le_cutTime_of_dist_eq` and `cutTime_le_iff_forall_dist` to match `ofReal_le_cutTime_of_riemannianEDist_eq` / `ofReal_le_cutTime_of_edist_eq` (lines 130, 292) and `cutTime_le_iff_forall_riemannianEDist` / `cutTime_le_iff_forall_edist` (lines 140, 297).",
+   "issue": "`ofReal_le_cutTime` (line 356) and `cutTime_le_iff` (line 361) give the unqualified canonical names to the `[MetricSpace M] [IsRiemannianManifold I M]` (`dist`) specializations, whereas `cutTime` and `cutTime_def` are intrinsic (`riemannianEDist`) on `[TopologicalSpace M]`.",
+   "line": 356
+  },
+  {
+   "evidence": "`cutTime_zero` (line 172) is the only `@[simp]` lemma in the file; both exclusion facts hold directly from `mem_tangentCutLocus_iff` and `riemannianEDist_riemannianExp_eq_of_mem_tangentCutLocus` with `riemannianEDist_self` and `eNorm_eq_zero`.",
+   "file": "TauCeti/Geometry/Manifold/Riemannian/CutLocus/Basic.lean",
+   "fix": "Add `@[simp] theorem zero_notMem_tangentCutLocus (p : M) : (0 : TangentSpace I p) \u2209 tangentCutLocus I M p` and `@[simp] theorem self_notMem_cutLocus (p : M) : p \u2209 cutLocus I M p` under `[I.Boundaryless] [T2Space M]`.",
+   "issue": "`tangentCutLocus` and `cutLocus` have no `@[simp]` normal-form lemmas and omit the basic exclusion facts `0 \u2209 tangentCutLocus I M p` and `p \u2209 cutLocus I M p`.",
+   "line": 279
+  },
+  {
+   "evidence": "Parallel to `mem_expDomain_of_enorm_lt_injectivityRadiusAt` and `injectivityRadiusAt_le_of_notMem_expDomain` in `InjectivityRadius/Basic.lean:129,232`; `expDomain` is part of the `CutLocus/Basic.lean` interface (lines 109, 196, 222) and needed for the cut-truncated polar domain in R4.1/R4.6.",
+   "file": "TauCeti/Geometry/Manifold/Riemannian/CutLocus/Basic.lean",
+   "fix": "Add `smul_mem_expDomain_of_lt_cutTime` (`0 \u2264 t \u2192 ENNReal.ofReal t < cutTime I M p v \u2192 t \u2022 v \u2208 expDomain I M p`) and `cutTime_le_of_notMem_expDomain` (`0 \u2264 t \u2192 t \u2022 v \u2209 expDomain I M p \u2192 cutTime I M p v \u2264 ENNReal.ofReal t`).",
+   "issue": "`cutTime` has no characteristic lemmas connecting it to `expDomain`, leaving consumers unable to deduce `t \u2022 v \u2208 expDomain I M p` before the cut time or bound `cutTime` by escape from `expDomain` without chaining lemmas across modules.",
+   "line": 227
+  },
+  {
+   "evidence": "`cutTime_zero` (lines 172-175) manually proves `= \u22a4` via `ENNReal.eq_top_of_forall_nnreal_le`, `mem_tangentCutLocus_iff_exists` explicitly tests `cutTime I M p v \u2260 \u22a4`, and `InjectivityRadius/Basic.lean:212` provides the parallel `injectivityRadiusAt_eq_top_iff`.",
+   "file": "TauCeti/Geometry/Manifold/Riemannian/CutLocus/Basic.lean",
+   "fix": "Add `cutTime_eq_top_iff_forall_riemannianEDist` (`cutTime I M p v = \u22a4 \u2194 \u2200 t : \u211d, 0 \u2264 t \u2192 riemannianEDist I p (riemannianExp I M p (t \u2022 v)) = \u2016t \u2022 v\u2016\u2091`) along with its `edist` and `dist` counterparts in sections `EMetric` and `Metric`.",
+   "issue": "`cutTime` lacks its `= \u22a4` characterization (infinite cut time / minimizing rays), forcing callers to repeat `ENNReal.eq_top_of_forall_nnreal_le` boilerplate as in `cutTime_zero`.",
+   "line": 227
+  }
+ ],
+ "head_sha": "5f61682e7b250cadfe791592c88a3067223f6170",
+ "merge_base_sha": "0bb1a10d622b69f3cce44c69d651ef7e03a8878b",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 64848,
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "dd2d1a6a35127aa89f52098bdb37fcba42e5119f3402278359277b8584f17840",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "api-design",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "f403ab7a98d3ad06871fc8c874e6f3ee5d2cb49b",
+ "rubrics_version": "fd8e90c2187181ab",
+ "run_id": "r-20261225T002809Z-64848-api-design-944c96",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-25T00:28:09Z",
+ "submitted_by": "kim-em",
+ "summary": "The new definitions in `CutLocus/Basic.lean` keep bodies unexposed and add no compatibility shims, but the public API has a non-simp-normal characterization (`mem_tangentCutLocus_iff`), misleading unqualified names for the `MetricSpace` specializations (`ofReal_le_cutTime`, `cutTime_le_iff`), and gaps in the characteristic API and `@[simp]` normal forms.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/RiemannianGeometry/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/CutLocus/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Normed/Group/ENorm.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/Geodesic/Length.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/Geodesic/Exponential.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/Geodesic/Completeness.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/Geodesic/Minimizing/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/RiemannianGeometry/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/RiemannianGeometry/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/Geodesic/InjectivityRadius/Distance.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/Geodesic/InjectivityRadius/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/RiemannianGeometry/Suggested.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/Geodesic/InjectivityRadius/Isometry.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/Geodesic/HopfRinow.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/Distance.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Topology/MetricSpace/Length.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Basic/ENNReal/Real.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/Geodesic/Normal/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/Geodesic/Gauss/Distance.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/Normed/Group/Continuity.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/Normed/Group/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/Normed/Group/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/Normed/Group/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/Geodesic/Trajectory.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/Jacobi/Conjugate/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/Geodesic/Gauss/Uniqueness.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Topology/MetricSpace/Pseudo/Lemmas.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Topology/MetricSpace/Pseudo/Defs.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/Normed/Module/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/Normed/Module/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/Normed/MulAction.lean",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 35,
+  "total_calls": 37,
+  "trace_truncated": false
+ },
+ "transcript_blob": "3d12504c525bddbdb5c4619f69ff96377f1f57d7c810a1d65181893a2442245e",
+ "usage": {
+  "cache_read_input_tokens": 2078946,
+  "input_tokens": 382142,
+  "output_tokens": 70030,
+  "reasoning_output_tokens": 65797
+ },
+ "verdict": "request_changes"
+}
