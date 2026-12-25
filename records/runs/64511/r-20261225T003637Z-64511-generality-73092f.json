@@ -1,0 +1,177 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "model": "gemini-pro-orchestrator-neon",
+   "returncode": 0,
+   "secs": 499.3,
+   "usage": {
+    "cache_read_input_tokens": 553985,
+    "input_tokens": 235595,
+    "output_tokens": 81144,
+    "reasoning_output_tokens": 78322
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "5bfb6b7ff5fb7804c4e02463a0f4598899a7fdb2",
+ "cli_dirty": false,
+ "cli_sha": "f403ab7a98d3ad06871fc8c874e6f3ee5d2cb49b",
+ "cost_usd": 0.0,
+ "dedupe_key": "TauCetiProject/TauCeti|64511|6efde08e59408d9ad9a9d7d5f32497627fc3dab8|generality|gemini-pro-orchestrator-neon|fd8e90c2187181ab|production|1",
+ "diff_blob": "e31ba8aaeb74f761aa291a25783bad39797a74bf8db287451ee7f6daa37f34ec",
+ "diff_sha256": "e31ba8aaeb74f761aa291a25783bad39797a74bf8db287451ee7f6daa37f34ec",
+ "duration_s": 499.3,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "Lines 295\u2013298 and 304\u2013307 are identical modulo `Equiv.addRight (1 : \u2124)` vs `Equiv.subRight (1 : \u2124)`.",
+   "file": "TauCeti/Analysis/Complex/ExpSeries.lean",
+   "fix": "Prove the general shift `theorem hasSum_sub_mul_cexp (k : \u2124) {\u03b1 \u03b2 z S : \u2102} (h : HasSum (fun n : \u2124 \u21a6 c n * cexp ((\u03b1 + n * \u03b2) * z)) S) : HasSum (fun n : \u2124 \u21a6 c (n - k) * cexp ((\u03b1 + n * \u03b2) * z)) (cexp (k * \u03b2 * z) * S)` once (via `Equiv.addRight k`), and derive `hasSum_sub_one_mul_cexp` and `hasSum_add_one_mul_cexp` as one-line specializations at `k = 1` and `k = -1`.",
+   "issue": "`hasSum_sub_one_mul_cexp` (line 292) and `hasSum_add_one_mul_cexp` (line 301) duplicate the same 4-line reindexing proof for the `k = \u00b11` special cases.",
+   "line": 292
+  },
+  {
+   "evidence": "Lines 121\u2013122 prove the second conjunct with `rw [norm_sub_rev, \u2190 norm_pow]; exact norm_sub_norm_le _ _`, using neither `hn` nor `K`, while line 104 already proves `2 * n.natAbs \u2264 \u2016\u03bd + 2 * n\u2016 + \u2016\u03bd\u2016` unconditionally.",
+   "file": "TauCeti/Analysis/SpecialFunctions/Mathieu/FourierSeries.lean",
+   "fix": "Drop `norm_add_two_mul_intCast_bounds` as a public API lemma; instead make the unconditional `two_mul_natAbs_le_norm_add (\u03bd : \u2102) (n : \u2124) : 2 * n.natAbs \u2264 \u2016\u03bd + 2 * n\u2016 + \u2016\u03bd\u2016` public (or state a threshold lemma only for `\u2016\u03bd + 2 * n\u2016` with a single `L : \u211d` parameter) and prove `\u2016\u03bd + 2 * n\u2016 ^ 2 - \u2016a\u2016 \u2264 \u2016a - (\u03bd + 2 * n) ^ 2\u2016` without `hn`.",
+   "issue": "Public `norm_add_two_mul_intCast_bounds` gates the unconditional bound `\u2016\u03bd + 2 * n\u2016 ^ 2 - \u2016a\u2016 \u2264 \u2016a - (\u03bd + 2 * n) ^ 2\u2016` behind the unused hypothesis `hn : \u2308\u2016\u03bd\u2016 + \u2016a\u2016 + K\u2309\u208a + 1 \u2264 n.natAbs`, and artificially bakes `\u2016a\u2016 + K + 1` and `\u2308\u00b7\u2309\u208a + 1` into a weaker specialization of the adjacent `private lemma two_mul_natAbs_le_norm_add`.",
+   "line": 111
+  },
+  {
+   "evidence": "In `\u2192`, `hw.differentiable`, `tsum_mul_cexp_I_mul_add_pi` (`FourierSeries.lean:210`), `superGeometricDecay_fourierCoeffOn` (`QuasiPeriodic/Fourier.lean:182`), and `fourierCoeffOn_tsum_mul_cexp_I_mul` (`FourierSeries.lean:242`, taking only `Summable fun n \u21a6 \u2016c n\u2016`) yield `SuperGeometricDecay c`; in `\u2190`, `hc.le_tsum` and `IsInceRecurrence.superGeometricDecay` (`InceEquation.lean:207`) yield `SuperGeometricDecay c`.",
+   "file": "TauCeti/Analysis/SpecialFunctions/Mathieu/InceEquation.lean",
+   "fix": "Weaken the signature to `theorem isInceSolution_tsum_iff (hc : Summable fun n => \u2016c n\u2016) : IsInceSolution \u03be \u03b7 p (fun z => \u2211' n, c n * cexp (I * (\u03bd + 2 * n) * z)) \u2194 IsInceRecurrence \u03be \u03b7 p \u03bd c` (or `hc : Summable c`).",
+   "issue": "`isInceSolution_tsum_iff` assumes `hc : SuperGeometricDecay c`, which is strictly stronger than `hc : Summable fun n => \u2016c n\u2016` (or `Summable c`).",
+   "line": 250
+  },
+  {
+   "evidence": "In `\u2192`, each series satisfies `w (z + \u03c0) = \u00b1w z` unconditionally on `\u2102` (using `tsum_congr` and `tsum_neg`) and agrees on `\u211d` with the `reflectExt` exponential series under `Summable`, so `superGeometricDecay_fourierCoeffOn` and `fourierCoeffOn_tsum_mul_cexp_I_mul` give `SuperGeometricDecay`; in `\u2190`, `Summable` implies boundedness and `superGeometricDecay_of_ince_cos_even`/`_odd`/`_sin_even` (lines 482, 494, 504) give `SuperGeometricDecay`.",
+   "file": "TauCeti/Analysis/SpecialFunctions/Mathieu/InceEquation.lean",
+   "fix": "Weaken the decay hypothesis in all four theorems to `hA : Summable fun \u2113 => \u2016A \u2113\u2016` / `hB : Summable fun \u2113 => \u2016B \u2113\u2016` (or `Summable A` / `Summable B`), deriving `SuperGeometricDecay` inside each direction.",
+   "issue": "`isInceSolution_tsum_cos_even_iff` (line 519), `isInceSolution_tsum_cos_odd_iff` (line 568), `isInceSolution_tsum_sin_odd_iff` (line 591), and `isInceSolution_tsum_sin_even_iff` (line 614) assume `SuperGeometricDecay (fun n => A n.natAbs)` (resp. `B`), which is strictly stronger than `Summable fun \u2113 => \u2016A \u2113\u2016` (resp. `B`).",
+   "line": 519
+  }
+ ],
+ "head_sha": "6efde08e59408d9ad9a9d7d5f32497627fc3dab8",
+ "merge_base_sha": "5bfb6b7ff5fb7804c4e02463a0f4598899a7fdb2",
+ "mode": "commit",
+ "model": "gemini-pro-orchestrator-neon",
+ "pr": 64511,
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "8f5f66e64bd0c60cfc22fd6a5152ec6a6bda86177f0f0a2bef38c7a8bd2e6922",
+ "provider": "agy",
+ "repo": "TauCetiProject/TauCeti",
+ "round": 1,
+ "rubric": "generality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "f403ab7a98d3ad06871fc8c874e6f3ee5d2cb49b",
+ "rubrics_version": "fd8e90c2187181ab",
+ "run_id": "r-20261225T003637Z-64511-generality-73092f",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-25T00:36:37Z",
+ "submitted_by": "kim-em",
+ "summary": "The five series-recurrence equivalences in `InceEquation.lean` assume `SuperGeometricDecay` where `Summable` suffices in both directions, `norm_add_two_mul_intCast_bounds` exposes a public lemma with an unused threshold hypothesis on its second conjunct, and `ExpSeries.lean` duplicates the index-shift proof for `\u00b11` instead of proving a general integer shift.",
+ "tool_trace": [
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Complex/ExpSeries.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/SpecialFunctions/Mathieu/InceEquation.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/SpecialFunctions/Mathieu/FourierSeries.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/SpecialFunctionsMathieu/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/SpecialFunctionsMathieu/Suggested.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/SpecialFunctions/Mathieu/Floquet/Fourier.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Complex/QuasiPeriodic/Fourier.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "tool": "run_command"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/SpecialFunctionsMathieu/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/SpecialFunctionsMathieu/README.md",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/SpecialFunctions/Mathieu/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/SpecialFunctions/Mathieu/Ince.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/SpecialFunctions/Mathieu/Floquet/Basic.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Topology/Algebra/InfiniteSum/Group.lean",
+   "tool": "read_file"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Topology/Algebra/InfiniteSum/Ring.lean",
+   "tool": "read_file"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 16,
+  "total_calls": 17,
+  "trace_truncated": false
+ },
+ "transcript_blob": "1627ab3b02000b0d8e90f14333e561e09debdab386d3aab079a56ad0625957d3",
+ "usage": {
+  "cache_read_input_tokens": 553985,
+  "input_tokens": 235595,
+  "output_tokens": 81144,
+  "reasoning_output_tokens": 78322
+ },
+ "verdict": "request_changes"
+}
