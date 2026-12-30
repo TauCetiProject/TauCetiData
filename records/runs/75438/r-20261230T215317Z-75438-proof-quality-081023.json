@@ -1,0 +1,257 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.6392172,
+   "model": "claude-opus-5-6",
+   "returncode": 0,
+   "secs": 74.5,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 70442
+    },
+    "cache_creation_input_tokens": 70442,
+    "cache_read_input_tokens": 541756,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 14,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 2330
+      },
+      "cache_creation_input_tokens": 2330,
+      "cache_read_input_tokens": 154989,
+      "input_tokens": 2,
+      "output_tokens": 3453,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 8930,
+    "output_tokens_details": {
+     "thinking_tokens": 3155
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "api",
+ "base_ref_oid": "3b8e3a1a5e2eba91c26ce3194549ead045dc29af",
+ "cli_dirty": false,
+ "cli_sha": "781903955cbcf967a3811cb1936cd41afde31ad2",
+ "cost_usd": 0.639217,
+ "dedupe_key": "TauCetiProject/TauCeti|75438|16aba38b915c31c8579e0f6ff67a093158797528|proof-quality|claude-opus-5-6|ac4e934b5e7547bd|production|1",
+ "diff_blob": "e60739425d8df111bc851dc1f7a55c28fecc07268c40c4ad966f2775d872959c",
+ "diff_prompt_sha256": "940657dd4c1e4c0e47662a251d245dd55acc56a780fed91e851a6e7649d712b7",
+ "diff_prompt_truncated": true,
+ "diff_sha256": "e60739425d8df111bc851dc1f7a55c28fecc07268c40c4ad966f2775d872959c",
+ "duration_s": 74.5,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "Line 144 declares `@[simp] private theorem coe_propagatorUnitary`. `heisenbergEvolution_mul` (line 162) already closes the analogous goal by `simpa` with no `rfl`.",
+   "file": "TauCeti/Analysis/CStarAlgebra/HeisenbergEvolution.lean",
+   "fix": "Rewrite with `coe_propagatorUnitary` instead of `rfl`, e.g. `rw [Unitary.conjStarAlgAut_apply, coe_propagatorUnitary]` and `rw [heisenbergEvolution_apply, Unitary.conjStarAlgAut_symm_apply, coe_propagatorUnitary]`, dropping the `let U` or unfolding it explicitly. In `heisenbergEvolution_one`, apply `hamiltonianPropagator_mem_unitary` directly or `simpa only [coe_propagatorUnitary] using ...`.",
+   "issue": "`hamiltonianPropagator_conj_heisenbergEvolution` ends two steps with a bare `rfl` (lines 175 and 179). Each one silently unfolds the coercion of the local `U := propagatorUnitary hH hsa s r` to `hamiltonianPropagator ...`. `heisenbergEvolution_one` (line 155) uses the same defeq through `exact Unitary.star_mul_self_of_mem (propagatorUnitary ...).property`. None of these is commented, and the lemma for this step, `coe_propagatorUnitary`, is not used.",
+   "line": 175
+  },
+  {
+   "evidence": "`commutatorCLM_apply` (line 102) exists, and `continuous_norm_commutatorCLM` (line 141) and `continuous_commutatorCLM_remainder` (line 258) already use it by `simp_rw`. The PR adds the `IsNegApply (Interaction R L S)` instance, which supplies `neg_apply`.",
+   "file": "TauCeti/Analysis/CStarAlgebra/QuantumSpin/LiebRobinson/Bound.lean",
+   "fix": "At line 187, use `simp_rw [commutatorCLM_apply]` before `exact`. At line 666, rewrite the goal with `neg_apply` first, e.g. `by simpa only [neg_apply] using (...).neg`.",
+   "issue": "In `hasDerivAt_commutatorCLM_apply`, `have h := ...; exact h` passes a derivative of `u \u21a6 \u03c4_u * \u03b9_B O_B - \u03b9_B O_B * \u03c4_u` off as a derivative of `u \u21a6 commutatorCLM ... u O_X`. This makes Lean unfold `LinearMap.toContinuousLinearMap`, `LinearMap.mulRight - LinearMap.mulLeft` and two `comp`s by defeq, with no comment. The same pattern occurs in `norm_commutator_timeEvolution_le_sum` (Bound.lean:666). There `(... ).neg` proves continuity of `r \u21a6 -(\u03a6 (s + -r) Z)` but is used for `r \u21a6 (-(\u03a6 (s + -r))) Z`, crossing the new `Neg (Interaction ..)` instance and its `FunLike` coercion.",
+   "line": 187
+  },
+  {
+   "evidence": "Line 145: `have hincL ... : incL M = inclusion h M := rfl`. Lines 149-150: `hc := incL.hasFDerivAt.comp_hasDerivAt ...; refine hc.congr_deriv ?_`, against a goal stated with `fun u => inclusion h (...)`.",
+   "file": "TauCeti/Analysis/CStarAlgebra/QuantumSpin/TimeEvolution.lean",
+   "fix": "Prove `hincL` by `simp [incL]` (coercion lemmas), and convert the function explicitly before `congr_deriv`, e.g. `simp only [Function.comp_def, hincL] at hc`. Otherwise add a comment explaining why the defeq is needed.",
+   "issue": "`timeEvolutionPropagator_restrict` proves `hincL : incL M = inclusion h M` by an uncommented `rfl` through `toLinearMap`, `restrictScalars \u211d` and `toContinuousLinearMap`. `refine hc.congr_deriv ?_` (line 150) then relies on the same unfolding again to identify `incL \u2218 f` with `fun u => inclusion h (f u)`, so `hincL` does not cover the function side.",
+   "line": 145
+  },
+  {
+   "evidence": "Mathlib has `lemma stdAddChar_apply (j : ZMod N) : stdAddChar j = \u2191(toCircle j)` in Mathlib/Analysis/SpecialFunctions/Complex/CircleAddChar.lean:90.",
+   "file": "TauCeti/Analysis/Matrix/DiscreteWeyl.lean",
+   "fix": "Rewrite explicitly: `exact fun i => by rw [ZMod.stdAddChar_apply]; exact Circle.coe_mem_unitary _`.",
+   "issue": "`weylMatrix_mem_unitary` closes a goal about `ZMod.stdAddChar (a * e i)` with a term about `((ZMod.toCircle (a * e i) : Circle) : \u2102)`. It relies on `stdAddChar` unfolding through `Circle.coeHom.compAddChar`, with no comment.",
+   "line": 66
+  },
+  {
+   "evidence": "Lines 59-62 define `weylUnitary` as an anonymous-constructor subtype, and no coercion lemma for it exists in the file.",
+   "file": "TauCeti/Analysis/Matrix/Trace/Partial.lean",
+   "fix": "Add a private lemma `coe_weylUnitary : (weylUnitary p : Matrix _ _ \u2102) = 1 \u2297\u2096 (weylRightUnitary p : Matrix n n \u2102)` and rewrite with it before `exact h _`.",
+   "issue": "In `l2_opNorm_sub_inv_card_smul_partialTraceRight_kronecker_one_le`, `exact h (weylRightUnitary p)` closes a goal stated with `(weylUnitary p : Matrix _ _ \u2102)`. It works only because the coercion of the private `weylUnitary` structure unfolds to `1 \u2297\u2096 weylRightUnitary p`. That identification is the key step linking the averaging unitaries to the hypothesis, and it is neither stated nor commented.",
+   "line": 166
+  },
+  {
+   "evidence": "`hd`/`hds` at lines 203-210 and `hd\u2082`/`hds\u2082` at lines 236-243 differ only in `H` versus `H\u2082`.",
+   "file": "TauCeti/Analysis/CStarAlgebra/HeisenbergEvolution.lean",
+   "fix": "Extract two private lemmas for a general continuous (self-adjoint) `H`, giving the derivatives of `u \u21a6 U(s,u)` and `u \u21a6 U(s,u)\u22c6` at time scale 1, and use them in both proofs.",
+   "issue": "`hasDerivAt_duhamel_aux` repeats, for `H\u2082`, the 8-line pair of derivative facts already proved inside `hasDerivAt_heisenbergEvolution_apply` (lines 203-210). These are the `T = 1` forms of the derivatives of the shifted propagator and its adjoint, with the same statements and the same `simpa only [Complex.ofReal_one, one_mul] using ...` proofs.",
+   "line": 236
+  },
+  {
+   "evidence": "Comparison.lean:82-88 (`h\u03c4`, `h\u0394`, `hcomm`, `gcongr`) mirrors Bound.lean:117-123 (`h1`, `h2`, `norm_commutator_le_two_mul`, `gcongr`). Bound.lean:233-234 repeats `h1` verbatim.",
+   "file": "TauCeti/Analysis/CStarAlgebra/QuantumSpin/LiebRobinson/Comparison.lean",
+   "fix": "State the standalone facts once as helper lemmas for general `s t`: `\u2016timeEvolution \u03a6 \u039b s t (inclusion hA O_A)\u2016 \u2264 \u2016O_A\u2016` and the crude commutator bound `\u2264 2 * \u2016O_A\u2016 * \u2016O_B\u2016`. Use them at all three sites.",
+   "issue": "The overlapping-support case of `norm_comm_timeEvolution_sub_le` re-proves the a priori bound `\u2016[\u03c4_{r,t}(\u03b9_A O_A), \u03b9_Z \u0394]\u2016 \u2264 2 \u2016O_A\u2016 \u2016\u0394\u2016` inline. `norm_commutatorCLM_le` (Bound.lean:117-123) contains the same argument: isometry of `timeEvolution`, contractivity of both inclusions, `norm_commutator_le_two_mul`, then `gcongr`. The sub-step `\u2016timeEvolution .. (inclusion _ O)\u2016 \u2264 \u2016O\u2016` is proved a third time at Bound.lean:233.",
+   "line": 82
+  }
+ ],
+ "head_sha": "16aba38b915c31c8579e0f6ff67a093158797528",
+ "merge_base_sha": "3b8e3a1a5e2eba91c26ce3194549ead045dc29af",
+ "mode": "commit",
+ "model": "claude-opus-5-6",
+ "pr": 75438,
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "b198cdd68ec60344ad049231f034919a80ef142d3f9ae1474ed2b8cbbdda7d73",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "requested_effort": "high",
+ "round": 1,
+ "rubric": "proof-quality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "781903955cbcf967a3811cb1936cd41afde31ad2",
+ "rubrics_version": "ac4e934b5e7547bd",
+ "run_id": "r-20261230T215317Z-75438-proof-quality-081023",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-30T21:53:17Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "Several proofs close goals by undocumented definitional unfolding across coercions and bundled maps, although the needed rewrite lemmas already exist. Two multi-line arguments (the T = 1 propagator derivatives and the crude evolved-commutator bound) are each proved twice and should be private helpers.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "diff.txt",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/CStarAlgebra/QuantumSpin/TimeEvolution.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Matrix/DiscreteWeyl.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Matrix/Trace/Partial.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/CStarAlgebra/QuantumSpin/LiebRobinson/Comparison.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/CStarAlgebra/QuantumSpin/LiebRobinson",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/CStarAlgebra/HeisenbergEvolution.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/SpecialFunctions/Complex/CircleAddChar.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/CStarAlgebra/QuantumSpin/LiebRobinson/Bound.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/CStarAlgebra/HeisenbergEvolution.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/CStarAlgebra/QuantumSpin/LiebRobinson",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Matrix/L2OpNorm.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Group/IsApply.lean",
+   "tool": "Grep"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 16,
+  "successful_calls": 16,
+  "total_calls": 16,
+  "trace_truncated": false
+ },
+ "transcript_blob": "679fad6589fb268b5ea74a7c1308fb9e3a0f2ac8b0f1c5cba607082c8dff964f",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 70442
+  },
+  "cache_creation_input_tokens": 70442,
+  "cache_read_input_tokens": 541756,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 14,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 2330
+    },
+    "cache_creation_input_tokens": 2330,
+    "cache_read_input_tokens": 154989,
+    "input_tokens": 2,
+    "output_tokens": 3453,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 8930,
+  "output_tokens_details": {
+   "thinking_tokens": 3155
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}

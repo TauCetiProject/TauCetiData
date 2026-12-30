@@ -1,0 +1,256 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.8883534000000001,
+   "model": "claude-opus-5-6",
+   "returncode": 0,
+   "secs": 89.1,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 111057
+    },
+    "cache_creation_input_tokens": 111057,
+    "cache_read_input_tokens": 628422,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 16,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 6546
+      },
+      "cache_creation_input_tokens": 6546,
+      "cache_read_input_tokens": 191388,
+      "input_tokens": 2,
+      "output_tokens": 2646,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 10366,
+    "output_tokens_details": {
+     "thinking_tokens": 5177
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "api",
+ "base_ref_oid": "3b8e3a1a5e2eba91c26ce3194549ead045dc29af",
+ "cli_dirty": false,
+ "cli_sha": "781903955cbcf967a3811cb1936cd41afde31ad2",
+ "cost_usd": 0.888353,
+ "dedupe_key": "TauCetiProject/TauCeti|75438|16aba38b915c31c8579e0f6ff67a093158797528|generality|claude-opus-5-6|ac4e934b5e7547bd|production|1",
+ "diff_blob": "e60739425d8df111bc851dc1f7a55c28fecc07268c40c4ad966f2775d872959c",
+ "diff_prompt_sha256": "940657dd4c1e4c0e47662a251d245dd55acc56a780fed91e851a6e7649d712b7",
+ "diff_prompt_truncated": true,
+ "diff_sha256": "e60739425d8df111bc851dc1f7a55c28fecc07268c40c4ad966f2775d872959c",
+ "duration_s": 89.1,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "The proofs never use that the modulus is `Fintype.card n`. `sum_weylMatrix_conj_eq` starts with `let d := Fintype.card n` and then uses only `e`, `AddChar.sum_mulShift` and `ZMod.isPrimitive_stdAddChar d`. `ZMod.card` is proved by cases on `n` (Mathlib/Data/ZMod/Defs.lean:160).",
+   "file": "TauCeti/Analysis/Matrix/DiscreteWeyl.lean",
+   "fix": "Take a free modulus: `def weylMatrix [DecidableEq n] {d : \u2115} [NeZero d] (e : n \u2243 ZMod d) (a b : ZMod d) : Matrix n n \u2102`. State the averaging identity as `\u2211 p : ZMod d \u00d7 ZMod d, ... = (d : \u2102) \u2022 (partialTraceRight Y \u2297\u2096 1)`. `Trace/Partial.lean` then specializes to `d = Fintype.card n`.",
+   "issue": "`weylMatrix` requires `e : n \u2243 ZMod (Fintype.card n)` and `a b : ZMod (Fintype.card n)`. This puts a non-reducing cardinality in the types, so the standard case `n = ZMod d`, `e = Equiv.refl _` cannot be stated for variable `d` without a cast, because `Fintype.card (ZMod d) = d` is only propositional. The same restriction is in `weylMatrix_apply` (line 53), `weylMatrix_mem_unitary` (line 62), `weylMatrix_conj_apply` (line 68) and `sum_weylMatrix_conj_eq` (line 97).",
+   "line": 46
+  },
+  {
+   "evidence": "The proof at lines 140-153 uses only that `inclusion h` is a continuous algebra map (`incL`, `map_mul`, `map_smul`, `map_one`), plus ODE uniqueness and `localHamiltonian_restrict`. The generic uniqueness result `eq_hamiltonianPropagator_mul` already exists (HamiltonianPropagator.lean:105). A grep for `map_dysonSeries`/`dysonSeriesLeft_map` in `TauCeti` finds no naturality lemma.",
+   "file": "TauCeti/Analysis/CStarAlgebra/QuantumSpin/TimeEvolution.lean",
+   "fix": "Prove `map_hamiltonianPropagator (\u03c6 : B \u2192\u2090[\u2102] C) (h\u03c6 : Continuous \u03c6) (hH : Continuous H) (T s : \u211d) : \u03c6 (hamiltonianPropagator H T s) = hamiltonianPropagator (fun r => \u03c6 (H r)) T s` in `HamiltonianPropagator.lean`. Add the `\u2192\u22c6\u2090[\u2102]` analogue for `heisenbergEvolution`, then derive both restriction theorems by rewriting with `localHamiltonian_restrict`.",
+   "issue": "`timeEvolutionPropagator_restrict` proves, only for spin inclusions, the general fact that propagators are natural under continuous algebra homomorphisms: `\u03c6 (U_H) = U_(\u03c6 \u2218 H)`. `timeEvolution_restrict` (line 232) is likewise the spin case of naturality of `heisenbergEvolution` under continuous star homomorphisms. The PR introduces the generic C\u22c6-algebra layer but leaves this result out of it, so any other embedding or representation would have to repeat the ODE-uniqueness proof.",
+   "line": 136
+  },
+  {
+   "evidence": "With `G r = H (s + r)`, the left propagator is that of `r \u21a6 -H (-(-s + r)) = -G (-r)` at time `-t - (-s) = -(t - s)`. The PR's own `hamiltonianPropagator_neg_comp_neg` applied to `G` turns this into the propagator of `G` at `t - s`, so the existing argument covers the general case.",
+   "file": "TauCeti/Analysis/CStarAlgebra/HeisenbergEvolution.lean",
+   "fix": "State `heisenbergEvolution (fun r => -H (-r)) (-s) (-t) x = heisenbergEvolution H s t x` and `timeEvolution (fun r => -(\u03a6 (-r))) \u039b (-s) (-t) X = timeEvolution \u03a6 \u039b s t X`. The current statements are the case `s = 0`, via `neg_zero`.",
+   "issue": "`heisenbergEvolution_neg_comp_neg` is stated only for start time `0`, although the evolution is two-time and the reflection law holds for every `s` and `t`. The same special case is repeated in `timeEvolution_neg_comp_neg` (TauCeti/Analysis/CStarAlgebra/QuantumSpin/TimeEvolution.lean:172).",
+   "line": 107
+  },
+  {
+   "evidence": "The proof uses `Finset.prod_comm`, `single_le_prod` and membership in one `Z` at a time, and never uses that the index is itself a finset. `norm_commutatorCLM_step_pointwise` calls `Finset.sum_filter_attach` twice (Bound.lean:435 and 441) to convert `overlapFilter` sums before the bound can be used.",
+   "file": "TauCeti/Algebra/BigOperators/Finset/Filter.lean",
+   "fix": "State it for `{\u03b9 : Type*} (s : Finset \u03b9) (Z : \u03b9 \u2192 Finset \u03b1) (X : Finset \u03b1) (g : \u03b9 \u2192 M)`: `\u220f i \u2208 s.filter (fun i => \u00acDisjoint (Z i) X), g i \u2264 \u220f x \u2208 X, \u220f i \u2208 s.filter (fun i => x \u2208 Z i), g i`. The current form is `Z = id`, and the attached form is `Z = Subtype.val`.",
+   "issue": "`prod_filter_not_disjoint_le` / `sum_filter_not_disjoint_le` index the sum by a `Finset (Finset \u03b1)` instead of by an indexed family of finsets. This excludes families with repeated supports and weights that depend on the index. It also does not apply to the PR's own overlap sums over `\u039b.powerset.attach`, which first have to be transported with `sum_filter_attach`.",
+   "line": 268
+  }
+ ],
+ "head_sha": "16aba38b915c31c8579e0f6ff67a093158797528",
+ "merge_base_sha": "3b8e3a1a5e2eba91c26ce3194549ead045dc29af",
+ "mode": "commit",
+ "model": "claude-opus-5-6",
+ "pr": 75438,
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "60965672e93803c35c07de7941ca8f8a3fbb07621befd51e51aee96e0ae199dc",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "requested_effort": "high",
+ "round": 1,
+ "rubric": "generality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "781903955cbcf967a3811cb1936cd41afde31ad2",
+ "rubrics_version": "ac4e934b5e7547bd",
+ "run_id": "r-20261230T215015Z-75438-generality-982562",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-30T21:50:15Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "Most statements sit at the natural level, but the Weyl matrices are tied to `Fintype.card n` in their types, and the restriction and reflection results are proved only in special cases. The overlap-sum lemma also needs its indexed form.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "diff.txt",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/CStarAlgebra/QuantumSpin/TimeEvolution.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Matrix/Trace/Partial.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Matrix/DiscreteWeyl.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Normed/Ring/Basic.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/SpecialFunctions/Integrals/Monomial.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/CStarAlgebra/QuantumSpin/LiebRobinson/Comparison.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/CStarAlgebra/QuantumSpin/Interaction.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/CStarAlgebra/QuantumSpin/LocalAlgebra.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/CStarAlgebra/HamiltonianPropagator.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "roadmap",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/Matrix/Hermitian.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/OperatorAlgebraDynamics/README.md",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/Matrix/Trace/Partial.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Data",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/ODE",
+   "tool": "Grep"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 20,
+  "successful_calls": 19,
+  "total_calls": 20,
+  "trace_truncated": false
+ },
+ "transcript_blob": "e367dca948e3b310772c5a0eb9dfdca061259fb26c5a391788c416c18dc0d577",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 111057
+  },
+  "cache_creation_input_tokens": 111057,
+  "cache_read_input_tokens": 628422,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 16,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 6546
+    },
+    "cache_creation_input_tokens": 6546,
+    "cache_read_input_tokens": 191388,
+    "input_tokens": 2,
+    "output_tokens": 2646,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 10366,
+  "output_tokens_details": {
+   "thinking_tokens": 5177
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}

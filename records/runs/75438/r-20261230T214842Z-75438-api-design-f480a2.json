@@ -1,0 +1,268 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.8661458,
+   "model": "claude-opus-5-6",
+   "returncode": 0,
+   "secs": 92.4,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 98796
+    },
+    "cache_creation_input_tokens": 98796,
+    "cache_read_input_tokens": 763669,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 18,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 3976
+      },
+      "cache_creation_input_tokens": 3976,
+      "cache_read_input_tokens": 181697,
+      "input_tokens": 2,
+      "output_tokens": 2993,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 10968,
+    "output_tokens_details": {
+     "thinking_tokens": 5061
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "api",
+ "base_ref_oid": "3b8e3a1a5e2eba91c26ce3194549ead045dc29af",
+ "cli_dirty": false,
+ "cli_sha": "781903955cbcf967a3811cb1936cd41afde31ad2",
+ "cost_usd": 0.866146,
+ "dedupe_key": "TauCetiProject/TauCeti|75438|16aba38b915c31c8579e0f6ff67a093158797528|api-design|claude-opus-5-6|ac4e934b5e7547bd|production|1",
+ "diff_blob": "e60739425d8df111bc851dc1f7a55c28fecc07268c40c4ad966f2775d872959c",
+ "diff_prompt_sha256": "940657dd4c1e4c0e47662a251d245dd55acc56a780fed91e851a6e7649d712b7",
+ "diff_prompt_truncated": true,
+ "diff_sha256": "e60739425d8df111bc851dc1f7a55c28fecc07268c40c4ad966f2775d872959c",
+ "duration_s": 92.4,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "LocalAlgebra.lean:450-452: `@[simp] theorem expectation_conjTranspose ... : expectation h X\u1d34 = (expectation h X)\u1d34`; LocalAlgebra.lean:318-321 has the same direction for `partialTrace`. Mathlib `StarHomClass.map_star : f (star r) = star (f r)`.",
+   "file": "TauCeti/Analysis/CStarAlgebra/QuantumSpin/TimeEvolution.lean",
+   "fix": "State both as `timeEvolution \u03a6 \u039b s t X\u1d34 = (timeEvolution \u03a6 \u039b s t X)\u1d34` and `heisenbergEvolution H s t (star x) = star (heisenbergEvolution H s t x)`, keep `@[simp]` in that direction, and rename to match (e.g. `heisenbergEvolution_star`). Then update the `rw` in `isHermitian_commutatorGen`.",
+   "issue": "`@[simp] timeEvolution_conjTranspose : (timeEvolution \u03a6 \u039b s t X)\u1d34 = timeEvolution \u03a6 \u039b s t X\u1d34` pushes the adjoint inward. The existing simp lemmas `expectation_conjTranspose` and `partialTrace_conjTranspose` pull it outward. These maps are composed in this PR's localization theorems, so the simp set is not confluent. In `expectation h (\u03c4 X)\u1d34 = (expectation h (\u03c4 X))\u1d34`, the left side rewrites to `expectation h (\u03c4 X\u1d34)` and the right side does not move. Same pattern: `star_heisenbergEvolution` (HeisenbergEvolution.lean:85), which is also opposite to the direction of Mathlib's `map_star`.",
+   "line": 196
+  },
+  {
+   "evidence": "Reading Interaction.lean in full, the only lemmas about `restrict` are at lines 183, 190 and 320. Roadmap D9.LiebRobinson: \"Prove sums, restriction, collar and per-site conversion estimates\" and \"use the interaction restricted to C\".",
+   "file": "TauCeti/Analysis/CStarAlgebra/QuantumSpin/Interaction.lean",
+   "fix": "Add `@[simp]` lemmas `restrict_zero`, `restrict_add`, `restrict_neg`, `restrict_sub`, `restrict_smul` and `restrict_restrict : (\u03a6.restrict \u039b\u2081).restrict \u039b\u2082 = \u03a6.restrict (\u039b\u2081 \u2229 \u039b\u2082)`. Also add `localHamiltonian_restrict_of_subset : \u039b \u2286 \u039b\u2080 \u2192 (\u03a6.restrict \u039b\u2080).localHamiltonian \u039b = \u03a6.localHamiltonian \u039b`.",
+   "issue": "`Interaction.restrict` has only `restrict_apply`, a continuity lemma and `localHamiltonian_restrict` for `\u039b\u2081 \u2286 \u039b\u2082`. It has no lemmas relating it to the `Zero`/`Add`/`Neg`/`Sub`/`SMul` structure added in the same section. Nested restriction is also missing, as is the complementary case where the volume lies inside the restriction region. D9.LiebRobinson asks for sums and restriction of interactions, and collar comparisons need these identities; consumers would have to redo them by `ext` and `split_ifs`.",
+   "line": 173
+  },
+  {
+   "evidence": "The file's only declarations are `weylMatrix`, `weylMatrix_apply`, `weylMatrix_mem_unitary`, the private `weylMatrix_conj_apply` and `sum_weylMatrix_conj_eq`. The product law follows from `weylMatrix_apply`: the entry is `\u03c7(a\u00b7e i) \u03c7(c\u00b7(e i + b))` when `e j = e i + b + d`.",
+   "file": "TauCeti/Analysis/Matrix/DiscreteWeyl.lean",
+   "fix": "Add `@[simp] weylMatrix_zero_zero : weylMatrix e 0 0 = 1` and `weylMatrix_mul : weylMatrix e a b * weylMatrix e c d = ZMod.stdAddChar (c * b) \u2022 weylMatrix e (a + c) (b + d)`. The adjoint formula and the Weyl commutation relation then follow.",
+   "issue": "The new public definition `weylMatrix` has only an entry formula, unitarity and the averaging identity. The laws that characterize discrete Weyl matrices are missing: the value at `(0, 0)` and the multiplication law. A user cannot multiply or commute two of them without an entrywise computation.",
+   "line": 46
+  },
+  {
+   "evidence": "The two `infDist` lemmas take only `Finset L`, points of `L` and reals, and rest on `Metric.infDist_le_infDist_add_dist` and `Metric.dist_le_infDist_add_diam`. `sum_range_succ_eval (c r : \u211d) (N : \u2115)` is a pure interval-integral identity.",
+   "file": "TauCeti/Analysis/CStarAlgebra/QuantumSpin/LiebRobinson/Bound.lean",
+   "fix": "Make them public in their canonical homes. Put the two `infDist` lemmas in a metric-space file, ideally stated for a bounded `Set`. Put `sum_range_succ_eval` in `TauCeti/Analysis/SpecialFunctions/Integrals/Monomial.lean` under a descriptive name.",
+   "issue": "General infrastructure is hidden as `private`. These statements mention only Mathlib types and their proofs use nothing about spin systems: `exp_neg_mul_infDist_le_of_mem` (Bound.lean:359, exponential weight comparison for two points of a finite set in a pseudometric space); `neg_mul_infDist_le_neg_mul_add_diam` (Comparison.lean:157, the companion `infDist`/`diam` estimate); and `sum_range_succ_eval` (Bound.lean:402, integration of a partial exponential sum, the summed form of the public `mul_integral_comp_mul_pow_div_factorial`).",
+   "line": 359
+  },
+  {
+   "evidence": "LocalAlgebra.lean:149 exposes `submatrix_inclusion : (inclusion h x).submatrix .. = x \u2297\u2096 1`. The `1 \u2297\u2096 U` counterpart exists only as the private theorem at Expectation.lean:59, and its proof uses only `inclusion_apply` and the `configurationEquiv` lemmas.",
+   "file": "TauCeti/Analysis/CStarAlgebra/QuantumSpin/Expectation.lean",
+   "fix": "Move `submatrix_inclusion_sdiff` next to `submatrix_inclusion` in `LocalAlgebra.lean` and make it public. Make `complSdiffEquiv` and its apply lemma public in a `Finset` file.",
+   "issue": "`submatrix_inclusion_sdiff` is `private`, but it is the complementary half of the public `submatrix_inclusion`: observables on `\u039b' \\ \u039b` become `1 \u2297\u2096 U` under `configurationEquiv h`. It is a basic fact about `inclusion`, not a step specific to the norm bound. Its reindexing `complSdiffEquiv` (line 49), `{i : \u039b' // (i : L) \u2209 \u039b} \u2243 \u21a5(\u039b' \\ \u039b)`, is a pure `Finset` equivalence and is also hidden.",
+   "line": 59
+  }
+ ],
+ "head_sha": "16aba38b915c31c8579e0f6ff67a093158797528",
+ "merge_base_sha": "3b8e3a1a5e2eba91c26ce3194549ead045dc29af",
+ "mode": "commit",
+ "model": "claude-opus-5-6",
+ "pr": 75438,
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "2882cc602b5e2b5ab209998397322dbcc09273e4334b66a1801c2ef4db395ad2",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "requested_effort": "high",
+ "round": 1,
+ "rubric": "api-design",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "781903955cbcf967a3811cb1936cd41afde31ad2",
+ "rubrics_version": "ac4e934b5e7547bd",
+ "run_id": "r-20261230T214842Z-75438-api-design-f480a2",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-30T21:48:42Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "The adjoint simp lemmas for the new evolutions run opposite to the existing conditional-expectation and partial-trace simp lemmas, so simp gets stuck on mixed terms. `Interaction.restrict` and `weylMatrix` lack characteristic API, and several general lemmas are hidden as `private`.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "diff.txt",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/CStarAlgebra/QuantumSpin/TimeEvolution.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Matrix/DiscreteWeyl.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Matrix/Trace/Partial.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/CStarAlgebra/QuantumSpin/LiebRobinson/Comparison.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/CStarAlgebra/QuantumSpin/LocalAlgebra.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/CStarAlgebra/QuantumSpin/Interaction.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "roadmap",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/OperatorAlgebraDynamics/README.md",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "diff.txt",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/CStarAlgebra",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/OperatorAlgebraDynamics/README.md",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/CStarAlgebra",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/CStarAlgebra/QuantumSpin",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/CStarAlgebra",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Star/Basic.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Star",
+   "tool": "Grep"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 21,
+  "successful_calls": 21,
+  "total_calls": 21,
+  "trace_truncated": false
+ },
+ "transcript_blob": "b6dcef2909e414fa91d35dc23be53ee29fa659e49e65c7d305d89f62f7e47493",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 98796
+  },
+  "cache_creation_input_tokens": 98796,
+  "cache_read_input_tokens": 763669,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 18,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 3976
+    },
+    "cache_creation_input_tokens": 3976,
+    "cache_read_input_tokens": 181697,
+    "input_tokens": 2,
+    "output_tokens": 2993,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 10968,
+  "output_tokens_details": {
+   "thinking_tokens": 5061
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
