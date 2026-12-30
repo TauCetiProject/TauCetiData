@@ -1,0 +1,222 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.6077492,
+   "model": "claude-opus-5-6",
+   "returncode": 0,
+   "secs": 81.9,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 64526
+    },
+    "cache_creation_input_tokens": 64526,
+    "cache_read_input_tokens": 564436,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 18,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 8431
+      },
+      "cache_creation_input_tokens": 8431,
+      "cache_read_input_tokens": 126833,
+      "input_tokens": 2,
+      "output_tokens": 1833,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 8608,
+    "output_tokens_details": {
+     "thinking_tokens": 4580
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "api",
+ "base_ref_oid": "66a97bea044698a243b69e14ccddb6eb0f52fe4e",
+ "cli_dirty": false,
+ "cli_sha": "781903955cbcf967a3811cb1936cd41afde31ad2",
+ "cost_usd": 0.607749,
+ "dedupe_key": "TauCetiProject/TauCeti|75646|05a864c0d80757326eca7e362c04a3bfdacc1974|api-design|claude-opus-5-6|ac4e934b5e7547bd|production|1",
+ "diff_blob": "73c811937258d5b9f0083457e176657caf9a12fd9e3597236a6765b5743343ae",
+ "diff_sha256": "73c811937258d5b9f0083457e176657caf9a12fd9e3597236a6765b5743343ae",
+ "duration_s": 81.9,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "Grepping `theorem left_` and `theorem args_` in Encoding/Effective finds only `left_boundedCode_{rel,imp,all}`, `args_boundedCode_{bdEqual,rel}`, `args_def`, and the `TermCode` lemmas `args_encode_{var,func}` and `args_def`. The docstring at Formula.lean:118-120 says \"`0` otherwise (in particular on `\u22a5` and equalities)\".",
+   "file": "TauCeti/ModelTheory/Encoding/Effective/Formula.lean",
+   "fix": "Add `@[simp]` lemmas `left_boundedCode_bot` and `left_boundedCode_bdEqual` (value `0`) in Formula.lean. Add `args_boundedCode_bot`, `args_boundedCode_imp` and `args_boundedCode_all` (value `[]`) in Basic.lean.",
+   "issue": "The destructor API is incomplete on formula constructors. The docstring of `BoundedFormulaCode.left` promises `0` on `\u22a5` and equalities, but no lemma states either value. The body of `left` is hidden, there is no `left_def`, and it is built on the private `parseList`, so a downstream file cannot prove them. Likewise `BoundedFormulaCode.args` (Effective/Basic.lean:221) is `[]` on `\u22a5`, implications and universal quantifications, but only the equality and relation cases have lemmas. The term side already states its analogous default case as `TermCode.args_encode_var`.",
+   "line": 121
+  },
+  {
+   "evidence": "In each of the five constructor lemmas the left-hand side determines `L` and the variable type through the formula, term or symbol arguments. The reason BoundedFormula.lean:61-62 gives for not tagging `code_imp` etc. (rewriting would hide the formulas) does not apply, since these rewrite towards the formula.",
+   "file": "TauCeti/ModelTheory/Encoding/Effective/Basic.lean",
+   "fix": "Tag these six lemmas `@[simp]`. Leave `mkBot_eq_boundedCode` and `mkVar_encode` untagged, because their left-hand sides do not determine `L`.",
+   "issue": "The constructor correctness lemmas are normal-form rewrites (`mkImp \u03c6\u2081.boundedCode \u03c6\u2082.boundedCode = (\u03c6\u2081.imp \u03c6\u2082).boundedCode`) but are not `@[simp]`, while every `tag`/`left`/`right`/`args` evaluation lemma is. As a result `simp` cannot evaluate a destructor on a constructor, e.g. `tag (mkImp \u03c6.boundedCode \u03c8.boundedCode)` or `left L (mkAll \u03c8.boundedCode)`: the simp lemmas only match `(\u03c6.imp \u03c8).boundedCode` and the like. Affected: `mkImp_eq_boundedCode` (338), `mkAll_eq_boundedCode` (355), `mkEq_eq_boundedCode` (273), `mkRel_eq_boundedCode` (304), and `TermCode.mkFunc_encode` (Effective/Term.lean:138). `boundedCode_bot_inj` (85) is also unannotated, although `boundedCode_inj` is simp and cannot apply when the numbers of bound positions differ.",
+   "line": 338
+  },
+  {
+   "evidence": "Partrec/List.lean:83 has `match f a with | [] => g a | b :: l => h a (b, l)`. Mathlib Computability/Primrec/List.lean:145-148 has `List.casesOn (f a) (g a) fun b l => h a (b, l)`, and Computability/Partrec.lean:597, 606 and 632 use `Nat.casesOn`, `Option.casesOn` and `Sum.casesOn`.",
+   "file": "TauCeti/Computability/Partrec/List.lean",
+   "fix": "State the conclusion as `@Computable _ \u03c3 _ _ fun a => List.casesOn (f a) (g a) fun b l => h a (b, l)`, matching `Primrec.list_casesOn`, and adjust the `.of_eq` proofs if needed.",
+   "issue": "`Computable.list_casesOn` is stated with a `match` expression, not `List.casesOn`. This contradicts the module docstring's claim that the statements have the same shape as the primitive recursive ones. Its counterpart `Primrec.list_casesOn` and the sibling eliminators `Computable.nat_casesOn`, `option_casesOn` and `sumCasesOn` all conclude with `casesOn`. The `match` puts an auxiliary matcher in the public statement, so the lemma does not line up syntactically with goals or proofs written for the `Primrec` version.",
+   "line": 81
+  }
+ ],
+ "head_sha": "05a864c0d80757326eca7e362c04a3bfdacc1974",
+ "merge_base_sha": "e2c8ac2987a2e87e2003d6742532d36824f7ad20",
+ "mode": "commit",
+ "model": "claude-opus-5-6",
+ "pr": 75646,
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "18fb3ebc20ffada98f16bd561009756a8fb5a38af9905d3055ff1f9683dad218",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "requested_effort": "high",
+ "round": 1,
+ "rubric": "api-design",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "781903955cbcf967a3811cb1936cd41afde31ad2",
+ "rubrics_version": "ac4e934b5e7547bd",
+ "run_id": "r-20261230T233219Z-75646-api-design-fad0e2",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-30T23:32:19Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "The roadmap targets are exposed with hidden bodies. However, the formula destructors lack lemmas for their documented default values, the constructor correctness lemmas are missing simp annotations, and `Computable.list_casesOn` departs from the shape of its siblings.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "roadmap",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/ModelTheory/Encoding/BoundedFormula.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/ModelTheory/Encoding/Term.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Computability",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/RandomGraphs",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/SaturationAndQuantifierElimination",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/ModelTheory/Encoding/Substitution.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/RandomGraphs/README.md",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/RandomGraphs/README.md",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/RandomGraphs/Suggested.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/ModelTheory/Encoding/Effective",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Computability/Partrec/List.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Computability/Partrec.lean",
+   "tool": "Grep"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 15,
+  "successful_calls": 15,
+  "total_calls": 15,
+  "trace_truncated": false
+ },
+ "transcript_blob": "4a32f895eb3f807e8f44ac5752a258f160e0892e012931b700b04312d9415eda",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 64526
+  },
+  "cache_creation_input_tokens": 64526,
+  "cache_read_input_tokens": 564436,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 18,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 8431
+    },
+    "cache_creation_input_tokens": 8431,
+    "cache_read_input_tokens": 126833,
+    "input_tokens": 2,
+    "output_tokens": 1833,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 8608,
+  "output_tokens_details": {
+   "thinking_tokens": 4580
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}

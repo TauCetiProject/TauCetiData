@@ -1,0 +1,202 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.39003140000000003,
+   "model": "claude-opus-5-6",
+   "returncode": 0,
+   "secs": 71.2,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 34553
+    },
+    "cache_creation_input_tokens": 34553,
+    "cache_read_input_tokens": 306092,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 12,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 12357
+      },
+      "cache_creation_input_tokens": 12357,
+      "cache_read_input_tokens": 92934,
+      "input_tokens": 4,
+      "output_tokens": 2107,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 7800,
+    "output_tokens_details": {
+     "thinking_tokens": 4011
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "api",
+ "base_ref_oid": "66a97bea044698a243b69e14ccddb6eb0f52fe4e",
+ "cli_dirty": false,
+ "cli_sha": "781903955cbcf967a3811cb1936cd41afde31ad2",
+ "cost_usd": 0.390031,
+ "dedupe_key": "TauCetiProject/TauCeti|75646|05a864c0d80757326eca7e362c04a3bfdacc1974|proof-quality|claude-opus-5-6|ac4e934b5e7547bd|production|1",
+ "diff_blob": "73c811937258d5b9f0083457e176657caf9a12fd9e3597236a6765b5743343ae",
+ "diff_sha256": "73c811937258d5b9f0083457e176657caf9a12fd9e3597236a6765b5743343ae",
+ "duration_s": 71.2,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "Formula.lean:349-374. `hh`, `hh'` and `hts_eq` exist only to discharge the `dite`/`Eq.mp` in Mathlib's `listDecode` relation branch (Mathlib/ModelTheory/Encoding.lean:197-202) and mention neither `parseList` nor `parseTable`.",
+   "file": "TauCeti/ModelTheory/Encoding/Effective/Formula.lean",
+   "fix": "Extract a private lemma: if `l \u2264 tail.length` and `tail[i] = Sum.inl \u27e8k, ts i\u27e9` for all `i : Fin l`, then `listDecode (Sum.inr (Sum.inl \u27e8l, R\u27e9) :: Sum.inr (Sum.inr k) :: tail) = \u27e8k, rel R ts\u27e9 :: listDecode (tail.drop l)`. The main proof can then rewrite with it, `ih hd` and `htake_eq`, with no casts, `congr 3` or explicit `congrArg` motive.",
+   "issue": "`eq_map_listDecode_of_parseRelStep_eq_some` mixes two independent arguments with no comments: inverting the parser step, and computing Mathlib's `BoundedFormula.listDecode` on a relation atom (`hget`, `hh`, `hh'`, `hts_eq`, the two `dite_eq_left` rewrites, lines 349-354 and 361-367). The second does not involve the parser. Because it is inlined, the proof ends in a brittle `congr 3; rw [List.map_map, List.map_map]; refine congrArg (fun f => (4 * k + 3) :: List.map f ...)` (lines 370-374), which depends on the exact goal shape and on `Eq.mp` terms.",
+   "line": 349
+  },
+  {
+   "evidence": "Grep for `encode_nat (encode` in TauCeti/ModelTheory/Encoding/Effective/Term.lean hits lines 166, 196, 206, 231 and 237. The `henc` blocks at 164-167, 195-197 and 235-237 prove the same statement for different terms.",
+   "file": "TauCeti/ModelTheory/Encoding/Effective/Term.lean",
+   "fix": "Add one helper, e.g. `encode_listEncode_relabel_encode (t : L.Term \u03b1) : encode (t.relabel (encode : \u03b1 \u2192 \u2115)).listEncode = encode t`, plus the plain `encode (t.relabel encode) = encode t` if needed. Use it at all five sites.",
+   "issue": "The key reduction, that a term over `\u03b1` has the same code as its relabelling along `encode : \u03b1 \u2192 \u2115`, is re-derived inline each time as `Term.encode_relabel (g := (encode : _ \u2192 \u2115)) (fun b => encode_nat (encode b))`. It occurs five times: line 166 (`args_encode_var`), lines 196 and 206 (`args_encode_func`), and lines 230-231 and 237 (both directions of `isValid_eq_true_iff`). Four of these also chain it with `encode_eq_encode_listEncode` or `encode_var` to get the code of the `\u2115`-spelling. This hides the fact that explains why `args` and `isValid` can decode at variable type `\u2115`.",
+   "line": 166
+  },
+  {
+   "evidence": "Formula.lean:728-735 has no rewrite between the `&&` and `\u2227` forms. Mathlib/Computability/Primrec/List.lean:273-277 proves the identical `Primrec.list_all` with `by dsimp; induction f a <;> simp [*]`. Basic.lean:481-483 is a bare `rfl` across `Formula.relabel` (Mathlib/ModelTheory/Syntax.lean:755) and `BoundedFormula.relabel` (548).",
+   "file": "TauCeti/ModelTheory/Encoding/Effective/Formula.lean",
+   "fix": "(1) Prove `c3` for `decide (z % 2 = 0) && decide (...)` and convert with `.of_eq fun _ => by simp`, or state `parseRelCond` with `&&`. (2) Use `dsimp; induction f a <;> simp [*]`, as Mathlib does for the primitive recursive version. (3) Prove `hrel` by `simp` with the relabel definitions, or add a comment saying why `rfl` is needed.",
+   "issue": "Undocumented reliance on definitional unfolding, in three places. (1) Here in `primrec_parseRelCond`, `c3` is stated for `decide (z % 2 = 0 \u2227 ...)` but is given `Primrec.and.comp` of two separate `decide`s, so it elaborates only by unfolding the `Decidable (p \u2227 q)` instance. (2) TauCeti/Computability/Partrec/List.lean:78, in `Computable.list_all`: `exact congrArg (p a b && \u00b7) ih` closes the cons case by silently unfolding `List.foldr`, `List.all` and the pair projections. (3) TauCeti/ModelTheory/Encoding/Effective/Basic.lean:483: `hrel : Formula.relabel (Fin.castLE _) (...) = ... := rfl` unfolds `Formula.relabel`, `BoundedFormula.relabel`, `mapTermRel` and `relabelAux` with no comment.",
+   "line": 730
+  }
+ ],
+ "head_sha": "05a864c0d80757326eca7e362c04a3bfdacc1974",
+ "merge_base_sha": "e2c8ac2987a2e87e2003d6742532d36824f7ad20",
+ "mode": "commit",
+ "model": "claude-opus-5-6",
+ "pr": 75646,
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "74b7b751d470f6b4856c21f2ad119d62167046283bec06a5750695755f463b05",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "requested_effort": "high",
+ "round": 1,
+ "rubric": "proof-quality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "781903955cbcf967a3811cb1936cd41afde31ad2",
+ "rubrics_version": "ac4e934b5e7547bd",
+ "run_id": "r-20261230T233621Z-75646-proof-quality-1e80b0",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-30T23:36:21Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "One 45-line proof buries a standalone fact about Mathlib's `listDecode` under casts and positional `congr`, and the same relabel-to-`\u2115` reduction is re-derived across three `TermCode` proofs. Three other steps close by undocumented definitional unfolding.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/ModelTheory/Encoding.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Computability",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/ModelTheory/Encoding",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/ModelTheory/Encoding/Effective",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/ModelTheory/Encoding/Effective/Formula.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/ModelTheory/Encoding/Effective/Formula.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Computability/Partrec/List.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/ModelTheory/Syntax.lean",
+   "tool": "Grep"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 11,
+  "successful_calls": 11,
+  "total_calls": 11,
+  "trace_truncated": false
+ },
+ "transcript_blob": "bf0c275d29f6091f866d4bc94d158ca4c4ada50b1ec13fb0d26108c2ddcd8c22",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 34553
+  },
+  "cache_creation_input_tokens": 34553,
+  "cache_read_input_tokens": 306092,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 12,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 12357
+    },
+    "cache_creation_input_tokens": 12357,
+    "cache_read_input_tokens": 92934,
+    "input_tokens": 4,
+    "output_tokens": 2107,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 7800,
+  "output_tokens_details": {
+   "thinking_tokens": 4011
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
