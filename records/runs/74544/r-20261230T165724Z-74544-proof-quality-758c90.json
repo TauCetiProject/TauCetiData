@@ -1,0 +1,216 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.3634252,
+   "model": "claude-opus-5-6",
+   "returncode": 0,
+   "secs": 65.7,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 34572
+    },
+    "cache_creation_input_tokens": 34572,
+    "cache_read_input_tokens": 194986,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 12,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 4761
+      },
+      "cache_creation_input_tokens": 4761,
+      "cache_read_input_tokens": 59132,
+      "input_tokens": 2,
+      "output_tokens": 2912,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 7576,
+    "output_tokens_details": {
+     "thinking_tokens": 2896
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "api",
+ "base_ref_oid": "5913d8b60a940c8c57897a33cf1351bfc45298aa",
+ "cli_dirty": false,
+ "cli_sha": "781903955cbcf967a3811cb1936cd41afde31ad2",
+ "cost_usd": 0.363425,
+ "dedupe_key": "TauCetiProject/TauCeti|74544|e7eeef75424f3aa6d179104d7807c56c196fcbcf|proof-quality|claude-opus-5-6|ac4e934b5e7547bd|production|1",
+ "diff_blob": "10dd38b3e683fbbd7d3f456915f2ad7dd471bc192df6889ca9361d9ee702b85a",
+ "diff_sha256": "10dd38b3e683fbbd7d3f456915f2ad7dd471bc192df6889ca9361d9ee702b85a",
+ "duration_s": 65.7,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "Lines 326-329 and 463-467 are the same script: `have h := congrArg Mod.Hom.hom (...)`, `rw [Mod.comp_hom', Mod.comp_hom'] at h`, then `rightFreeMap_hom` four times, `\u2190 comp_whiskerRight` twice, `h`. Lines 427-431 are the identity variant, ending in `\u2190 comp_whiskerRight, hs, id_whiskerRight`. Line 341 already gets the same fact from `rightFreeFunctor.map_comp`.",
+   "file": "TauCeti/CategoryTheory/Monoidal/Bimod/RightPresentation/Basic.lean",
+   "fix": "State the functoriality once as helper lemmas, e.g. `rightFreeMap_comp` and `rightFreeMap_id`, obtained from `rightFreeFunctor.map_comp` and `map_id`. Then prove each result by rewriting with `\u2190 rightFreeMap_comp` and the left-module identity (`rightFreeUnit_naturality`, `rightPresentationSection_projection`, `rightPresentationProjectionLeft_naturality`). The local `hmap` in `rightFreeHomEquiv.left_inv` (line 341) can use the same lemma.",
+   "issue": "The same carrier-level argument is repeated in three proofs: `rightFreeMap_rightFreeUnit_naturality` (line 320), `rightPresentationCommonSection_d\u2080` (line 423) and `rightPresentationD\u2080_naturality` (line 456). Each applies `Bimod.hom_ext`, takes `congrArg Mod.Hom.hom` of a left-module identity, rewrites with `comp_hom'`, unfolds every map to its carrier (repeated `rightFreeMap_hom` or the derived `_hom` lemmas), then uses `\u2190 comp_whiskerRight` and `h`. This only re-proves that `rightFreeMap` preserves composition (and the identity). The long positional `rw` chains hide that fact and depend on the order of the rewrites.",
+   "line": 320
+  },
+  {
+   "evidence": "`rightFreeUnit_naturality` (line 175, tagged `@[reassoc]`) gives `rightFreeUnit M \u226b (Mod.tensorRight B.X).map f = f \u226b rightFreeUnit N`. `rightPresentationSection_projection` (line 245) gives `rightPresentationSection X \u226b rightPresentationProjectionLeft X = \ud835\udfd9 _`. Together they are the claim.",
+   "file": "TauCeti/CategoryTheory/Monoidal/Bimod/RightPresentation/Basic.lean",
+   "fix": "Split `(toLeftMod A B).map (rightFreeMap f \u226b rightPresentationProjection X)` with `Functor.map_comp`, then conclude from `rightFreeUnit_naturality_assoc f` and `rightPresentationSection_projection X`. If the identification of `(toLeftMod A B).map (rightFreeMap f)` with `(Mod.tensorRight B.X).map f` is needed, state it as a small named lemma.",
+   "issue": "`rightFreeHomEquiv.right_inv` unfolds everything to carriers and redoes a `whisker_exchange` / `actRight_one` calculation with a targeted `\u2190 Category.assoc (M.X \u25c1 \u03b7[B.X])`. This re-proves two lemmas already in the file, unit naturality and the section-projection identity, so the reason the equivalence works is hidden in an order-sensitive `rw` chain.",
+   "line": 346
+  },
+  {
+   "evidence": "Mathlib's `Monad.mu_naturality` is `T.map (T.map f) \u226b T.\u03bc.app Y = T.\u03bc.app X \u226b T.map f`; the `rw` lists `_toMonad_map` once. The sibling proof at line 187 does document its remaining `T.obj` defeq; this one does not.",
+   "file": "TauCeti/CategoryTheory/Monoidal/Bimod/RightPresentation/Basic.lean",
+   "fix": "Normalize all the monad maps, e.g. `simp only [TauCeti.freeRightModAdjunction_toMonad_map, TauCeti.freeRightModAdjunction_toMonad_\u03bc_app, TauCeti.freeRightModAdjunction_toMonad_obj] at h`, as `rightFreeMap_rightFreeUnit_projection` does. If a carrier-only defeq remains before `exact h`, document it.",
+   "issue": "In `rightFreeMap.right_act_hom`, the final `exact h` relies on undocumented definitional unfolding of the adjunction monad. `Monad.mu_naturality` contains `T.map (T.map f)` and `T.map f`, but `rw [freeRightModAdjunction_toMonad_map]` rewrites only one instantiation. A `toMonad.map` therefore remains in `h`, along with `T.obj` carriers, and `exact` closes the gap by unfolding `toMonad`. The comment mentions only naturality.",
+   "line": 137
+  },
+  {
+   "evidence": "`Mod.tensorLeft_smul` (Mod/InternalHom.lean:92) rewrites to `(\u03b1_ A M.X K).inv \u226b \u03b3[A, M.X] \u25b7 K`, so the goal is already `((\u03b1_ ..).inv \u226b _ \u25b7 B.X) \u226b X.actRight`, the bracketing the `change` states. Associativity of composition is not a definitional equality in a general category, so `change` could not re-bracket.",
+   "file": "TauCeti/CategoryTheory/Monoidal/Bimod/RightPresentation/Basic.lean",
+   "fix": "Remove the second `change` if `simp only`, or an `Iso.inv_comp_eq` form of `X.middle_assoc`, closes the goal without it. Otherwise correct the comment to name the wrapper being unfolded and why no rewrite lemma reaches it.",
+   "issue": "The comment on the second `change` in `rightPresentationProjectionLeft` is wrong. It says the step \"re-brackets\" the composite so that `middle_assoc` applies, but the new goal has the same bracketing, and reassociation is done afterwards by `simp only [Category.assoc, ...]`. What the `change` does is replace carriers and actions written through `toLeftMod`/`ModObj` wrappers with `X.X` and `X.actLeft`, so the real defeq step is undocumented. The PR description also says only two `change` steps remain, but the file has three (lines 110, 228, 234).",
+   "line": 234
+  },
+  {
+   "evidence": "mathlib/Mathlib/CategoryTheory/Monad/Adjunction.lean:46 has `@[simps! coe \u03b7 \u03bc] def toMonad`, which generates `toMonad_\u03b7`. The lemma is already used at code/TauCeti/CategoryTheory/Monad/KleisliComparison.lean:75.",
+   "file": "TauCeti/CategoryTheory/Monoidal/Bimod/RightPresentation/Basic.lean",
+   "fix": "Delete both `h\u03b7` blocks and rewrite with `Adjunction.toMonad_\u03b7` instead.",
+   "issue": "`have h\u03b7 : (freeRightModAdjunction B.X).toMonad.\u03b7 = (freeRightModAdjunction B.X).unit := rfl` re-proves an existing Mathlib lemma by definitional unfolding. The same `rfl` is copied at line 306 in `rightFreeMap_rightFreeUnit_projection`.",
+   "line": 181
+  }
+ ],
+ "head_sha": "e7eeef75424f3aa6d179104d7807c56c196fcbcf",
+ "merge_base_sha": "5913d8b60a940c8c57897a33cf1351bfc45298aa",
+ "mode": "commit",
+ "model": "claude-opus-5-6",
+ "pr": 74544,
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "b82cceab95492ae3a969a57477ef5c82487cfdfbe4c72796cf0104b9b9d4fd47",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "requested_effort": "high",
+ "round": 1,
+ "rubric": "proof-quality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "781903955cbcf967a3811cb1936cd41afde31ad2",
+ "rubrics_version": "ac4e934b5e7547bd",
+ "run_id": "r-20261230T165724Z-74544-proof-quality-758c90",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-30T16:57:24Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "Several proofs re-derive functoriality of right-free extension or existing unit identities by hand on carriers. Two steps rest on definitional unfolding that is undocumented or misdescribed.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Monoidal",
+   "tool": "Grep"
+  },
+  {
+   "ok": false,
+   "target": "mathlib/Mathlib/CategoryTheory/Monad",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory/Monad/Basic.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Monoidal",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Monoidal/Bimod/RightPresentation/Basic.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": ".",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory/Monad/Basic.lean",
+   "tool": "Grep"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 11,
+  "successful_calls": 10,
+  "total_calls": 11,
+  "trace_truncated": false
+ },
+ "transcript_blob": "e0ecee67fe2699beea8554e86fad4ffe12e41f2e906938c5c31d54585d3eb5e1",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 34572
+  },
+  "cache_creation_input_tokens": 34572,
+  "cache_read_input_tokens": 194986,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 12,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 4761
+    },
+    "cache_creation_input_tokens": 4761,
+    "cache_read_input_tokens": 59132,
+    "input_tokens": 2,
+    "output_tokens": 2912,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 7576,
+  "output_tokens_details": {
+   "thinking_tokens": 2896
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
