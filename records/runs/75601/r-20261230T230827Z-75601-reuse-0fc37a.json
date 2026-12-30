@@ -1,0 +1,394 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 1.7244848,
+   "model": "claude-opus-5-6",
+   "returncode": 0,
+   "secs": 136.8,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 205353
+    },
+    "cache_creation_input_tokens": 205353,
+    "cache_read_input_tokens": 1662319,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 24,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 11240
+      },
+      "cache_creation_input_tokens": 11240,
+      "cache_read_input_tokens": 268428,
+      "input_tokens": 2,
+      "output_tokens": 8822,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 18258,
+    "output_tokens_details": {
+     "thinking_tokens": 4757
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "api",
+ "base_ref_oid": "e2c8ac2987a2e87e2003d6742532d36824f7ad20",
+ "cli_dirty": false,
+ "cli_sha": "781903955cbcf967a3811cb1936cd41afde31ad2",
+ "cost_usd": 1.724485,
+ "dedupe_key": "TauCetiProject/TauCeti|75601|25c51d27b0f718ba8b1670a6e9f00d79fe3ca4bc|reuse|claude-opus-5-6|ac4e934b5e7547bd|production|1",
+ "diff_blob": "0ade9d1b85ec1cf8ea433360be7d508a81f08e8751d71748c6c24cbb4427c9d0",
+ "diff_sha256": "0ade9d1b85ec1cf8ea433360be7d508a81f08e8751d71748c6c24cbb4427c9d0",
+ "duration_s": 136.8,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "TauCeti/Combinatorics/Graph/Serre/OfEnds.lean:43 `abbrev ofEnds (src tgt : E \u2192 V)` has `E := E \u00d7 Bool`, `src d := bif d.2 then src d.1 else tgt d.1`, `rev d := (d.1, !d.2)`. Mathlib/GroupTheory/FreeGroup/Basic.lean:520 `def invRev (w : List (\u03b1 \u00d7 Bool)) := (List.map (fun g => (g.1, not g.2)) w).reverse`.",
+   "file": "TauCeti/Analysis/CStarAlgebra/QuantumSpin/QuantumDoubleModel/Flux.lean",
+   "fix": "Delete `OrientedEdge` and `reverseWalk`. Use boundary words `List (E \u00d7 Bool)`, the darts of `SerreGraph.ofEnds src tgt` with `ofEnds_src`, `ofEnds_tgt`, `ofEnds_rev`, `src_rev`, `tgt_rev`, `rev_rev`. Use `FreeGroup.invRev` with `invRev_empty`, `invRev_cons`, `invRev_append`, `invRev_invRev`, `invRev_length`.",
+   "issue": "`OrientedEdge E` is `E \u00d7 Bool` under another name, and `start`, `finish` and `reverse` (lines 88-140) are `src`, `tgt` and `rev` of the existing `TauCeti.SerreGraph.ofEnds src tgt`, with the same convention: `(e, true)` runs `src e \u2192 tgt e`, `(e, false)` runs back. `reverseWalk` (line 145) and its nil/cons/append/involutive/length lemmas are Mathlib's `FreeGroup.invRev` and its API.",
+   "line": 78
+  },
+  {
+   "evidence": "TauCeti/Combinatorics/Graph/Serre/Path/Basic.lean:39 (`Path.darts`), :53 (`darts_comp`), :57 (`darts_reverse`), :365 (`exists_path_darts_eq`), :379 (`cons_map_tgt_darts`).",
+   "file": "TauCeti/Analysis/CStarAlgebra/QuantumSpin/QuantumDoubleModel/Flux.lean",
+   "fix": "Take `p : (SerreGraph.ofEnds src tgt).Path u v` with word `Path.darts _ p`, or define the predicate as `\u2203 p, Path.darts _ p = w`. Concatenation is `Quiver.Path.comp` with `Path.darts_comp`, reversal is `Quiver.Path.reverse` with `Path.darts_reverse`, and the list criterion is `exists_path_darts_eq` with `Path.cons_map_tgt_darts`.",
+   "issue": "`IsWalk` and its append/reverse lemmas (lines 218-277) form a parallel path API to `SerreGraph.Path` with `Path.darts`. `IsWalk src tgt u v w` says exactly that `w` is the dart list of a path from `u` to `v` in `ofEnds src tgt`.",
+   "line": 218
+  },
+  {
+   "evidence": "Mathlib/GroupTheory/FreeGroup/Basic.lean:681 `lift_mk : lift f (mk L) = List.prod (L.map fun x => cond x.2 (f x.1) (f x.1)\u207b\u00b9)`, :565 `inv_mk`, :514 `mul_mk`; Mathlib/Algebra/Group/Basic.lean:695 `conj_eq_one_iff : a * b * a\u207b\u00b9 = 1 \u2194 b = 1`; Mathlib/Algebra/Group/Monoid.lean:54 `mul_eq_one_comm`.",
+   "file": "TauCeti/Analysis/CStarAlgebra/QuantumSpin/QuantumDoubleModel/Flux.lean",
+   "fix": "Define it as `FreeGroup.lift (fun e => (z e)\u207b\u00b9) (FreeGroup.mk w)`. Append then follows from `FreeGroup.mul_mk` and `map_mul`, and reversal from `FreeGroup.inv_mk` and `map_inv`. Prove line 403 by `rw [pathHolonomy_append, pathHolonomy_append, mul_eq_one_comm]`. After `rw [pathHolonomy_gaugePerm src tgt a z hv]`, close line 444 with `conj_eq_one_iff`.",
+   "issue": "`pathHolonomy z w` is the free-group evaluation of the word `w` at `e \u21a6 (z e)\u207b\u00b9`, so its nil/append/reverse lemmas (lines 367-396) re-derive homomorphism facts. Two further proofs re-derive named group lemmas: `pathHolonomy_append_eq_one_iff` (line 403) and `pathHolonomy_gaugePerm_eq_one_iff` (line 444).",
+   "line": 363
+  },
+  {
+   "evidence": "TauCeti/Algebra/Algebra/Spectrum/Idempotents.lean:74 `spectrum_sum_smul (hP : CompleteOrthogonalIdempotents P) (c : \u03b9 \u2192 \ud835\udd5c) : spectrum \ud835\udd5c (\u2211 i, c i \u2022 P i) = c '' {i | P i \u2260 0}`; :168 `spectrum_sum_smul_add_sum_smul` treats two commuting families; TauCeti/RingTheory/Idempotents/Combination.lean:176 `mul_of_commute`.",
+   "file": "TauCeti/Analysis/CStarAlgebra/QuantumSpin/QuantumDoubleModel/Hamiltonian.lean",
+   "fix": "Package the vertex and face sector projectors as `CompleteOrthogonalIdempotents` families and combine them with `CompleteOrthogonalIdempotents.mul_of_commute`. Rewrite `hamiltonian_eq_sum_sectorProj` with real coefficients, apply `hP.spectrum_sum_smul (fun x => ((x.1.card + x.2.card : \u2115) : \u211d))`, and delete both private lemmas.",
+   "issue": "`spectrum_real_hamiltonian` is a special case of `CompleteOrthogonalIdempotents.spectrum_sum_smul`. The two private lemmas that prove it (lines 689 and 725, about 60 lines of eigenvector and unit arguments) re-derive that theorem. `sectorProj_mul_sectorProj` and `sum_sectorProj` also re-derive the product of two commuting complete families.",
+   "line": 752
+  },
+  {
+   "evidence": "Lines 289-312 and 314-338 match step for step after `v \u21a6 p` and `vertexFactor src tgt \u21a6 faceFactor bdry`, as do 373-408 and 445-481. A grep of `TauCeti/` and Mathlib for a star-projection or idempotent `noncommProd` lemma found none, so the generic version belongs in a shared lemma.",
+   "file": "TauCeti/Analysis/CStarAlgebra/QuantumSpin/QuantumDoubleModel/Hamiltonian.lean",
+   "fix": "Prove one generic development for a finite family `P : \u03b9 \u2192 R` of pairwise commuting star projections in a star ring: the sector product over `S : Finset \u03b9`, its star-projection property, orthogonality, completeness, and `(1 - P i) * sector S = if i \u2208 S then sector S else 0`. Instantiate it at `vertexProj G src tgt` and at `fun p => faceProj (bdry p)`.",
+   "issue": "The sector construction is written twice, once for vertices and once for faces, with proofs identical up to renaming. The cloned pairs are `vertexFactor`/`faceFactor`, `commute_*Factor` (205/223), `*Factor_mul_*Factor` (267/277), `*SectorProj_mul_*SectorProj` (289/314), `sum_*Factor_image_insert` (342/412), `sum_*SectorProj` (373/445), `star_*SectorProj` (520/549), and `one_sub_vertexProj_mul_vertexSectorProj`/`one_sub_faceProj_mul_faceSectorProj`. All of them use only that the family consists of pairwise commuting star projections.",
+   "line": 198
+  },
+  {
+   "evidence": "Mathlib/Algebra/BigOperators/Group/Finset/Powerset.lean:31 `prod_powerset_insert (ha : a \u2209 s) (f)`, with `@[to_additive]` giving `sum_powerset_insert`: `\u2211 t \u2208 (insert a s).powerset, f t = (\u2211 t \u2208 s.powerset, f t) + \u2211 t \u2208 s.powerset, f (insert a t)`.",
+   "file": "TauCeti/Analysis/CStarAlgebra/QuantumSpin/QuantumDoubleModel/Hamiltonian.lean",
+   "fix": "Use `rw [Finset.cons_eq_insert, Finset.sum_powerset_insert hv]`, which leaves the sums over `t.powerset` of `f S` and `f (insert v S)`. Drop the disjointness and injectivity blocks and state the helper lemmas over `t.powerset`.",
+   "issue": "`sum_vertexSectorProj` splits a sum over `(insert v t).powerset` by hand with `powerset_insert`, `sum_union`, a disjointness proof, and `sum_image` with an injectivity proof (the last inside `sum_vertexFactor_image_insert`, line 351). This is `Finset.sum_powerset_insert`. The face versions at lines 458 and 423 repeat it.",
+   "line": 385
+  },
+  {
+   "evidence": "`gaugeProj_mul_vertexProj` is proved earlier in the same section; Gauge.lean:447 `gaugeOp_eq_noncommProd` and :469 `vertexOp_mul_vertexProj`; Mathlib/Data/Finset/NoncommProd.lean:253 `noncommProd_induction` and :343 `mul_noncommProd_erase`.",
+   "file": "TauCeti/Analysis/CStarAlgebra/QuantumSpin/QuantumDoubleModel/GroundProjector.lean",
+   "fix": "Let `P` be the product of all `vertexProj`. `Finset.noncommProd_induction` with `gaugeProj_mul_vertexProj` gives `gaugeProj * P = gaugeProj`. `Finset.mul_noncommProd_erase` with `vertexOp_mul_vertexProj` gives `vertexOp v g * P = P`, so `gaugeOp_eq_noncommProd` and induction give `gaugeOp a * P = P`, and averaging gives `gaugeProj * P = P`. Delete both private lemmas. In `gaugeProj_mulVec_eq_self_iff`, apply `noncommProd_induction` with the predicate `fun x => x *\u1d65 \u03c8 = \u03c8`.",
+   "issue": "`sum_vertexOp_mul_gaugeOp_filter` and `noncommProd_vertexProj_eq_sum` (line 462) spend about 70 lines on a `sum_bij` over restricted gauge transformations to get `gaugeProj_eq_noncommProd_vertexProj`. The absorption lemmas already in this file and in `Gauge.lean` give it directly. The `haux` induction in `gaugeProj_mulVec_eq_self_iff` likewise re-derives `Finset.noncommProd_induction`.",
+   "line": 420
+  },
+  {
+   "evidence": "Gauge.lean:181 `labelProj_def : labelProj e h = diagonal fun z => if z e = h then 1 else 0`. `faceOp_mem_range_edgeInclusion` (line 876) already uses the helper this way.",
+   "file": "TauCeti/Analysis/CStarAlgebra/QuantumSpin/QuantumDoubleModel/Flux.lean",
+   "fix": "Weaken the helper's `[Group G]` to `[Nonempty G]`, using a constant arbitrary configuration instead of `1` in `Function.updateFinset`. Then prove this lemma by `rw [labelProj_def]` and `diagonal_mem_range_edgeInclusion {e} _ fun z z' hz => by rw [hz e (Finset.mem_singleton_self e)]`, with `Nonempty G` supplied by `\u27e8h\u27e9`.",
+   "issue": "`labelProj_mem_range_edgeInclusion` repeats the proof of the private lemma `diagonal_mem_range_edgeInclusion` (line 782), including its `hne`/`hoff` block, although `labelProj e h` is a diagonal matrix depending only on the label at `e`.",
+   "line": 822
+  },
+  {
+   "evidence": "TauCeti/LinearAlgebra/Matrix/StarProjection/Basic.lean:127 `isStarProjection_diagonal_iff : IsStarProjection (diagonal d) \u2194 \u2200 i, IsStarProjection (d i)`. The `have hz_eq : (edgePerm (gaugeToEdge src tgt a))\u207b\u00b9.symm z = gaugePerm src tgt a z` block appears at Flux.lean:662 and GroundProjector.lean:251.",
+   "file": "TauCeti/Analysis/CStarAlgebra/QuantumSpin/QuantumDoubleModel/GroundProjector.lean",
+   "fix": "Prove it with `Matrix.isStarProjection_diagonal_iff.2 fun z => by by_cases hz : IsFlat bdry z <;> simp [hz, IsStarProjection.one, IsStarProjection.zero]`. State one lemma moving `gaugeOp src tgt a` past `diagonal d`, with `d` precomposed by `gaugePerm src tgt a`, and use it in both covariance proofs.",
+   "issue": "`isStarProjection_flatProj` re-proves by hand that a 0/1 diagonal matrix is a star projection, which is a lemma in the already imported `StarProjection.Basic`. In addition, `commute_gaugeOp_flatProj` (line 243) copies the `diagonal_mul_permMatrix` and `hz_eq` computation from `gaugeOp_mul_faceOp` (Flux.lean:662).",
+   "line": 157
+  },
+  {
+   "evidence": "The proof terms in the diff are `h\u2082.append h\u2081` and `vertexOp_mul_faceOp src tgt u g (hw\u2082.append hw\u2081) h`. `IsClosedWalk src tgt w` is defined as `\u2203 v, IsWalk src tgt v v w`, the exact conclusion of `exists_isWalk_rotate`.",
+   "file": "TauCeti/Analysis/CStarAlgebra/QuantumSpin/QuantumDoubleModel/Flux.lean",
+   "fix": "Delete `IsWalk.append_comm` and `vertexOp_mul_faceOp_append_comm`; callers write `h\u2082.append h\u2081` and `vertexOp_mul_faceOp src tgt u g (hw\u2082.append hw\u2081) h`. Keep only `IsClosedWalk.rotate`, proved from `List.rotate_eq_drop_append_take_mod` and `IsClosedWalk.append_comm`.",
+   "issue": "Three public lemmas are thin restatements of neighbours. `IsWalk.append_comm` is literally `h\u2082.append h\u2081` and has no use in the PR. `IsWalk.exists_isWalk_rotate` (line 286) is `IsClosedWalk.rotate` (line 318) with `IsClosedWalk` unfolded. `vertexOp_mul_faceOp_append_comm` (line 696) is `vertexOp_mul_faceOp` applied to `hw\u2082.append hw\u2081`.",
+   "line": 280
+  }
+ ],
+ "head_sha": "25c51d27b0f718ba8b1670a6e9f00d79fe3ca4bc",
+ "merge_base_sha": "e2c8ac2987a2e87e2003d6742532d36824f7ad20",
+ "mode": "commit",
+ "model": "claude-opus-5-6",
+ "pr": 75601,
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "f961bfaf1e659524068c1e04959b9251d9304f82b03083e94a87bac9780fc55f",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "requested_effort": "high",
+ "round": 1,
+ "rubric": "reuse",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "781903955cbcf967a3811cb1936cd41afde31ad2",
+ "rubrics_version": "ac4e934b5e7547bd",
+ "run_id": "r-20261230T230827Z-75601-reuse-0fc37a",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-30T23:08:27Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "`OrientedEdge`, `start`, `finish`, `reverse` and `reverseWalk` duplicate `SerreGraph.ofEnds` and `FreeGroup.invRev`, and the spectrum theorem re-proves `CompleteOrthogonalIdempotents.spectrum_sum_smul`. The sector and ground-projector proofs also carry large vertex/face clones and re-derive located lemmas.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/GroupTheory/FreeGroup",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "tool": "Glob"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/Matrix/StarProjection/Basic.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Star/Projection/Commute.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/BigOperators/Finset/Powerset.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/CStarAlgebra/QuantumSpin/QuantumDoubleModel/Gauge.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Combinatorics/PolygonalComplex/FacePresentation/Basic.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Star",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": ".",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Combinatorics/Graph/Serre",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RepresentationTheory/GroupAlgebra/Average.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/Matrix/StarProjection/Basic.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Combinatorics/Graph/Serre",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/Eigenspace/Matrix.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/GroupTheory/FreeGroup/Basic.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/Matrix",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "tool": "Glob"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Combinatorics/Graph/Serre/OfEnds.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Combinatorics/Graph/Serre/Path/Basic.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Combinatorics/Graph/Orientation/Walk.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Combinatorics/Graph/Stallings/OfDigraph.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/BigOperators/Group/Finset/Powerset.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Group/Basic.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Group/Monoid.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Algebra/Spectrum/Idempotents.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/Idempotents.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Combinatorics/Graph/Serre/Basic.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Algebra/Spectrum/Basic.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "roadmap",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": ".",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/Idempotents",
+   "tool": "Grep"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 49,
+  "successful_calls": 49,
+  "total_calls": 49,
+  "trace_truncated": true
+ },
+ "transcript_blob": "3b57ee08a71a980c424e9a27d13f542732b6c2c2ee7aa260a84755a39d4a8930",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 205353
+  },
+  "cache_creation_input_tokens": 205353,
+  "cache_read_input_tokens": 1662319,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 24,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 11240
+    },
+    "cache_creation_input_tokens": 11240,
+    "cache_read_input_tokens": 268428,
+    "input_tokens": 2,
+    "output_tokens": 8822,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 18258,
+  "output_tokens_details": {
+   "thinking_tokens": 4757
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "block"
+}
