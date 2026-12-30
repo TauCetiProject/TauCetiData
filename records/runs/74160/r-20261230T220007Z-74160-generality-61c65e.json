@@ -1,0 +1,229 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.6351538,
+   "model": "claude-opus-5-6",
+   "returncode": 0,
+   "secs": 82.8,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 78042
+    },
+    "cache_creation_input_tokens": 78042,
+    "cache_read_input_tokens": 282899,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 16,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 18978
+      },
+      "cache_creation_input_tokens": 18978,
+      "cache_read_input_tokens": 98811,
+      "input_tokens": 2,
+      "output_tokens": 2991,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 9415,
+    "output_tokens_details": {
+     "thinking_tokens": 3796
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "api",
+ "base_ref_oid": "e2c8ac2987a2e87e2003d6742532d36824f7ad20",
+ "cli_dirty": false,
+ "cli_sha": "781903955cbcf967a3811cb1936cd41afde31ad2",
+ "cost_usd": 0.635154,
+ "dedupe_key": "TauCetiProject/TauCeti|74160|a801da75eefa9a99f4f7382664605fdd5fad9209|generality|claude-opus-5-6|ac4e934b5e7547bd|production|1",
+ "diff_blob": "d9118364e8bf8e4bb343ed99a8ce00ea1a2988b2290a50532ada7cb8b2027404",
+ "diff_sha256": "d9118364e8bf8e4bb343ed99a8ce00ea1a2988b2290a50532ada7cb8b2027404",
+ "duration_s": 82.8,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "Evolution.lean:168 and 335 use segment-local `ContDiffAt` hypotheses. The two main inputs of the proof, `hasMFDerivAt_rightEvolution` (Evolution.lean:323) and `eq_rightEvolution_mul_of_hasMFDerivAt` (line 189), are already segment-local. The PR's Q3 lists the global assumption as \"not settled\".",
+   "file": "TauCeti/Geometry/Lie/Evolution/Variation.lean",
+   "fix": "State it with `(ha : \u2200 u \u2208 uIcc s t, ContDiffAt \u211d 1 a u) (hb : \u2200 u \u2208 uIcc s t, ContDiffAt \u211d 1 b u)`. Either run the current proof on an open interval around the segment, or replace `a` and `b` by global representatives from `IsCompact.exists_contDiff_eventuallyEq` and compare evolutions by uniqueness, as `exists_Ioo_hasMFDerivAt_rightEvolution` does.",
+   "issue": "`rightEvolution_add` assumes `ContDiff \u211d 1 a` and `ContDiff \u211d 1 b` on all of `\u211d`, although both sides depend only on the coefficients near the segment from `s` to `t`. The neighbouring algebraic laws (`rightEvolution_symm`, `rightEvolution_mul_rightEvolution`, `eq_rightEvolution_mul_of_hasMFDerivAt`) assume only `\u2200 u \u2208 uIcc s t, ContDiffAt \u211d 1 a u` or the analogous condition on their segments, so this law cannot be used in the same situations.",
+   "line": 289
+  },
+  {
+   "evidence": "The current theorem gives the local one: `IsCompact.exists_contDiff_eventuallyEq` (BumpFunction/FiniteDimension.lean:125) applied to the compact set `{r\u2080} \u00d7\u02e2 uIcc s t` in `\u211d \u00d7 \u211d` gives a global `C\u00b9` family. By compactness it agrees with `a r` near the segment for `r` near `r\u2080`, so the evolutions agree eventually. `Filter.Eventually.tendsto_rightEvolution` (Evolution/Continuity.lean:247) already uses `\u2200\u1da0 i` and segment-local `ContDiffAt`.",
+   "file": "TauCeti/Geometry/Lie/Evolution/Variation.lean",
+   "fix": "For the one-parameter theorems assume `\u2200 u \u2208 uIcc s t, ContDiffAt \u211d 1 (fun p : \u211d \u00d7 \u211d \u21a6 a p.1 p.2) (r\u2080, u)`, with `hc` (and `hd\u2080`) only for `u \u2208 uIcc s t`. For `add_smul` assume `ContDiffAt` of `a` and `b` on `uIcc s t`. For the normed-space version assume `ContDiffAt` at `(x\u2080, u)` for `u \u2208 uIcc s t`, or at least `ContDiffOn` on `U \u00d7\u02e2 univ` with `U \u2208 \ud835\udcdd x\u2080`.",
+   "issue": "`hasMFDerivAt_rightEvolution_param` computes a derivative at the single point `r\u2080` for fixed `s`, `t`, but assumes `(r, u) \u21a6 a r u` is `C\u00b9` on all of `\u211d \u00d7 \u211d` and `hc` for every time `u`. A family that is regular only for `r` near `r\u2080`, such as one from a chart or an open parameter set, is excluded. The same pattern occurs in `hasMFDerivAt_rightEvolution_param_of_eq_zero` (line 225, also `hd\u2080 : \u2200 u`), `hasMFDerivAt_rightEvolution_add_smul` (line 376, global `a` and `b`) and `mfderiv_rightEvolution_param_apply` (line 393, global in `F \u00d7 \u211d`).",
+   "line": 340
+  },
+  {
+   "evidence": "In the proof, `hA r` for `r \u2260 r\u2080` is used only in `hlift`, which feeds `congr_of_eventuallyEq_abuse (.of_forall hlift)`, so an eventual statement suffices. The sibling `contMDiffOn_horizontalLift_param` (Horizontal/Family.lean:100) already works over an open parameter set `W` with regularity on `W \u00d7\u02e2 univ`.",
+   "file": "TauCeti/Geometry/Manifold/FiberBundle/Principal/Connection/Horizontal/Variation.lean",
+   "fix": "Assume `hA : \u2200\u1da0 r in \ud835\udcdd r\u2080, IsConnectionForm (A r)` and replace `hAL` by `ContDiffOn \u211d 1 (fun p : \u211d \u00d7 \u211d \u21a6 \u2026) (U \u00d7\u02e2 univ)` for some `U \u2208 \ud835\udcdd r\u2080`. Then use the parameter-local version of `hasMFDerivAt_rightEvolution_param_of_eq_zero` and make `hlift` an eventual equality.",
+   "issue": "`IsConnectionForm.hasMFDerivAt_horizontalLift_param` assumes `hA : \u2200 r, IsConnectionForm (A r)` and joint `C\u00b9` regularity `hAL` for all `r : \u211d`, but concludes only a derivative at `r\u2080`. A family of connections defined or regular only for `r` near `r\u2080` is excluded.",
+   "line": 192
+  },
+  {
+   "evidence": "`contMDiff_rightEvolution` (Evolution.lean:399) is stated for all `n : \u2115\u221e` with `1 \u2264 n`, and `Lie.contMDiff_adjointContinuousLinearMap` (Adjoint/Smooth.lean:72) is `C^\u221e`. The remaining steps (`hg.inv`, `comp`, `clm_apply`) hold at any order, and `[LieGroup I \u221e G]` supplies the required `C^(n+1)` multiplication.",
+   "file": "TauCeti/Geometry/Lie/Evolution/Variation.lean",
+   "fix": "Take `{n : \u2115\u221e} (hn : 1 \u2264 n)`, assume `ContDiff \u211d n` for `a`, `\u03c4` and `b`, and conclude `ContDiff \u211d n`. Use the lemma at `n = 1` in `rightEvolution_add` and `hasMFDerivAt_rightEvolution_param`.",
+   "issue": "The public lemma `contDiff_adjointContinuousLinearMap_rightEvolution_inv_apply` is stated only for `ContDiff \u211d 1`, although the argument is the same at every order. The underlying API is order-generic, so a `C^n` or smooth coefficient would need a duplicate lemma.",
+   "line": 271
+  }
+ ],
+ "head_sha": "a801da75eefa9a99f4f7382664605fdd5fad9209",
+ "merge_base_sha": "e2c8ac2987a2e87e2003d6742532d36824f7ad20",
+ "mode": "commit",
+ "model": "claude-opus-5-6",
+ "pr": 74160,
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "50e9d3e2d95e91658bbfd98f3fe518f5ac065c7ecfe577bc89a3ea93e9407b9f",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "requested_effort": "high",
+ "round": 1,
+ "rubric": "generality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "781903955cbcf967a3811cb1936cd41afde31ad2",
+ "rubrics_version": "ac4e934b5e7547bd",
+ "run_id": "r-20261230T220007Z-74160-generality-61c65e",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-30T22:00:07Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "The new variation theorems assume global `C\u00b9` regularity in time and parameter, while the existing `rightEvolution` API needs it only at points of the time segment and a derivative at `r\u2080` needs it only near `r\u2080`. A public regularity lemma is also fixed at order 1 although its ingredients hold for every `1 \u2264 n \u2264 \u221e`.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Lie/Evolution.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "roadmap",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code",
+   "tool": "Glob"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Lie/Evolution/Continuity.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/FiberBundle/Principal/Connection/Horizontal/Lift.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Lie/Adjoint/Smooth.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/SmoothBundlesConnections/README.md",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Calculus/BumpFunction/FiniteDimension.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/FiberBundle/Principal/Connection/Horizontal/Family.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/FiberBundle/Principal/Connection/Holonomy/Continuity.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Lie/Evolution/Variation.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/FiberBundle/Principal/Connection/Horizontal/Variation.lean",
+   "tool": "Grep"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 15,
+  "successful_calls": 15,
+  "total_calls": 15,
+  "trace_truncated": false
+ },
+ "transcript_blob": "85abac13578ee4890a18eb31650f0610126e86b9abb3b8aad18cee070202f701",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 78042
+  },
+  "cache_creation_input_tokens": 78042,
+  "cache_read_input_tokens": 282899,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 16,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 18978
+    },
+    "cache_creation_input_tokens": 18978,
+    "cache_read_input_tokens": 98811,
+    "input_tokens": 2,
+    "output_tokens": 2991,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 9415,
+  "output_tokens_details": {
+   "thinking_tokens": 3796
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}

@@ -1,0 +1,227 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.6628488,
+   "model": "claude-opus-5-6",
+   "returncode": 0,
+   "secs": 69.6,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 87149
+    },
+    "cache_creation_input_tokens": 87149,
+    "cache_read_input_tokens": 343799,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 16,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 33777
+      },
+      "cache_creation_input_tokens": 33777,
+      "cache_read_input_tokens": 93119,
+      "input_tokens": 2,
+      "output_tokens": 2734,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 7914,
+    "output_tokens_details": {
+     "thinking_tokens": 2783
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "api",
+ "base_ref_oid": "e2c8ac2987a2e87e2003d6742532d36824f7ad20",
+ "cli_dirty": false,
+ "cli_sha": "781903955cbcf967a3811cb1936cd41afde31ad2",
+ "cost_usd": 0.662849,
+ "dedupe_key": "TauCetiProject/TauCeti|74160|a801da75eefa9a99f4f7382664605fdd5fad9209|proof-quality|claude-opus-5-6|ac4e934b5e7547bd|production|1",
+ "diff_blob": "d9118364e8bf8e4bb343ed99a8ce00ea1a2988b2290a50532ada7cb8b2027404",
+ "diff_sha256": "d9118364e8bf8e4bb343ed99a8ce00ea1a2988b2290a50532ada7cb8b2027404",
+ "duration_s": 69.6,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "Lines 326-334 here and 91-102 of Horizontal/Variation.lean match step for step (`hleft`/`horbit` by `subst`, `.comp r\u2080 h).congr_mfderiv (ContinuousLinearMap.ext_ring ?_)`, `(congrArg ... (one_smul \u211d w)).trans ((... h\u03b3).trans (one_smul \u211d _).symm)`). MFDeriv/Curve.lean:168-171 already proves the same step inline for vector-valued maps with `ContinuousLinearMap.comp_toSpanSingleton`, but no manifold-valued version is stated there.",
+   "file": "TauCeti/Geometry/Lie/Evolution/Variation.lean",
+   "fix": "Prove that manifold-valued chain rule for curves once, with the `\u03b3 r\u2080 = x\u2080` hypothesis, for example next to `Manifold.hasDerivAt_comp_curve` in MFDeriv/Curve.lean. Derive both lemmas from it using `mulInvariantVectorField_apply` and `rightFundamentalVectorField_apply`. The base-point transport and model-space cast then occur in one place.",
+   "issue": "`hasMFDerivAt_const_mul_of_eq_one` and `hasMFDerivAt_op_smul_of_eq_one` (Principal/Connection/Horizontal/Variation.lean:85) are the same multi-line proof with a different outer map (`k * \u00b7` versus `op \u00b7 \u2022 x`). Each does a `subst` helper to move the base point to `1`, then `hasMFDerivAt.comp`, `congr_mfderiv`, `ext_ring`, and a `congrArg`/`one_smul` chain through `show E from`. The reusable fact is hidden: if `\u03b3 r\u2080 = x\u2080`, `\u03b3` has velocity `w` at `r\u2080`, and `F` is differentiable at `x\u2080`, then `F \u2218 \u03b3` has velocity `mfderiv F x\u2080 w`.",
+   "line": 320
+  },
+  {
+   "evidence": "`hs.isLittleO.comp_tendsto hT` gives `(f \u2218 k) =o[l] (g \u2218 k)`, and each `change` restates the composite applied at `p`. Neither line has a comment.",
+   "file": "TauCeti/Geometry/Lie/Evolution/Variation.lean",
+   "fix": "Replace them with a rewrite such as `simp only [Function.comp_apply]` (or `Function.comp_def`) before `rw [hsub, ...]` and `simp [hsub, ...]`. If a `change` is really needed, add a comment saying what it unfolds and why no rewrite reaches the goal.",
+   "issue": "In `tendsto_inv_smul_of_contDiff`, two uncommented `change` steps hide definitional unfolding: `change D p - D (r\u2080, p.2) - D' (p - (r\u2080, p.2)) = _` (line 97) and `change \u2016p - (r\u2080, p.2)\u2016 \u2264 _` (line 99). Both unfold the `Function.comp` produced by `IsLittleO.comp_tendsto`, so they are more than beta normalization.",
+   "line": 97
+  },
+  {
+   "evidence": "The same PR documents this identification elsewhere: Evolution/Variation.lean:122, 332 and 413, and Horizontal/Variation.lean:98 and 171. The listed sites have no such comment. The two `hAd` proofs are the same `((Lie.contMDiff_adjointContinuousLinearMap ...).of_le (by simp))` composed with `hg.inv`, then converted by `.contDiff` or `.contDiffAt`.",
+   "file": "TauCeti/Geometry/Lie/Evolution/Variation.lean",
+   "fix": "State one shared lemma that `u \u21a6 Ad (g u)\u207b\u00b9`, read as an endomorphism of the model space, is `C\u00b9` along a `C\u00b9` curve `g`. Put the cast there with a comment and use it for both `hAd`s. At the remaining sites, add a short comment that the vectors are read in the model space and why `rw`/`simp` cannot be used.",
+   "issue": "Several steps work only because `GroupLieAlgebra I G` or `TangentSpace _ _` unfolds to the model space, and nothing says so. In this file: `hAd` casts `Ad (g u)\u207b\u00b9` to `E \u2192L[\u211d] E` (281-284); `h\u03b3` in `rightEvolution_add` uses `congrArg (fun w : E \u21a6 ...)`, and its comment covers only the algebra (304-307); `hd\u2080` (357-359); `hdc`, via `let L : E \u2192L[\u211d] E := Lie.adjointContinuousLinearMap ...` (363-366). In Horizontal/Variation.lean: `hAd` (129-132); the final `congrArg (fun D : \u211d \u2192L[\u211d] EB \u21a6 D 1)` (148); and `congrArg (fun w : EG \u21a6 ...)` (232). The `hAd` derivation is also written out in both files.",
+   "line": 281
+  }
+ ],
+ "head_sha": "a801da75eefa9a99f4f7382664605fdd5fad9209",
+ "merge_base_sha": "e2c8ac2987a2e87e2003d6742532d36824f7ad20",
+ "mode": "commit",
+ "model": "claude-opus-5-6",
+ "pr": 74160,
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "79a37dcb7151d3ef8825cf40ce79b6f58ea5d4a88aa32e0fb461f975bf76553a",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "requested_effort": "high",
+ "round": 1,
+ "rubric": "proof-quality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "781903955cbcf967a3811cb1936cd41afde31ad2",
+ "rubrics_version": "ac4e934b5e7547bd",
+ "run_id": "r-20261230T220403Z-74160-proof-quality-9d1da9",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-30T22:04:03Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "The two private 'curve through 1' lemmas repeat the same chain-rule argument, which should be one shared lemma. Two `change` steps and several `TangentSpace`/`GroupLieAlgebra`-to-model-space casts rest on undocumented definitional unfolding.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Geometry/Manifold/MFDeriv",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/MFDeriv",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/Calculus/FDeriv/Defs.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/FiberBundle/Principal",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Lie/Evolution/Variation.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Calculus",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/MFDeriv/Curve.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Lie/Evolution/Variation.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/FiberBundle/Principal/Connection/Horizontal/Variation.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 16,
+  "successful_calls": 16,
+  "total_calls": 16,
+  "trace_truncated": false
+ },
+ "transcript_blob": "6183ee6069ce1dd90fc1c74f843466c04d540d0d69e1ec4d1af3f924a3a1e60a",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 87149
+  },
+  "cache_creation_input_tokens": 87149,
+  "cache_read_input_tokens": 343799,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 16,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 33777
+    },
+    "cache_creation_input_tokens": 33777,
+    "cache_read_input_tokens": 93119,
+    "input_tokens": 2,
+    "output_tokens": 2734,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 7914,
+  "output_tokens_details": {
+   "thinking_tokens": 2783
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
