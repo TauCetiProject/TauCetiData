@@ -1,0 +1,232 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.8957909999999999,
+   "model": "claude-opus-5-6",
+   "returncode": 0,
+   "secs": 92.1,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 119971
+    },
+    "cache_creation_input_tokens": 119971,
+    "cache_read_input_tokens": 545820,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 18,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 7213
+      },
+      "cache_creation_input_tokens": 7213,
+      "cache_read_input_tokens": 116067,
+      "input_tokens": 2,
+      "output_tokens": 2083,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 9335,
+    "output_tokens_details": {
+     "thinking_tokens": 4556
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "api",
+ "base_ref_oid": "cbc82c39a3769b1e927ea5aa21a847019f72402d",
+ "cli_dirty": false,
+ "cli_sha": "781903955cbcf967a3811cb1936cd41afde31ad2",
+ "cost_usd": 0.895791,
+ "dedupe_key": "TauCetiProject/TauCeti|72736|04313d09c6d193b486d1b308a8aac15c26d7be0d|generality|claude-opus-5-6|ac4e934b5e7547bd|production|1",
+ "diff_blob": "d0101715992607ecba6e0c7a4bbf8f15dcb42a9097b9d7f6775c8ece3d7eb8a4",
+ "diff_sha256": "d0101715992607ecba6e0c7a4bbf8f15dcb42a9097b9d7f6775c8ece3d7eb8a4",
+ "duration_s": 92.1,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "The Stability proof uses `hm` only in `bayesPosterior_eq_tilted (measurable_likelihood hm).aemeasurable`. The Mode proof uses `h\u03a6` only through `measurable_likelihood h\u03a6`, for normalization and for `withDensity_mul`; Mathlib has `withDensity_mul\u2080` for a.e. measurable factors (Measure/WithDensity.lean:560).",
+   "file": "TauCeti/Statistics/Bayes/Stability.lean",
+   "fix": "In Stability, take `(hm : AEMeasurable (likelihood \u03a6 y) \u03bc\u2080)`, prove it with `bayesPosterior_eq_tilted hm`, and pass `(measurable_likelihood (hm y)).aemeasurable` from `sqHellinger_bayesPosterior_le`. In Mode, take `(h\u03a6 : AEMeasurable (likelihood \u03a6 y) volume)`, use `withDensity_mul\u2080`, and transfer to the prior by absolute continuity.",
+   "issue": "`bayesPosterior_eq_withDensity_sq` still assumes `Measurable fun u \u21a6 \u03a6 u y`, although this PR weakened `bayesPosterior_eq_tilted`, its only substantive input, to an a.e. measurable likelihood. The same leftover is in `TauCeti/Statistics/Bayes/Mode.lean:49`, `bayesPosterior_multivariateGaussian_eq_withDensity` (`h\u03a6 : Measurable fun u \u21a6 \u03a6 u y`).",
+   "line": 56
+  },
+  {
+   "evidence": "The proof already weakens both hypotheses with `hw.aemeasurable` and `hg.aemeasurable`. The remaining strict uses have a.e. versions in Mathlib: `prod_withDensity_left\u2080` (Measure/WithDensity.lean:716) and `lintegral_withDensity_eq_lintegral_mul\u2080` (line 480).",
+   "file": "TauCeti/Analysis/Convolution/Density.lean",
+   "fix": "State it with `(hw : AEMeasurable w \u03bd)` and `(hg : AEMeasurable g \u03bd)`. Use `prod_withDensity_left\u2080`, `lintegral_withDensity_eq_lintegral_mul\u2080` and `lintegral_map'`, moving `hg` to `\u03bd.withDensity w` by absolute continuity. Callers then pass `.aemeasurable`.",
+   "issue": "`lintegral_mul_sub_eq_of_continuous` requires `hw : Measurable w` and `hg : Measurable g`, while the new `continuous_lintegral_mul_sub` and `Measure.map_add_prod_withDensity` that its rewritten proof uses need only a.e. measurability. The pointwise theorem is therefore needlessly stronger than the lemmas it is derived from.",
+   "line": 131
+  },
+  {
+   "evidence": "The unweighted companion cited in the module docstring is generated from `measurePreserving_skew_mul_right` by `@[to_additive]` (TauCeti/MeasureTheory/Group/Prod.lean:325). `lintegral_lintegral_sub_right`, used to prove `ae_lintegral_sub_ne_top`, is likewise generated from `lintegral_lintegral_div_right` (Group/Integral.lean:270).",
+   "file": "TauCeti/MeasureTheory/Group/Prod/SkewTranslation.lean",
+   "fix": "State them for `[Group G] [MeasurableDiv\u2082 G] [\u03bd.IsMulRightInvariant]` as `map_skew_mul_prod_withDensity`, `map_mul_prod_withDensity` and `ae_lintegral_div_ne_top`, with `\u03c1 (y / f x)`, and tag them `@[to_additive]` with the current additive names. Convert the additive-only helpers `AEStronglyMeasurable.comp_prod_sub`, `map_add_right_withDensity` and `measurableAdd\u2082_of_measurableSub\u2082` the same way.",
+   "issue": "`map_skew_add_prod_withDensity` and `map_add_prod_withDensity` (line 58) are stated for an arbitrary, possibly noncommutative `AddGroup`, but only additively. The same applies to `ae_lintegral_sub_ne_top` in `TauCeti/MeasureTheory/Group/Integral.lean:305`. Mathlib convention is to state such group-measure lemmas multiplicatively and generate the additive form, so multiplicative groups currently get no version.",
+   "line": 36
+  }
+ ],
+ "head_sha": "04313d09c6d193b486d1b308a8aac15c26d7be0d",
+ "merge_base_sha": "cbc82c39a3769b1e927ea5aa21a847019f72402d",
+ "mode": "commit",
+ "model": "claude-opus-5-6",
+ "pr": 72736,
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "c9c226ed5401cdffd4f0ae1a99c37647f69a544fb4e85869eadbc1a2dca16463",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "requested_effort": "high",
+ "round": 1,
+ "rubric": "generality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "781903955cbcf967a3811cb1936cd41afde31ad2",
+ "rubrics_version": "ac4e934b5e7547bd",
+ "run_id": "r-20261230T232542Z-72736-generality-ea0d0b",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-30T23:25:42Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "The Bayes theorems are at a natural level, but several supporting statements keep hypotheses stronger than the lemmas this PR generalizes. The new general-group translation lemmas are also additive-only, unlike their `to_additive` siblings.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti/MeasureTheory/Group/Integral.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Convolution/Density.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Statistics/Bayes/Stability.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "roadmap",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/MeasureTheory",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/MeasureTheory/Group/Integral.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Statistics/Bayes/Mode.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/MeasureTheory",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/MeasureTheory/Function/AEStronglyMeasurable.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/MeasureTheory",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/MeasureTheory",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/MeasureTheory/Measure/Prod/WithDensity.lean",
+   "tool": "Read"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 17,
+  "successful_calls": 17,
+  "total_calls": 17,
+  "trace_truncated": false
+ },
+ "transcript_blob": "a269ed18e15384e8fcea0550b00dae0cd939ce9ee91b2f761a08b1f451a543c2",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 119971
+  },
+  "cache_creation_input_tokens": 119971,
+  "cache_read_input_tokens": 545820,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 18,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 7213
+    },
+    "cache_creation_input_tokens": 7213,
+    "cache_read_input_tokens": 116067,
+    "input_tokens": 2,
+    "output_tokens": 2083,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 9335,
+  "output_tokens_details": {
+   "thinking_tokens": 4556
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
