@@ -1,0 +1,204 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.44932859999999997,
+   "model": "claude-opus-5-6",
+   "returncode": 0,
+   "secs": 63.7,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 51052
+    },
+    "cache_creation_input_tokens": 51052,
+    "cache_read_input_tokens": 220603,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 12,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 12547
+      },
+      "cache_creation_input_tokens": 12547,
+      "cache_read_input_tokens": 82833,
+      "input_tokens": 2,
+      "output_tokens": 4060,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 7495,
+    "output_tokens_details": {
+     "thinking_tokens": 3512
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "api",
+ "base_ref_oid": "3b8e3a1a5e2eba91c26ce3194549ead045dc29af",
+ "cli_dirty": false,
+ "cli_sha": "781903955cbcf967a3811cb1936cd41afde31ad2",
+ "cost_usd": 0.449329,
+ "dedupe_key": "TauCetiProject/TauCeti|70405|94ef67eda34c23721c97b46e1e01e23f9c8a1119|api-design|claude-opus-5-6|ac4e934b5e7547bd|production|1",
+ "diff_blob": "6fdcc3af9b25f54f3f7a81d0b72a895241460dad81e8c247912f7d7798afdcf7",
+ "diff_sha256": "6fdcc3af9b25f54f3f7a81d0b72a895241460dad81e8c247912f7d7798afdcf7",
+ "duration_s": 63.7,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "Roadmap README \u00a71.2, for an embedding of the ball of radius `1 + \u03b4`: \"The complement is compact when `M` is, connected when `M` is connected and `n \u2265 2`, and its boundary is diffeomorphic to `S\u207f\u207b\u00b9` through `e`.\" BoundedBallExterior.lean has no such lemma for `boundedBallExterior`; its only compactness result is `isCompact_imageClosedUnitBall`. The bridge follows from `norm_univBall_lt_one_iff`.",
+   "file": "TauCeti/Geometry/Manifold/Boundary/BoundedBallExterior.lean",
+   "fix": "Add, for `1 < R`, the bridge `boundedBallExterior e = ballExterior (e \u2218 ballDiffeomorph _) (unitBallParameter R)`. Derive from it `isClosed_boundedBallExterior`, `compactSpace_boundedBallExterior` (for `[CompactSpace M]`), `connectedSpace_boundedBallExterior` (for `[PreconnectedSpace M]`, `2 \u2264 n`) and `frontier_boundedBallExterior = imageUnitSphere e`.",
+   "issue": "`boundedBallExterior` is the roadmap's \u00a71.2 object, but it has no closedness, compactness, connectedness or frontier lemma. The PR adds `compactSpace_ballExterior` and `connectedSpace_ballExterior` only for `ballExterior \u03c6 r`, with `\u03c6` defined on the whole space. No lemma relates the two exteriors, so a consumer cannot transfer these results without redoing the radial computation.",
+   "line": 95
+  },
+  {
+   "evidence": "`univBall 0 R x = (R / \u221a(1 + \u2016x\u2016\u00b2)) \u2022 x`. With `a = (\u221a(R\u00b2 - 1))\u207b\u00b9`, `1 + a\u00b2 = R\u00b2 / (R\u00b2 - 1)`, so `R * a / \u221a(1 + a\u00b2) = 1`. The roadmap asks for the boundary to be `S\u207f\u207b\u00b9` \"through `e`\". The sibling `coe_doubleBallDiffeomorph_of_mem_sphere` already states this kind of pointwise fact.",
+   "file": "TauCeti/Geometry/Manifold/Boundary/BoundedBallExterior.lean",
+   "fix": "Add the pointwise lemma `univBall 0 R (unitBallParameter R \u2022 u) = u` for `\u2016u\u2016 = 1` and `1 < R` in Ball/Homeomorph.lean. Restate the `symm_apply` and `apply` lemmas with `e \u27e8u, _\u27e9`, and add the same simplification for `boundedRadialZeroSlice`.",
+   "issue": "The `@[simp]` lemma `coe_boundedBallExteriorBoundaryDiffeomorph_symm_apply` gives the inverse as `e (ballDiffeomorph _ (unitBallParameter R \u2022 u))`. That point is just `e u`, and no lemma says so. The boundary identification is therefore never exposed as being through `e`, and consumers gluing along `e` must redo the computation. `apply_boundedBallExteriorBoundaryDiffeomorph` and `boundedRadialZeroSlice` have the same problem. `univBall_image_sphere` gives only the set-level equality, not the pointwise one.",
+   "line": 474
+  },
+  {
+   "evidence": "Line 181: `simp only [doubleBallDiffeomorph, ballDiffeomorph, Diffeomorph.symm_trans', ...]`. The sibling definitions `unitBallDiffeomorph` and `doubleBallDiffeomorph` both have lemmas for each direction, and `OpenPartialHomeomorph.univBall_symm_apply` already gives the explicit formula.",
+   "file": "TauCeti/Geometry/Manifold/Instances/OpenBall/Diffeomorph.lean",
+   "fix": "Add `ballDiffeomorph_symm_apply (hr) (w : ballOpens E r) : (ballDiffeomorph hr).symm w = (OpenPartialHomeomorph.univBall 0 r).symm w`. Then use the forward and inverse lemmas in the two `doubleBallDiffeomorph` proofs instead of unfolding.",
+   "issue": "The new public `ballDiffeomorph` has a forward formula but no lemma for its inverse, so `(ballDiffeomorph hr).symm` can only be computed by unfolding the definition. The PR already does this: `doubleBallDiffeomorph_symm_apply` (line 181) unfolds `ballDiffeomorph`. `coe_doubleBallDiffeomorph_apply` (line 133) also unfolds it, although a forward lemma exists.",
+   "line": 98
+  },
+  {
+   "evidence": "Line 147 has `@[simp] theorem unitBallParameter_def (R : \u211d) : unitBallParameter R = (\u221a(R ^ 2 - 1))\u207b\u00b9`. The right side of the `@[simp]` lemma `coe_boundedBallExteriorBoundaryDiffeomorph_symm_apply` contains `unitBallParameter R`, which this lemma then unfolds.",
+   "file": "TauCeti/Analysis/Normed/Module/Ball/Homeomorph.lean",
+   "fix": "Remove `@[simp]` from `unitBallParameter_def` and keep it as an explicit rewriting lemma.",
+   "issue": "`unitBallParameter_def` is `@[simp]`, so `simp` always replaces the named parameter by `(\u221a(R ^ 2 - 1))\u207b\u00b9`. The rest of the API is stated in terms of `unitBallParameter R`: `unitBallParameter_pos`, `unitBallParameter_sq_mul`, `norm_univBall_lt_one_iff`, `norm_univBall_eq_one_iff` and `univBall_image_sphere`. After a `simp` call these lemmas no longer match the goal syntactically.",
+   "line": 147
+  }
+ ],
+ "head_sha": "94ef67eda34c23721c97b46e1e01e23f9c8a1119",
+ "merge_base_sha": "3b8e3a1a5e2eba91c26ce3194549ead045dc29af",
+ "mode": "commit",
+ "model": "claude-opus-5-6",
+ "pr": 70405,
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "reactivation",
+ "prompt_sha256": "0f370f03d5efae2c01243639d8386904fe72c16e51b6189e88aff1efb5b9c19d",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "requested_effort": "high",
+ "round": 1,
+ "rubric": "api-design",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "781903955cbcf967a3811cb1936cd41afde31ad2",
+ "rubrics_version": "ac4e934b5e7547bd",
+ "run_id": "r-20261230T234250Z-70405-api-design-f893c9",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-30T23:42:50Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "The previously contested findings are fixed. The new `boundedBallExterior` still lacks the compactness and connectedness API that the roadmap names, its boundary identification is not stated through `e`, and `ballDiffeomorph` and `unitBallParameter` have API and annotation defects.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Instances/OpenBall/Diffeomorph.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Boundary/BallExterior.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/GeometricTopology/README.md",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/GeometricTopology/README.md",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Normed/Module/Ball/Opens.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 10,
+  "successful_calls": 10,
+  "total_calls": 10,
+  "trace_truncated": false
+ },
+ "transcript_blob": "8ac6cad738f504b6a5be109ec5e497b824329164ad5c830cc21cc13296365841",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 51052
+  },
+  "cache_creation_input_tokens": 51052,
+  "cache_read_input_tokens": 220603,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 12,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 12547
+    },
+    "cache_creation_input_tokens": 12547,
+    "cache_read_input_tokens": 82833,
+    "input_tokens": 2,
+    "output_tokens": 4060,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 7495,
+  "output_tokens_details": {
+   "thinking_tokens": 3512
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}

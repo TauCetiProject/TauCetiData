@@ -1,0 +1,209 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.4571096,
+   "model": "claude-opus-5-6",
+   "returncode": 0,
+   "secs": 72.2,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 49034
+    },
+    "cache_creation_input_tokens": 49034,
+    "cache_read_input_tokens": 208558,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 12,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 18265
+      },
+      "cache_creation_input_tokens": 18265,
+      "cache_read_input_tokens": 75097,
+      "input_tokens": 2,
+      "output_tokens": 3258,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 8509,
+    "output_tokens_details": {
+     "thinking_tokens": 3846
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "api",
+ "base_ref_oid": "3b8e3a1a5e2eba91c26ce3194549ead045dc29af",
+ "cli_dirty": false,
+ "cli_sha": "781903955cbcf967a3811cb1936cd41afde31ad2",
+ "cost_usd": 0.45711,
+ "dedupe_key": "TauCetiProject/TauCeti|70405|94ef67eda34c23721c97b46e1e01e23f9c8a1119|generality|claude-opus-5-6|ac4e934b5e7547bd|production|1",
+ "diff_blob": "6fdcc3af9b25f54f3f7a81d0b72a895241460dad81e8c247912f7d7798afdcf7",
+ "diff_sha256": "6fdcc3af9b25f54f3f7a81d0b72a895241460dad81e8c247912f7d7798afdcf7",
+ "duration_s": 72.2,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`BallExterior.lean:102` defines `ballExterior \u03c6 r = (\u03c6 '' ball 0 r)\u1d9c` and line 123 defines `sphereBicollar \u03c6 r q = \u03c6 ((r * exp q.2) \u2022 q.1)`. `boundedRadialBicollar_apply` gives exactly `e (ballDiffeomorph hR ((unitBallParameter R * exp q.2) \u2022 q.1))`. The general counterparts are at `BallExterior.lean:133, 197, 207, 226, 233, 243, 255, 270, 296, 311, 327`, and they require only `IsOpenEmbedding \u03c6` plus smoothness or `IsLocalDiffeomorph`.",
+   "file": "TauCeti/Geometry/Manifold/Boundary/BoundedBallExterior.lean",
+   "fix": "Prove that `\u03c6` is an open embedding and a local diffeomorphism, and prove `boundedBallExterior e = ballExterior \u03c6 (unitBallParameter R)` together with the matching sphere and closed-ball image equalities. Then obtain the bicollar, charted space, boundary, interior, `IsManifold`, smooth inclusion and boundary diffeomorphism from the `Topology.IsOpenEmbedding.*ballExterior*` results. Compactness and connectedness then follow as corollaries.",
+   "issue": "Special-case duplication. For `1 < R`, `\u03c6 := e \u2218 ballDiffeomorph hR` is an open embedding of all of `\ud835\udd3c` and a `C^k` local diffeomorphism, and `\u03c6 '' ball 0 (unitBallParameter R) = imageOpenUnitBall e`. So `boundedBallExterior e = ballExterior \u03c6 (unitBallParameter R)`, and `boundedRadialBicollar` is `sphereBicollar \u03c6 (unitBallParameter R)`. The file instead applies `sphereBicollar` to `id`, composes afterwards, and re-proves the `ballExterior` theory: `isBicollar_boundedRadialBicollar` (212), `boundedRadialBicollar_apply` (222), `norm_ballDiffeomorph_exp_unitBallParameter_smul_lt_one_iff` (233), `preimage_boundedRadialBicollar` (245), `isOpen_boundedBallExterior_sdiff` (257), `isLocalDiffeomorph_boundedRadialBicollar` (266), `contMDiff_boundedRadialBicollar` (288), the five private `...SuccChartedSpace` declarations (309-358), and the boundary diffeomorphism with its two lemmas (460-493). As a result, the new `compactSpace_ballExterior` and `connectedSpace_ballExterior` are not available for `boundedBallExterior`.",
+   "line": 171
+  },
+  {
+   "evidence": "`boundary_sideChartedSpace` (line 241) gives `boundary C = Subtype.val \u207b\u00b9' range f` with no nonemptiness assumption. The callers build `Nonempty (sphere 0 1)` by hand only to meet this argument: `ballExteriorBoundaryDiffeomorph`, `coe_ballExteriorBoundaryDiffeomorph_symm_apply`, `boundedBallExteriorBoundaryDiffeomorph` and its two lemmas.",
+   "file": "TauCeti/Geometry/Manifold/Boundary/BicollarSide.lean",
+   "fix": "Drop `[Nonempty N]` from the three public declarations. Define the forward map by choosing the preimage under `f` from `x \u2208 boundary C = Subtype.val \u207b\u00b9' range f` (unique by `hb.injective`). In the smoothness proof, get `Nonempty N` locally from the boundary point before using `invFunOn`.",
+   "issue": "`[Nonempty N]` on `sideBoundaryDiffeomorph` is not needed for the statement. If `N` is empty then `range f` is empty, so the boundary is empty and the diffeomorphism is trivial. The hypothesis is there only because the forward map is written with `invFunOn`. It also appears on `coe_sideBoundaryDiffeomorph_symm_apply` (777) and `apply_sideBoundaryDiffeomorph` (788), and the Q3 hypothesis list does not mention it.",
+   "line": 736
+  },
+  {
+   "evidence": "In the same file, `boundary_boundedBallExteriorSuccChartedSpace` (317) uses `\ud835\udce1\u2202 (m + 1)` and `EuclideanHalfSpace (m + 1)` with no such hypothesis. So does every `n + 1` statement in `BallExterior.lean`, for example `ballExteriorBoundaryDiffeomorph` (327).",
+   "file": "TauCeti/Geometry/Manifold/Boundary/BoundedBallExterior.lean",
+   "fix": "Delete `[NeZero (m + 1)]` from all four signatures.",
+   "issue": "`[NeZero (m + 1)]` is a redundant instance hypothesis on `boundedBallExteriorBoundaryDiffeomorph`, because it always holds and is found by instance synthesis. The same applies to `coe_boundedBallExteriorBoundaryDiffeomorph_symm_apply` (476), `apply_boundedBallExteriorBoundaryDiffeomorph` (493) and the private `boundedBallExteriorChartedSpace_succ` (452).",
+   "line": 460
+  },
+  {
+   "evidence": "`univBall_apply` (98), `univBall_symm_apply` (107), `isOpenEmbedding_univBall` (121), `univBall_eq_center_iff` (127) and `univBall_mem_ball` (134) all take `c : P` with `[SeminormedAddCommGroup W] [PseudoMetricSpace P] [NormedAddTorsor W P]`. `univBall_apply` gives `(r / \u221a(1 + \u2016x\u2016 ^ 2)) \u2022 x +\u1d65 c`, so the distance to `c` is the norm of the scalar multiple.",
+   "file": "TauCeti/Analysis/Normed/Module/Ball/Homeomorph.lean",
+   "fix": "State the general result with the file's `W`, `P` variables: `dist (univBall c r x) c = r * \u2016x\u2016 / \u221a(1 + \u2016x\u2016 ^ 2)` for `0 < r`. State the criteria as `dist (univBall c R x) c < 1 \u2194 \u2016x\u2016 < unitBallParameter R` (likewise for `=`), and the image as `univBall c R '' sphere 0 (unitBallParameter R) = sphere c 1`. Derive the centre-`0` norm forms by `simpa`.",
+   "issue": "`norm_univBall` is stated only for centre `0` in a normed space, while the surrounding `univBall` API in this file is stated for any centre `c : P` in a torsor over a seminormed space. The radial formula does not depend on the centre. The same restriction is on `norm_univBall_lt_one_iff` (197), `norm_univBall_eq_one_iff` (213) and `univBall_image_sphere` (228).",
+   "line": 186
+  }
+ ],
+ "head_sha": "94ef67eda34c23721c97b46e1e01e23f9c8a1119",
+ "merge_base_sha": "3b8e3a1a5e2eba91c26ce3194549ead045dc29af",
+ "mode": "commit",
+ "model": "claude-opus-5-6",
+ "pr": 70405,
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "1779cbf50528bd889767904b6f0355d3b73ff2cec7f54e16ff70840b560e1bf0",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "requested_effort": "high",
+ "round": 1,
+ "rubric": "generality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "781903955cbcf967a3811cb1936cd41afde31ad2",
+ "rubrics_version": "ac4e934b5e7547bd",
+ "run_id": "r-20261230T234354Z-70405-generality-2b47d5",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-30T23:43:54Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "The bounded exterior is the existing `ballExterior` of `e \u2218 ballDiffeomorph` at radius `unitBallParameter R`, yet its bicollar, atlas, boundary, interior and smoothness theory is proved again. There are also removable `Nonempty N` and `NeZero (m + 1)` hypotheses, and the new `univBall` norm lemmas are fixed at centre 0.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Boundary/BallExterior.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Boundary/BicollarSide.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Normed/Module/Ball/Opens.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Normed/Module/Ball/Homeomorph.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Boundary/BoundedBallExterior.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Boundary/BicollarSide.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/LocalDiffeomorph",
+   "tool": "Grep"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 11,
+  "successful_calls": 11,
+  "total_calls": 11,
+  "trace_truncated": false
+ },
+ "transcript_blob": "d333b1e34ada4fdfd77b2f7c830199ab9129e7280baf6d0f217efdaf594681cc",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 49034
+  },
+  "cache_creation_input_tokens": 49034,
+  "cache_read_input_tokens": 208558,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 12,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 18265
+    },
+    "cache_creation_input_tokens": 18265,
+    "cache_read_input_tokens": 75097,
+    "input_tokens": 2,
+    "output_tokens": 3258,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 8509,
+  "output_tokens_details": {
+   "thinking_tokens": 3846
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
