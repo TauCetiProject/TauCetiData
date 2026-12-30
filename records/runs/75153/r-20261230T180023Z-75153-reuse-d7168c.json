@@ -1,0 +1,352 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 1.1713088,
+   "model": "claude-opus-5-6",
+   "returncode": 0,
+   "secs": 97.6,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 147196
+    },
+    "cache_creation_input_tokens": 147196,
+    "cache_read_input_tokens": 1012324,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 26,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 1624
+      },
+      "cache_creation_input_tokens": 1624,
+      "cache_read_input_tokens": 163550,
+      "input_tokens": 2,
+      "output_tokens": 3713,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 11638,
+    "output_tokens_details": {
+     "thinking_tokens": 1151
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "api",
+ "base_ref_oid": "cbc82c39a3769b1e927ea5aa21a847019f72402d",
+ "cli_dirty": false,
+ "cli_sha": "781903955cbcf967a3811cb1936cd41afde31ad2",
+ "cost_usd": 1.171309,
+ "dedupe_key": "TauCetiProject/TauCeti|75153|0b0dc1699ce3a344b2f46783585689510f4762bc|reuse|claude-opus-5-6|ac4e934b5e7547bd|production|1",
+ "diff_blob": "b8353c339d62211e5c361d4fcc17eec088cbacfaa3a4b82096b38f23715f260b",
+ "diff_sha256": "b8353c339d62211e5c361d4fcc17eec088cbacfaa3a4b82096b38f23715f260b",
+ "duration_s": 97.6,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "mathlib/Mathlib/GroupTheory/DoubleCoset.lean:38 `def doubleCoset (a : \u03b1) (s t : Set \u03b1)`, :49 `mem_doubleCoset_self`, :80 `Quotient`, :83 `rel_iff : setoid \u2191H \u2191K x y \u2194 \u2203 a \u2208 H, \u2203 b \u2208 K, y = a * x * b` (`setoid` is the kernel of `doubleCoset`), :125 `eq`. TauCeti/GroupTheory/DoubleCoset/Finite.lean:83 has the finiteness instance.",
+   "file": "TauCeti/GroupTheory/GeneratingVector/Restriction.lean",
+   "fix": "Delete all four. Use `DoubleCoset.doubleCoset`, `DoubleCoset.mem_doubleCoset_self`, and `DoubleCoset.rel_iff` or `DoubleCoset.eq` for the equality criterion. Index by `DoubleCoset.Quotient (K : Set G) C`, which is finite by `TauCeti.finite_doubleCosetQuotient`, or by the equivalent orbit space `orbitRel.Quotient K (G \u29f8 C)`.",
+   "issue": "`doubleCoset K C x` redefines Mathlib's `DoubleCoset.doubleCoset x K C`. `mem_doubleCoset_self` (line 75) and `doubleCoset_eq_iff` (line 79) re-prove Mathlib lemmas, and `doubleCosets` (line 243) is a parallel `Finset (Set G)` version of `DoubleCoset.Quotient`.",
+   "line": 72
+  },
+  {
+   "evidence": "TauCeti/Algebra/Group/Subgroup/Pointwise.lean:79 `mem_conj_smul`; TauCeti/Algebra/Group/Action/End.lean:81 `conj_mul_smul`; mathlib/Mathlib/Algebra/Group/Subgroup/Pointwise.lean:463 `mem_smul_pointwise_iff_exists` and :517 `conj_smul_eq_self_of_mem`.",
+   "file": "TauCeti/GroupTheory/GeneratingVector/Restriction.lean",
+   "fix": "Delete the definition and both lemmas, and write `MulAut.conj x \u2022 C` with `open scoped Pointwise`. For membership use `TauCeti.mem_conj_smul` (`s\u207b\u00b9 * x * s \u2208 H`) or `Subgroup.mem_smul_pointwise_iff_exists`. For right multiplication by `c \u2208 C` use `rw [conj_mul_smul, Subgroup.conj_smul_eq_self_of_mem hc]`.",
+   "issue": "`conjSubgroup C x` is the pointwise conjugate `MulAut.conj x \u2022 C`, the form Mathlib and TauCeti already use for `xCx\u207b\u00b9`. `mem_conjSubgroup` (line 58) and `conjSubgroup_mul_right` (line 61) are also covered by existing lemmas.",
+   "line": 48
+  },
+  {
+   "evidence": "TauCeti/RepresentationTheory/Induction/Mackey/Subgroup.lean:448 `stabilizer (\u21a5K) ((s : G \u29f8 H)) = (mackeySubgroup s H K).subgroupOf K`; :145 `mem_mackeySubgroup_iff`. TauCeti/GroupTheory/QuotientGroup/Basic.lean:136 `stabilizer_quotientGroup_mk` is the version for the full group.",
+   "file": "TauCeti/GroupTheory/GeneratingVector/Restriction.lean",
+   "fix": "Delete all three and use `MulAction.stabilizer K (x : G \u29f8 C)`. `TauCeti.stabilizer_eq_mackeySubgroup_subgroupOf x C K` identifies it with `(mackeySubgroup x C K).subgroupOf K`. The cardinality statement follows from `Nat.card_congr (Subgroup.subgroupOfEquivOfLe mackeySubgroup_le_right).toEquiv`. For membership use `MulAction.mem_stabilizer_iff`, or rewrite by that identification and use `mem_mackeySubgroup_iff`.",
+   "issue": "`stabilizerCoset K C x` is a hand-built copy of `MulAction.stabilizer K (x : G \u29f8 C)`, which its own docstring describes. `mem_stabilizerCoset_iff` (line 122) and `card_stabilizerCoset` (line 140) then re-derive existing facts about that stabilizer, and the public API never mentions the actual action.",
+   "line": 106
+  },
+  {
+   "evidence": "TauCeti/RepresentationTheory/Induction/Mackey/Subgroup.lean:134 `def mackeySubgroup (s : G) (H K) := K \u2293 MulAut.conj s \u2022 H`; :324 `mackeySubgroupCongr (hk : k \u2208 K) (hh : h \u2208 H) (s) : mackeySubgroup s H K \u2243* mackeySubgroup (k * s * h) H K`. TauCeti/GroupTheory/GroupAction/Stabilizer/Basic.lean:536 `card_stabilizer_of_orbitRel`; TauCeti/GroupTheory/DoubleCoset/Orbits.lean:182.",
+   "file": "TauCeti/GroupTheory/GeneratingVector/Restriction.lean",
+   "fix": "Drop `periodAt` in favour of `Nat.card (MulAction.stabilizer K (x : G \u29f8 C))` or `Nat.card (mackeySubgroup x C K)`. For `y = k * x * c`, representative independence is `Nat.card_congr (mackeySubgroupCongr hk hc x).toEquiv`. In stabilizer form it is `TauCeti.card_stabilizer_of_orbitRel`, with `mem_doubleCoset_iff_mk_mem_orbit` translating double cosets to orbits.",
+   "issue": "`periodAt K C x` (line 101) is the order of the existing `TauCeti.mackeySubgroup x C K = K \u2293 MulAut.conj x \u2022 C`. The 49-line proof of `periodAt_eq_of_doubleCoset` rebuilds by hand the existing isomorphism between the Mackey subgroups of two representatives of one double coset.",
+   "line": 152
+  },
+  {
+   "evidence": "TauCeti/GroupTheory/GroupAction/Stabilizer/Basic.lean:558 `cardStabilizerOnOrbit (q : MulAction.orbitRel.Quotient G \u03b1) : \u2115`, :565 `cardStabilizerOnOrbit_mk`, :571 `cardStabilizerOnOrbit_dvd_card`. TauCeti/GroupTheory/DoubleCoset/Orbits.lean:193 `preimage_orbit_eq_doubleCoset` shows the `K`-orbits on `G \u29f8 C` are the `K`-`C` double cosets.",
+   "file": "TauCeti/GroupTheory/GeneratingVector/Restriction.lean",
+   "fix": "Delete these three. Define `restrictionPeriods` by mapping `cardStabilizerOnOrbit` over all pairs of `j` and `q : orbitRel.Quotient K (G \u29f8 Subgroup.zpowers (v.c j))`, then filtering out `1`. Evaluate with `cardStabilizerOnOrbit_mk` and get divisibility from `cardStabilizerOnOrbit_dvd_card`.",
+   "issue": "`periodOfDoubleCoset` descends the stabilizer order to double cosets using `Classical.choose` and a junk value `0`. `TauCeti.cardStabilizerOnOrbit` already provides this function on the orbit space, and `periodOfDoubleCoset_doubleCoset` (line 253) and `periodAt_dvd_card` (line 203) match its existing lemmas.",
+   "line": 249
+  },
+  {
+   "evidence": "The bodies are `Subgroup.zpowers (v.c j)`, `periodAt K (branchCyclic v j) x`, `periodAt_eq_of_doubleCoset h`, `(card_stabilizerCoset ..).symm` and `periodAt_dvd_card ..`. A grep of TauCeti for `restrictionPeriod|branchCyclic` shows no use outside this file, and `restrictionPeriods` (line 262) calls `periodOfDoubleCoset` instead.",
+   "file": "TauCeti/GroupTheory/GeneratingVector/Restriction.lean",
+   "fix": "Delete `branchCyclic`, `restrictionPeriod` and its three lemmas. Write `Subgroup.zpowers (v.c j)` directly and apply the general stabilizer lemmas (`card_stabilizer_of_orbitRel`, `Subgroup.card_subgroup_dvd_card`) at that subgroup.",
+   "issue": "This block is a second public API made of thin wrappers. `branchCyclic v j` only renames `Subgroup.zpowers (v.c j)`, and `restrictionPeriod` (line 218) is `periodAt` at that subgroup. `restrictionPeriod_eq_of_doubleCoset` (line 223), `restrictionPeriod_eq_card_stabilizer` (line 231) and `restrictionPeriod_dvd_card` (line 237) are one-term restatements of the `periodAt` lemmas. `restrictionPeriods` does not use `restrictionPeriod` at all.",
+   "line": 214
+  }
+ ],
+ "head_sha": "0b0dc1699ce3a344b2f46783585689510f4762bc",
+ "merge_base_sha": "cbc82c39a3769b1e927ea5aa21a847019f72402d",
+ "mode": "commit",
+ "model": "claude-opus-5-6",
+ "pr": 75153,
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "672ecb0a02d7e11c8e6861ff50f32e4791595dbbdab5109f279d7204ca8e999f",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "requested_effort": "high",
+ "round": 1,
+ "rubric": "reuse",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "781903955cbcf967a3811cb1936cd41afde31ad2",
+ "rubrics_version": "ac4e934b5e7547bd",
+ "run_id": "r-20261230T180023Z-75153-reuse-d7168c",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-30T18:00:23Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "The conjugate-subgroup, double-coset, coset-stabilizer and period layer (lines 48-258) duplicates existing Mathlib and TauCeti declarations, several of them direct replacements. Only `restrictionPeriods`, `restrictionGenus` and the Riemann-Hurwitz identity are new, and they should be built on `MulAction.stabilizer`, `mackeySubgroup` and `cardStabilizerOnOrbit`.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/GroupTheory/DoubleCoset.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "tool": "Glob"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/GroupTheory/DoubleCoset.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/GroupTheory/GroupAction/Basic.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Group/Subgroup/Pointwise.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/GroupTheory/DoubleCoset",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/GroupTheory",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Group/Subgroup/Pointwise.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/GroupTheory",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/GroupTheory/GeneratingVector",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/GroupTheory/QuotientGroup/Basic.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/GroupTheory/DoubleCoset/Finite.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/GroupTheory",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/GroupTheory/GeneratingVector/Basic.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/GroupTheory",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/GroupTheory/DoubleCoset/Orbits.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RepresentationTheory/Induction/Mackey",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/GroupTheory",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/GroupTheory",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/GroupTheory/GroupAction/Stabilizer/Basic.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RepresentationTheory/Induction/Mackey/Subgroup.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RepresentationTheory/Induction/Mackey/Subgroup.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RepresentationTheory/Induction/Mackey/Subgroup.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Group",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/GroupTheory/GeneratingVector/Restriction.lean",
+   "tool": "Grep"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 37,
+  "successful_calls": 37,
+  "total_calls": 37,
+  "trace_truncated": false
+ },
+ "transcript_blob": "0a921a7b681a4e03f2490e4b204a7183e17a49a7146dc1611a5b63c650bf80ae",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 147196
+  },
+  "cache_creation_input_tokens": 147196,
+  "cache_read_input_tokens": 1012324,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 26,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 1624
+    },
+    "cache_creation_input_tokens": 1624,
+    "cache_read_input_tokens": 163550,
+    "input_tokens": 2,
+    "output_tokens": 3713,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 11638,
+  "output_tokens_details": {
+   "thinking_tokens": 1151
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "block"
+}
