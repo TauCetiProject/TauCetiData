@@ -1,0 +1,263 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.5544818,
+   "model": "claude-opus-5-6",
+   "returncode": 0,
+   "secs": 63.4,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 70959
+    },
+    "cache_creation_input_tokens": 70959,
+    "cache_read_input_tokens": 295974,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 18,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 6750
+      },
+      "cache_creation_input_tokens": 6750,
+      "cache_read_input_tokens": 83529,
+      "input_tokens": 2,
+      "output_tokens": 2532,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 7021,
+    "output_tokens_details": {
+     "thinking_tokens": 941
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "api",
+ "base_ref_oid": "301569e5a4701de7424ab19826b61b2d1971270b",
+ "cli_dirty": false,
+ "cli_sha": "02487018094168dbeefb5cc1a1cdaa1fb68b3438",
+ "cost_usd": 0.554482,
+ "dedupe_key": "TauCetiProject/TauCeti|75153|fa8c04892158731786725393046b10e9e2e15099|api-design|claude-opus-5-6|ac4e934b5e7547bd|production|1",
+ "diff_blob": "7a0c52773693afe834d248414c7ad4b0e3c9f9236b82b416d5e5354d51894878",
+ "diff_sha256": "7a0c52773693afe834d248414c7ad4b0e3c9f9236b82b416d5e5354d51894878",
+ "duration_s": 63.4,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "The file's only public theorems are `two_mul_genus_sub_two_restriction` and the `_top`/`_bot` lemmas, and there is no `@[expose]`. The sibling `Signature.periods` provides `periods_def`, `mem_periods`, `two_le_of_mem_periods` and `one_notMem_periods` (Signature.lean:122-134, 252). Roadmap README \u00a72.6 (lines 576-581) lists the `C\u2081\u2080,(0;2,5,10)` to `C\u2082` check.",
+   "file": "TauCeti/GroupTheory/GeneratingVector/Restriction.lean",
+   "fix": "Keep the body hidden and add public lemmas: `restrictionPeriods_def` (proved by `(rfl)` or by rewriting, and stated so it does not depend on the private `Fintype` instance, e.g. for arbitrary `Fintype` instances on the orbit spaces); `mem_restrictionPeriods : e \u2208 restrictionPeriods K v \u2194 e \u2260 1 \u2227 \u2203 j x, Nat.card (mackeySubgroup x (Subgroup.zpowers (v.c j)) K) = e`; `two_le_of_mem_restrictionPeriods`; and `dvd_card_of_mem_restrictionPeriods`.",
+   "issue": "`restrictionPeriods` has no characteristic API. Its body is not exposed, and the only public facts about it are the `K = \u22a4` and `K = \u22a5` values and the Riemann\u2013Hurwitz identity, which holds for any multiset by definition of `restrictionGenus`. An importer cannot show that an entry is `|K \u2229 x\u27e8c_j\u27e9x\u207b\u00b9|`, that entries are at least 2 or divide `|K|`, or compute the multiset for any intermediate `K`. The roadmap's `C\u2081\u2080 \u2192 C\u2082` check and the successive-restriction compatibility are therefore unreachable without editing this file.",
+   "line": 102
+  },
+  {
+   "evidence": "The analogous `Signature.genusOfOrder` exposes `genusOfOrder_def` (Signature.lean:502) next to its Riemann\u2013Hurwitz lemma `two_mul_genusOfOrder_sub_two` (line 505). This file has only the counterpart of the latter.",
+   "file": "TauCeti/GroupTheory/GeneratingVector/Restriction.lean",
+   "fix": "Add `restrictionGenus_def` via `(rfl)`, and a characterization such as `restrictionGenus_eq_iff : restrictionGenus K v = h \u2194 2 * \u03c3.genusOfOrder (Nat.card G) - 2 = Nat.card K * (2 * h - 2 + ((restrictionPeriods K v).map fun e : \u2115 => (1 : \u211a) - (e : \u211a)\u207b\u00b9).sum)`.",
+   "issue": "`restrictionGenus` has no `restrictionGenus_def` and no uniqueness lemma. The docstring calls it the solution of the Riemann\u2013Hurwitz equation, but only the direction that it satisfies the equation is public. A consumer who has some `h` satisfying the equation has no direct lemma giving `restrictionGenus K v = h`.",
+   "line": 111
+  },
+  {
+   "evidence": "Both statements quantify only over `G`, `C`, `K` and `x`. `stabilizer_eq_mackeySubgroup_subgroupOf` is at Mackey/Subgroup.lean:448. The nearest public form, Mass.lean:271, is stated through `doubleCosetQuotientEquivOrbitRelQuotient` with `g\u207b\u00b9` and `subgroupOf`. `MulAction.subsingleton_orbitRelQuotient` is at Algebra/GroupAction/OrbitRelQuotient.lean:273.",
+   "file": "TauCeti/GroupTheory/GeneratingVector/Restriction.lean",
+   "fix": "Move `cardStabilizerOnOrbit_coset` to `TauCeti/RepresentationTheory/Induction/Mackey/Subgroup.lean`, next to `stabilizer_eq_mackeySubgroup_subgroupOf`, and make it public. Replace the second with a public `IsPretransitive (\u22a4 : Subgroup G) X` instance for pretransitive `G`-actions in `TauCeti/GroupTheory/GroupAction/Transitive.lean`, so the existing `MulAction.subsingleton_orbitRelQuotient` instance supplies the subsingleton.",
+   "issue": "General infrastructure is hidden as `private`. `cardStabilizerOnOrbit_coset` (line 87) says the stabilizer order of the `K`-orbit of `xC` is `Nat.card (mackeySubgroup x C K)`. `subsingleton_orbitRelQuotient_top` (line 72) says `\u22a4` has at most one orbit on `G \u29f8 C`. Neither mentions generating vectors or signatures. The first is also the lemma every consumer needs to evaluate a restricted period.",
+   "line": 87
+  },
+  {
+   "evidence": "Each left side is `restrictionPeriods` or `restrictionGenus` applied to the literal `\u22a4` or `\u22a5`, and each right side (`\u2191\u03c3.periods`, `\u03c3.h`, `0`, `\u03c3.genusOfOrder (Nat.card G)`) no longer contains the head symbol, so none can loop. Comparable boundary lemmas such as `genusOfOrder_zero` (Signature.lean:509) and `mackeySubgroup_top_right` (Mackey/Subgroup.lean:303) are tagged.",
+   "file": "TauCeti/GroupTheory/GeneratingVector/Restriction.lean",
+   "fix": "Tag all four `@[simp]`.",
+   "issue": "The four evaluation lemmas are normal-form rewrites but lack `@[simp]`: `restrictionPeriods_top` (line 132), `restrictionGenus_top` (line 174), `restrictionPeriods_bot` (line 191) and `restrictionGenus_bot` (line 215). `simp` therefore cannot evaluate a restriction to `\u22a4` or `\u22a5`.",
+   "line": 132
+  }
+ ],
+ "head_sha": "fa8c04892158731786725393046b10e9e2e15099",
+ "merge_base_sha": "301569e5a4701de7424ab19826b61b2d1971270b",
+ "mode": "commit",
+ "model": "claude-opus-5-6",
+ "pr": 75153,
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "a9d8369071354697227f1cb52c329ffc5f85598545f90a530556dbf1701c1e5f",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "requested_effort": "high",
+ "round": 1,
+ "rubric": "api-design",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "02487018094168dbeefb5cc1a1cdaa1fb68b3438",
+ "rubrics_version": "ac4e934b5e7547bd",
+ "run_id": "r-20261231T154153Z-75153-api-design-c7fd7e",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-31T15:41:53Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "`restrictionPeriods` is opaque to importers for every `K` other than `\u22a4` and `\u22a5`, because its body is hidden and it has no `_def`, membership or period-bound lemma. General orbit/Mackey lemmas are hidden as `private`, and the four evaluation lemmas lack `@[simp]`.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/GroupTheory/GeneratingVector",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/GroupAction/OrbitRelQuotient.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "tool": "Glob"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/GroupTheory/GeneratingVector/Signature.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": ".",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/GroupActionsOnRiemannSurfaces/README.md",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/GroupTheory",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RepresentationTheory/Induction/Mackey/Subgroup.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/GroupTheory/GroupAction",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/GroupTheory/GeneratingVector/Signature.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/GroupTheory/GroupAction",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/GroupTheory/DoubleCoset/Orbits.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/GroupTheory/DoubleCoset/Mass.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/GroupTheory/GroupAction/Stabilizer/Basic.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 22,
+  "successful_calls": 21,
+  "total_calls": 22,
+  "trace_truncated": false
+ },
+ "transcript_blob": "0cd959e21b73fbc1f9bef20faf46f346780aeb58740757c50aa67bce2ead09b4",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 70959
+  },
+  "cache_creation_input_tokens": 70959,
+  "cache_read_input_tokens": 295974,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 18,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 6750
+    },
+    "cache_creation_input_tokens": 6750,
+    "cache_read_input_tokens": 83529,
+    "input_tokens": 2,
+    "output_tokens": 2532,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 7021,
+  "output_tokens_details": {
+   "thinking_tokens": 941
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
