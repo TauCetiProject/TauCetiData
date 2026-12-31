@@ -1,0 +1,218 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.47235940000000004,
+   "model": "claude-opus-5-6",
+   "returncode": 0,
+   "secs": 60.9,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 56311
+    },
+    "cache_creation_input_tokens": 56311,
+    "cache_read_input_tokens": 233942,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 14,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 4699
+      },
+      "cache_creation_input_tokens": 4699,
+      "cache_read_input_tokens": 80360,
+      "input_tokens": 2,
+      "output_tokens": 2886,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 7198,
+    "output_tokens_details": {
+     "thinking_tokens": 2509
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "api",
+ "base_ref_oid": "571c0ae0966a4886be692407840c9d911769ec27",
+ "cli_dirty": false,
+ "cli_sha": "02487018094168dbeefb5cc1a1cdaa1fb68b3438",
+ "cost_usd": 0.472359,
+ "dedupe_key": "TauCetiProject/TauCeti|75598|bc6b3edad56d70965058e536e0a098c12f58dc73|proof-quality|claude-opus-5-6|ac4e934b5e7547bd|production|1",
+ "diff_blob": "13e740b8d01ea363f370be17550cb5bbbec321b94740266a796e28ffd47e2a23",
+ "diff_sha256": "13e740b8d01ea363f370be17550cb5bbbec321b94740266a796e28ffd47e2a23",
+ "duration_s": 60.9,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`apply_coe_range` is at TauCeti/Topology/Algebra/Module/ContinuousLinearMap/IdempotentRange.lean:106 and is already used in Fredholm/Compression.lean:165. `LinearMap.coe_restrict_apply` is a simp lemma at Mathlib/Algebra/Module/Submodule/LinearMap.lean:214. `TauCeti.isStarProjection_cfc` asks for `IsStarProjection (f t)`.",
+   "file": "TauCeti/Analysis/Fredholm/EssentiallyUnitaryCompression.lean",
+   "fix": "Line 144: do not destructure `x` and `y`; after `coe_compress_apply`, rewrite with `IsIdempotentElem.apply_coe_range hp x` and `IsIdempotentElem.apply_coe_range hq y`. Line 161: rewrite the cutoff value to `1` or `0` in the `IsStarProjection` goal and close with `.one _` / `.zero _`. Line 265: use `rw [LinearMap.coe_restrict_apply, LinearMap.coe_restrict_apply]` (unfolding the `set` names if needed). Comment any `change` that has to stay.",
+   "issue": "Three undocumented `change` steps hide definitional unfolding. Line 144 reduces coercions of destructured range elements. Line 161 unfolds `IsIdempotentElem` into a product equation. Line 265 unfolds `LinearMap.restrict` through the subtype coercion.",
+   "line": 144
+  },
+  {
+   "evidence": "`coe_ofContinuousLinearMap` is at Mathlib/Topology/Algebra/Module/Equiv/Basic.lean:469. The same file already rewrites with `Submodule.subtypeL_apply` and `comp_apply` at lines 494-495.",
+   "file": "TauCeti/Analysis/Fredholm/EssentiallyUnitaryCompression.lean",
+   "fix": "Use named lemmas: `simp` with `ContinuousLinearEquiv.coe_ofContinuousLinearMap` and the `comp` and `one` apply lemmas for lines 438/444, `Submodule.mem_comap` and `LinearMap.mem_ker` for line 247, and `simp [S]` or `comp_apply` with `Submodule.subtypeL_apply` for line 481. Where only `rfl` works, add a comment saying what it unfolds.",
+   "issue": "Bare `rfl` closes goals across wrappers without explanation. Line 444 (and the inverse proofs at line 438) unfolds the local `let e`, `ContinuousLinearEquiv.ofContinuousLinearMap`, its `symm`, `rangeRestrict` and the identity operator. Line 247 unfolds membership in `Submodule.comap` and `ker`. Line 481 (`hS`) unfolds the `let S` composite and `subtypeL`.",
+   "line": 444
+  },
+  {
+   "evidence": "Lines 137-149 use only `hp` and `hq`, never `hF` or the index. A grep for `adjoint_compress` finds only `adjoint_compression`, which concerns the different operator `compression`.",
+   "file": "TauCeti/Analysis/Fredholm/EssentiallyUnitaryCompression.lean",
+   "fix": "Extract it as a helper lemma (e.g. `adjoint_compress`) for star projections `p` and `q`, and leave `index_compress_eq_finrank_sub_finrank` as the final `rw`.",
+   "issue": "`hadj : adjoint (compress p q T) = compress q p (star T)` is a standalone fact about compressions, proved in 13 lines inside an index computation. The reusable statement is hidden and the short index argument is obscured.",
+   "line": 137
+  },
+  {
+   "evidence": "Lines 414-427 quantify over an arbitrary `S` and use only `hcd` and `t\u2080` from the context. Line 428 applies `hrank` twice, and lines 412-413 apply `hev` twice.",
+   "file": "TauCeti/Analysis/Fredholm/EssentiallyUnitaryCompression.lean",
+   "fix": "Move `hrank` to a private lemma in the `Cutoff` section, with `S`, `t\u2080`, `c < d`, continuity, self-adjointness and the eventual gap as hypotheses. Move `hev` out too, or merge it into that lemma.",
+   "issue": "`hrank`, the local constancy of the rank of `cfc (cutoff c d) (S t)` for a continuous self-adjoint family with a spectral gap at `[c, d]`, is a standalone argument embedded in the main theorem and applied to both `S\u2081` and `S\u2082`. With the generic `hev` (line 407) also inline, the main proof runs to 50 lines and its structure is hard to see.",
+   "line": 414
+  },
+  {
+   "evidence": "`cutoff` (line 156) is an abbrev for a reflected `TauCeti.ramp`. The five `show ... from` terms at lines 163, 165, 176, 209 and 228 differ only in the point of evaluation.",
+   "file": "TauCeti/Analysis/Fredholm/EssentiallyUnitaryCompression.lean",
+   "fix": "Add private lemmas `cutoff_eq_one (hcd : c < d) (hx : x \u2264 c)` and `cutoff_eq_zero (hcd : c < d) (hx : d \u2264 x)`, plus `cfc_cutoff_one (hcd : c < d) (hd : d < 1) : cfc (cutoff c d) (1 : H \u2192L[\u2102] H) = 0`, and rewrite with them.",
+   "issue": "Every evaluation of `cutoff` is an inline `show cutoff c d _ = _ from TauCeti.ramp_eq_...`, which relies on unfolding `cutoff` to `ramp (-d) (d - c) (-x)` and repeats the same side conditions. Other locations: lines 165, 176, 209 and 228. The computation `cfc (cutoff c d) 1 = 0` is also duplicated at lines 176-177 and 208-210.",
+   "line": 163
+  },
+  {
+   "evidence": "Lines 293-294 and 296-297 are identical except for `h.1, h.2` versus `h'.1, h'.2`.",
+   "file": "TauCeti/Analysis/Fredholm/EssentiallyUnitaryCompression.lean",
+   "fix": "State one private lemma: from `q * T = T` and `T * p = T`, `T * (star T * T + (1 - p)) = (T * star T + (1 - q)) * T`. Prove it with `simp only [mul_add, add_mul, mul_sub, sub_mul, mul_one, one_mul, mul_assoc, ...]` or `noncomm_ring` after rewriting the two hypotheses, and apply it to `T` and to `star T` (with `star_star`).",
+   "issue": "`hTS` and `hTsS` (line 295) are the same intertwining identity proved twice by the same 13-step, order-sensitive `rw` chain (`mul_def, mul_def, hS\u2081, hS\u2082, mul_add, add_mul, mul_sub, sub_mul, ...`). The second is the first applied to `star T` with `p` and `q` swapped. Such chains break when a lemma is renamed or the term order changes.",
+   "line": 292
+  }
+ ],
+ "head_sha": "bc6b3edad56d70965058e536e0a098c12f58dc73",
+ "merge_base_sha": "571c0ae0966a4886be692407840c9d911769ec27",
+ "mode": "commit",
+ "model": "claude-opus-5-6",
+ "pr": 75598,
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "de69da7ba9db143a0899c3ef60f0087ca7f56ead14b2028738f767612f839436",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "requested_effort": "high",
+ "round": 1,
+ "rubric": "proof-quality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "02487018094168dbeefb5cc1a1cdaa1fb68b3438",
+ "rubrics_version": "ac4e934b5e7547bd",
+ "run_id": "r-20261231T190548Z-75598-proof-quality-a6e7fc",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-31T19:05:48Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "Several steps rest on undocumented definitional unfolding (`change`, bare `rfl`) where rewrite lemmas exist. Two standalone sub-arguments are buried inside larger proofs, and the cutoff evaluations and an order-sensitive intertwining `rw` chain are repeated instead of factored.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Fredholm/EssentiallyUnitaryCompression.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Fredholm/Compression.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": ".",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Module/Submodule/LinearMap.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": ".",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/SpecialFunctions/Ramp.lean",
+   "tool": "Grep"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 10,
+  "successful_calls": 10,
+  "total_calls": 10,
+  "trace_truncated": false
+ },
+ "transcript_blob": "8e9a18a25f24aadb670a996ff12c90603dabae5d2289275ffcdf0ece186888f8",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 56311
+  },
+  "cache_creation_input_tokens": 56311,
+  "cache_read_input_tokens": 233942,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 14,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 4699
+    },
+    "cache_creation_input_tokens": 4699,
+    "cache_read_input_tokens": 80360,
+    "input_tokens": 2,
+    "output_tokens": 2886,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 7198,
+  "output_tokens_details": {
+   "thinking_tokens": 2509
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
