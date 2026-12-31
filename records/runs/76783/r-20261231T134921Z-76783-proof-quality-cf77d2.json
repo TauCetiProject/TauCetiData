@@ -1,0 +1,187 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.43095819999999996,
+   "model": "claude-opus-5-6",
+   "returncode": 0,
+   "secs": 38.5,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 62988
+    },
+    "cache_creation_input_tokens": 62988,
+    "cache_read_input_tokens": 138651,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 12,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 28418
+      },
+      "cache_creation_input_tokens": 28418,
+      "cache_read_input_tokens": 60309,
+      "input_tokens": 2,
+      "output_tokens": 2885,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 4412,
+    "output_tokens_details": {
+     "thinking_tokens": 1042
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "api",
+ "base_ref_oid": "571c0ae0966a4886be692407840c9d911769ec27",
+ "cli_dirty": false,
+ "cli_sha": "02487018094168dbeefb5cc1a1cdaa1fb68b3438",
+ "cost_usd": 0.430958,
+ "dedupe_key": "TauCetiProject/TauCeti|76783|a7b25cd2eb93deb88ad9796cb499e835c93f3299|proof-quality|claude-opus-5-6|ac4e934b5e7547bd|production|1",
+ "diff_blob": "2b3a2cf01faab32d81b399e2f152f1726585ca0eaccc8a2f2cee87635efc2ed9",
+ "diff_sha256": "2b3a2cf01faab32d81b399e2f152f1726585ca0eaccc8a2f2cee87635efc2ed9",
+ "duration_s": 38.5,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`iteratedDualParityIso_zero`, `_one` and `_two` (Pivotal/IteratedDual.lean:177, 182, 232) are stated at the literals 0, 1 and 2, while these goals carry `ZMod.val` casts. The only comments near these steps are the ones at lines 119, 155, 162 and 218, and none concerns the `erw` or `rfl` calls.",
+   "file": "TauCeti/CategoryTheory/Monoidal/Diagram/RigidObject/Replacement.lean",
+   "fix": "State the residue computation once as a private lemma, e.g. that `iteratedDualParityIso (i.val : \u2124) X` followed by the index transport is `Iso.refl _` for `i : ZMod 2`, and use it in `reduceIso_cons`. Add similar small lemmas for `iteratedRightDualMapIso` at `(0 : ZMod 2).val` and `(1 : ZMod 2).val`. Where an `erw` or `rfl` must remain, add a comment naming the unfolding it needs. Replace the `simp [evalDualPowIso]; rfl` at 272-273 with a `simp only` or `rw [evalDualPowIso_def, dif_pos rfl]` form.",
+   "issue": "Computations at a concrete parity rely on undocumented definitional equality: `erw` has to see through `((0 : ZMod 2).val : \u2124)` as `0`, `((1 : ZMod 2).val : \u2124) + 1` as `2`, and `iteratedRightDual (1 : ZMod 2).val X` as `X\u1601`. No comment says so. Locations: lines 75-78 (`reduceIso_cons`, both branches, each `erw [...]` then `rfl`), 188 (`evalDualIso_cons_zero`), 204 (`evalDualIso_cons_one`), 272-273 (`evalDualPowIso_zero`, an open-ended `simp` followed by a bare `rfl`), 279-280 (`evalDualPowIso_one`), and 289 and 292-294 (`evalDualPowIso_hom_naturality`).",
+   "line": 75
+  },
+  {
+   "evidence": "The same kind of mismatch is documented at each use in sibling files: Evaluation.lean:357-359 (\"an identity only after unfolding `eval f []` to `\ud835\udfd9_ C`, so `eqToHom_refl` is rewritten with `erw`\"), Evaluation.lean:369-373, and Pairing.lean:221-224, 270-272 and 320-321.",
+   "file": "TauCeti/CategoryTheory/Monoidal/Diagram/RigidObject/Replacement.lean",
+   "fix": "Use typed intermediate equalities so that ordinary `rw`/`simp only` applies. For example, add private lemmas for `reduceIso f [] _` and for `reduceIso` on the singleton `M`, stated with `ParityWord.eval` and `WindingWord.eval` already unfolded. If `erw` is still needed, add a comment in each proof saying which spelling differs (e.g. `eval f []` versus `\ud835\udfd9_ C`, `eval f (p :: L)` versus the tensor product) and what the final `rfl` identifies.",
+   "issue": "The two main computation rules for `evalDualIso` are order-sensitive `erw` chains closed by an unexplained `rfl`. `evalDualIso_nil` (lines 111-117) uses two chains of 4 and 8 rewrites, including `@Iso.rightAdjointMate_hom` and `@rightAdjointMate_id`, then `rfl`. `evalDualIso_cons` (lines 151-160) uses `repeat erw [Iso.trans_assoc]`, three more `erw` calls, then `rfl`. The reader cannot tell which objects match only after unfolding, and the unbounded `repeat erw` depends on how unification happens to unfold them. The comment at line 155 describes the mathematics but not the definitional step.",
+   "line": 111
+  },
+  {
+   "evidence": "`eval` is defined as `listTensor (fun p \u21a6 iteratedRightDual p.2.val (f p.1)) L` (Parity.lean:297-298). The PR documents this same mismatch only once, at line 378 in `evalSubstIso_cons` (\"Both sides now differ only by writing parity evaluation as its ordered tensor\"), and leaves the other four proofs unexplained.",
+   "file": "TauCeti/CategoryTheory/Monoidal/Diagram/RigidObject/Replacement.lean",
+   "fix": "Unfold `eval` explicitly before rewriting (e.g. `simp only [eval]` or `dsimp only [eval]`, as `evalIso_refl` in Parity.lean:339 does) so that `rw` matches the `listTensor` lemmas. Otherwise add a one-line comment at each `erw` saying that the objects agree only after unfolding `eval` to `listTensor`.",
+   "issue": "The `evalSubstIso` proofs cross the `eval`/`listTensor` wrapper with undocumented `erw`. Locations: line 330 (`evalSubstIso_hom_naturality`, `erw [listTensorMap_comp, listTensorMap_comp]`), 346 (`evalSubstIso_hom_evalAppendIso_hom`), 359-360 (`evalSubstIso_nil`), and 390-391 (`evalSubstIso_singleton_hom_comp_rightUnitor_hom`).",
+   "line": 330
+  }
+ ],
+ "head_sha": "a7b25cd2eb93deb88ad9796cb499e835c93f3299",
+ "merge_base_sha": "571c0ae0966a4886be692407840c9d911769ec27",
+ "mode": "commit",
+ "model": "claude-opus-5-6",
+ "pr": 76783,
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "reactivation",
+ "prompt_sha256": "1639d8a35efeabe5b6e314e48e53e9db2849a42ad18340c177eaeb8dd6aa4e52",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "requested_effort": "high",
+ "round": 1,
+ "rubric": "proof-quality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "02487018094168dbeefb5cc1a1cdaa1fb68b3438",
+ "rubrics_version": "ac4e934b5e7547bd",
+ "run_id": "r-20261231T134921Z-76783-proof-quality-cf77d2",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-31T13:49:21Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "Most of the comparison proofs in Replacement.lean close by `erw` chains and bare `rfl` that unfold `eval`, `iteratedDual` and `ZMod.val` casts with no explanation. Isolate these steps in explicit lemmas or document them, as the sibling files do.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Monoidal/Diagram/RigidObject/Parity.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Monoidal",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Monoidal",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Monoidal/Diagram/RigidObject/Replacement.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Monoidal/Pivotal/IteratedDual.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Monoidal/Diagram/RigidObject/Pairing.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Monoidal",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Monoidal/Diagram/RigidObject/Evaluation.lean",
+   "tool": "Read"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 8,
+  "successful_calls": 8,
+  "total_calls": 8,
+  "trace_truncated": false
+ },
+ "transcript_blob": "f9e2afcac62e6c6733bfc9491e4628ea84354b934d9aa18bb4911052daa84cf4",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 62988
+  },
+  "cache_creation_input_tokens": 62988,
+  "cache_read_input_tokens": 138651,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 12,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 28418
+    },
+    "cache_creation_input_tokens": 28418,
+    "cache_read_input_tokens": 60309,
+    "input_tokens": 2,
+    "output_tokens": 2885,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 4412,
+  "output_tokens_details": {
+   "thinking_tokens": 1042
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
