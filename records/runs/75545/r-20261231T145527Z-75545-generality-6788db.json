@@ -1,0 +1,260 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.9657766,
+   "model": "claude-opus-5-6",
+   "returncode": 0,
+   "secs": 90.2,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 117867
+    },
+    "cache_creation_input_tokens": 117867,
+    "cache_read_input_tokens": 812608,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 20,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 27558
+      },
+      "cache_creation_input_tokens": 27558,
+      "cache_read_input_tokens": 176802,
+      "input_tokens": 4,
+      "output_tokens": 2774,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 10692,
+    "output_tokens_details": {
+     "thinking_tokens": 4164
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "api",
+ "base_ref_oid": "fedcf53fffc4d0a598a06ef65d394cff01247109",
+ "cli_dirty": false,
+ "cli_sha": "02487018094168dbeefb5cc1a1cdaa1fb68b3438",
+ "cost_usd": 0.965777,
+ "dedupe_key": "TauCetiProject/TauCeti|75545|46630fd3499ab441bca039b4983a0b62c8a09821|generality|claude-opus-5-6|ac4e934b5e7547bd|production|1",
+ "diff_blob": "1e1125098eae99933525575296bd730697b13cb7124ce9d9b50a686398128d81",
+ "diff_prompt_sha256": "c8c214263df64438b89f41cd8d287415535fcb4d4c224886e4d8297fbffe6773",
+ "diff_prompt_truncated": true,
+ "diff_sha256": "1e1125098eae99933525575296bd730697b13cb7124ce9d9b50a686398128d81",
+ "duration_s": 90.2,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "The inputs are already general. `IsSelfAdjoint.norm_exp_mul_mul_exp_neg` and `selfAdjoint.cstarAction` (Action/Inner.lean:41) assume only `[CStarAlgebra A]`. `dysonSeriesLeft` (ODE/DysonSeries.lean:147) is over `[NormedRing B] [NormedAlgebra \u211d B]`, and `dysonSeriesLeft_mem_unitary` adds completeness and a continuous star. The proofs use only `integral_*`, `NormedSpace.star_exp`, `NormedSpace.exp_continuous`, dominated convergence and `Unitary.conjStarAlgAut`.",
+   "file": "TauCeti/Analysis/CStarAlgebra/QuantumSpin/SpectralFlow/Transport.lean",
+   "fix": "State this layer over `variable {A : Type*} [CStarAlgebra A]`, e.g. `def generator (\u03b3 : \u211d) (h h' : A) : A`, with `IsSelfAdjoint` in place of `IsHermitian`. Specialise to `Matrix n n \u2102` only from `generator_diagonal_apply` onward and in the band-projector and two-level results.",
+   "issue": "`generator` and everything built on it that does not mention eigenvalues or `bandProjector` is restricted to `Matrix n n \u2102`, but no matrix structure is used. This covers:\n- `generator`, `hermitianGenerator`, `integrable_generator_integrand`, `generator_zero`/`_smul`/`_add`/`_sum`, `norm_generator_le`, `star_generator`, `isHermitian_hermitianGenerator`, `continuousOn_generator_pair`, `continuousOn_generator`, `star_mul_generator_mul_of_mem_unitary`\n- `clampedGenerator`, `unitaryFlow`, `propagator` and their continuity, ODE, uniqueness, unitarity, composition and Dyson-shift lemmas.\nOnly the diagonal/eigenbasis formulas, the band commutator identity, band transport and the two-level check need matrices.",
+   "line": 92
+  },
+  {
+   "evidence": "In the proof, `F t = star (U t) * P t * U t` has derivative 0 by `noncomm_ring` from `hUstard`, `hPd` and `hUd`, and `IsPreconnected.eq_of_hasDerivWithinAt_zero` finishes. The hypotheses `h\u03b3`, `hgap`, `hacont` and `hbcont` are used only to produce `hPd`.",
+   "file": "TauCeti/Analysis/CStarAlgebra/QuantumSpin/SpectralFlow/Transport.lean",
+   "fix": "Extract a lemma over a C\u22c6-algebra (or normed star algebra) for curves `U P A : \u211d \u2192 B` on a preconnected set, assuming `U` unitary, `star (A t) = -A t`, `HasDerivWithinAt U (A t * U t) S t` and `HasDerivWithinAt P (A t * P t - P t * A t) S t`. Derive band transport by supplying `hasDerivWithinAt_bandProjector_eq_commutator`.",
+   "issue": "`unitaryFlow_mul_bandProjector_zero_mul_star` proves a general conjugation principle inline for one special case. If `U' = A U` with `U` unitary and `A` skew-adjoint, and `P' = A P - P A`, then `U s * P 0 * star (U s) = P s`. After `hPd`, the argument never uses that `P` is a projector, a matrix or a spectral band.",
+   "line": 527
+  },
+  {
+   "evidence": "TauCeti/Analysis/Matrix/FunctionalCalculus.lean:202: `theorem cfc_transpose (f : \u211d \u2192 \u211d) (A : Matrix n n \ud835\udd5c) : cfc f A\u1d40 = (cfc f A)\u1d40`, with no Hermitian hypothesis. IsolatedBand.lean already imports this module.",
+   "file": "TauCeti/Analysis/Matrix/Eigenvalues/IsolatedBand.lean",
+   "fix": "State `theorem transpose_bandProjector (H : Matrix n n \ud835\udd5c) (a b : \u211d) : (H.bandProjector a b)\u1d40 = H\u1d40.bandProjector a b` and prove it from `Matrix.cfc_transpose`. If the real normal form `(H.bandProjector a b)\u1d40 = H.bandProjector a b` is still wanted, keep it as a separately named real corollary.",
+   "issue": "`transpose_bandProjector` is stated only for `Matrix n n \u211d`, although the file works over `RCLike \ud835\udd5c` and the repository already has the general transpose law for the functional calculus.",
+   "line": 202
+  },
+  {
+   "evidence": "The first proof is `hH.cfc_eq` followed by `e.symm_apply_apply (diagonal (ofReal \u2218 f \u2218 eigenvalues))`, with `f` the indicator and none of its properties used. A grep for `star_eigenvectorUnitary_mul` finds only the identity-function case (Matrix/Spectrum.lean:310) and an exponential case (Matrix/Exponential/Spectrum.lean:138), with no general `cfc` version. The existing eigenvector law, `IsHermitian.toEuclideanLin_cfc_apply_of_apply_eq_smul` (FunctionalCalculus.lean:349), is general in `f` but stated only through `toEuclideanLin`.",
+   "file": "TauCeti/Analysis/Matrix/Eigenvalues/IsolatedBand.lean",
+   "fix": "In `Matrix/FunctionalCalculus.lean`, prove for Hermitian `A` and any `f`: `star U * cfc f A * U = diagonal (RCLike.ofReal \u2218 f \u2218 hA.eigenvalues)` with `U = hA.eigenvectorUnitary`, and `A *\u1d65 v = (\u03bc : \ud835\udd5c) \u2022 v \u2192 cfc f A *\u1d65 v = (f \u03bc : \ud835\udd5c) \u2022 v`. Derive both band-projector lemmas by specialising `f` to the indicator.",
+   "issue": "`IsHermitian.star_eigenvectorUnitary_mul_bandProjector_mul_eigenvectorUnitary` proves eigenbasis diagonalisation only for the interval indicator, but its proof works for any `f : \u211d \u2192 \u211d`. The same applies to `IsHermitian.bandProjector_mulVec_of_mulVec_eq_smul` (line 247), which redoes the `WithLp` bridge for the indicator instead of giving the `mulVec` eigenvector law for `cfc f H`.",
+   "line": 231
+  }
+ ],
+ "head_sha": "46630fd3499ab441bca039b4983a0b62c8a09821",
+ "merge_base_sha": "fedcf53fffc4d0a598a06ef65d394cff01247109",
+ "mode": "commit",
+ "model": "claude-opus-5-6",
+ "pr": 75545,
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "5009f6052cba3a71fcf69227435aded76d57eff53ef684bfdd6f66225421e015",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "requested_effort": "high",
+ "round": 1,
+ "rubric": "generality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "02487018094168dbeefb5cc1a1cdaa1fb68b3438",
+ "rubrics_version": "ac4e934b5e7547bd",
+ "run_id": "r-20261231T145527Z-75545-generality-6788db",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-31T14:55:27Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "The generator, flow and propagator layer is stated only for complex matrices, although its proofs use only C\u22c6-algebra structure. Several band-projector lemmas are also special cases of general `cfc` statements that already exist or follow from the same proof.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "diff.txt",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "diff.txt",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "diff.txt",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/ODE",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "roadmap",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/ODE/DysonSeries.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "tool": "Glob"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/OperatorAlgebraDynamics/README.md",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/TopologicalQuantumOrderAndSpectralStability/README.md",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/CStarAlgebra/QuantumSpin/LocalAlgebra.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/CStarAlgebra/QuantumSpin/Interaction.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": ".",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": ".",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/CStarAlgebra/Action/Inner.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Matrix/FunctionalCalculus.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Matrix/L2OpNorm.lean",
+   "tool": "Grep"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 21,
+  "successful_calls": 21,
+  "total_calls": 21,
+  "trace_truncated": false
+ },
+ "transcript_blob": "1daac31937c7c718ad8f26dd653a6c79e555ae07d80bdc0a14021d1d757c40f5",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 117867
+  },
+  "cache_creation_input_tokens": 117867,
+  "cache_read_input_tokens": 812608,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 20,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 27558
+    },
+    "cache_creation_input_tokens": 27558,
+    "cache_read_input_tokens": 176802,
+    "input_tokens": 4,
+    "output_tokens": 2774,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 10692,
+  "output_tokens_details": {
+   "thinking_tokens": 4164
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
