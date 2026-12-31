@@ -1,0 +1,199 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.4055802,
+   "model": "claude-opus-5-6",
+   "returncode": 0,
+   "secs": 52.3,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 47410
+    },
+    "cache_creation_input_tokens": 47410,
+    "cache_read_input_tokens": 215211,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 12,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 14211
+      },
+      "cache_creation_input_tokens": 14211,
+      "cache_read_input_tokens": 78582,
+      "input_tokens": 2,
+      "output_tokens": 2556,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 6272,
+    "output_tokens_details": {
+     "thinking_tokens": 2467
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "api",
+ "base_ref_oid": "9a5cc9ccf8e5dc29d6fd1e212de824ac8db53632",
+ "cli_dirty": false,
+ "cli_sha": "02487018094168dbeefb5cc1a1cdaa1fb68b3438",
+ "cost_usd": 0.40558,
+ "dedupe_key": "TauCetiProject/TauCeti|72361|5d35d4098241713018bfd220744607a832a677e4|generality|claude-opus-5-6|ac4e934b5e7547bd|production|1",
+ "diff_blob": "d56c90e2e41dc6047a2c4c933272055d5e198b6349ddf84a5ccc23c64b99abc0",
+ "diff_sha256": "d56c90e2e41dc6047a2c4c933272055d5e198b6349ddf84a5ccc23c64b99abc0",
+ "duration_s": 52.3,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "The proof discards the value term at once: `(le_add_of_nonneg_left (hi i)).trans_eq (one_mul _).symm`, where `hi` is only its nonnegativity.",
+   "file": "TauCeti/NumericalAnalysis/FiniteElement/SobolevSeminorm.lean",
+   "fix": "Assume only `h : \u2211 i, \u2016W1p.gradient (W1p.restrictL (M.cellOpen_le_domainOpens i) (u - w))\u2016 ^ p.toReal \u2264 (C * \u2016W1p.gradient u\u2016) ^ p.toReal`. In `exists_taylorHood_fortin`, drop the value term by monotonicity, as is already done there for the gradient term.",
+   "issue": "`norm_gradient_le_of_sum_rpow_le` assumes a bound on `\u2211 (h_K\u207b\u00b9\u2016u-w\u2016_K + \u2016\u2207(u-w)\u2016_K)^p`, but the value term plays no role in the conclusion `\u2016\u2207w\u2016 \u2264 (C+1)\u2016\u2207u\u2016`. The hypothesis is stronger than needed, so the lemma cannot be applied to an approximation with only a gradient error bound.",
+   "line": 145
+  },
+  {
+   "evidence": "The second conclusion of `exists_sum_rpow_le_of_isScottZhangNodeFunctional` is the scaled bound for all `s \u2264 k`. In `exists_scottZhang` it is weakened with `Real.rpow_le_rpow (norm_nonneg _) (le_add_of_nonneg_left ..)`, and the last clause is then proved from `(h 0 (Nat.zero_le k) u).2`.",
+   "file": "TauCeti/NumericalAnalysis/FiniteElement/Lagrange/ScottZhang/Approximation.lean",
+   "fix": "State the second estimate of the `\u2200 s \u2264 k` clause with `((M.cell i).cellDiam\u207b\u00b9 * \u2016W1p.value ..\u2016 + \u2016W1p.gradient ..\u2016) ^ p.toReal` on the left. Then derive the `\u2016\u2207u\u2016` bound from its case `s = 0`, as a corollary or in the Taylor\u2013Hood proof. The one consumer of the gradient part, `Lagrange/Approximation.lean:272`, can drop the value term by monotonicity.",
+   "issue": "`exists_scottZhang` states the scaled bound `\u2211 (h_K\u207b\u00b9\u2016u-Iu\u2016 + \u2016\u2207(u-Iu)\u2016)^p` only for `s = 0`, as an extra clause. Its general clause for `s \u2264 k` keeps the weaker gradient-only bound. The PR already proves the scaled bound for every `s \u2264 k`, and this proof weakens it by dropping the value term. Users of the operator `I` therefore get the scaled estimate only in the special case.",
+   "line": 584
+  },
+  {
+   "evidence": "`hsum : \u2016f\u2016 ^ p.toReal \u2264 \u2211 i, \u2016g i\u2016 ^ p.toReal` is proved inside the theorem without `C`, `b` or `B`. A grep finds one use of the `Lp` theorem (the mesh wrapper) and one use of the wrapper (`norm_gradient_le_of_sum_rpow_le`), which passes `zero_le_one`, so `C = 1`.",
+   "file": "TauCeti/MeasureTheory/Function/Lp/SumMeasure.lean",
+   "fix": "State `theorem Lp.norm_rpow_le_sum_of_ae_eq (h\u03bc : \u03bc \u2264 Measure.sum \u03bd) (hp\u2080 : p \u2260 0) (hp : p \u2260 \u221e) (f : Lp F p \u03bc) (g : \u2200 i, Lp F p (\u03bd i)) (hg : \u2200 i, g i =\u1d50[\u03bd i] f) : \u2016f\u2016 ^ p.toReal \u2264 \u2211 i, \u2016g i\u2016 ^ p.toReal`, with a mesh version in the same form. Derive the `C`/`b`/`B` bound from it only if it is still needed.",
+   "issue": "The general fact here is `\u2016f\u2016^p \u2264 \u2211 \u2016g\u1d62\u2016^p` for `\u03bc \u2264 \u2211 \u03bd\u1d62`, the inequality counterpart of `Lp.norm_rpow_eq_sum_of_ae_eq`. It appears only as the internal `have hsum`. The public theorem wraps it with parameters `C`, `b`, `B` and sign hypotheses, and `C` is never used at a value other than 1. The same packaging is repeated in `SimplicialMesh.norm_le_mul_of_norm_le_mul_of_sum_rpow_le` (SobolevSeminorm.lean:72).",
+   "line": 35
+  },
+  {
+   "evidence": "`W1p.integrable_inner_gradient_mul_value` (Analysis/Sobolev/W1p/Basic.lean:572) already gives integrability of this product for arbitrary `mu`, `Omega` and `v`. After `hint`, the proof here uses only `r'`, `e'` and `norm_lpPairing_apply_apply_le`, with no mesh facts.",
+   "file": "TauCeti/NumericalAnalysis/FiniteElement/SobolevSeminorm.lean",
+   "fix": "Prove a `W1p` lemma next to `W1p.integrable_inner_gradient_mul_value`, for general `mu`, `Omega` and `v : E`: `|\u222b x in Omega, \u27eaW1p.gradient f x, v\u27eb_\u211d * W1p.value g x \u2202mu| \u2264 \u2016v\u2016 * \u2016W1p.gradient f\u2016 * \u2016W1p.value g\u2016`. Obtain the cell estimate by applying it to the two restrictions with `v = EuclideanSpace.single l 1`.",
+   "issue": "`abs_setIntegral_gradient_mul_value_le` is H\u00f6lder's inequality for a directional derivative and a value in `W^{1,p}` and `W^{1,q}`, but it is stated only for a mesh cell, Lebesgue measure and a coordinate direction. The mesh is used only to replace the closed cell by the open cell and to restrict `r` and `e`.",
+   "line": 172
+  }
+ ],
+ "head_sha": "5d35d4098241713018bfd220744607a832a677e4",
+ "merge_base_sha": "9a5cc9ccf8e5dc29d6fd1e212de824ac8db53632",
+ "mode": "commit",
+ "model": "claude-opus-5-6",
+ "pr": 72361,
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "53807859ac36c655a5f39c29ca675fc11d56b645d0f5b2b52be8997528bd1e56",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "requested_effort": "high",
+ "round": 1,
+ "rubric": "generality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "02487018094168dbeefb5cc1a1cdaa1fb68b3438",
+ "rubrics_version": "ac4e934b5e7547bd",
+ "run_id": "r-20261231T224447Z-72361-generality-53b71c",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-31T22:44:47Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "`exists_taylorHood_fortin` is at the level the roadmap asks for, but four supporting statements are not at their natural generality. The issues are an unnecessary hypothesis term, a special case bundled beside a weakened general clause, a general inequality buried in a proof, and a mesh-specific H\u00f6lder lemma.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Sobolev",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/MixedAndNonconformingFiniteElements/README.md",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/NumericalAnalysis/FiniteElement/SobolevSeminorm.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/NumericalAnalysis/FiniteElement/Bubble/MiniElement.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Sobolev/W1p/Basic.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/NumericalAnalysis/FiniteElement/Lagrange/TaylorHood.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/NumericalAnalysis/FiniteElement/Lagrange",
+   "tool": "Grep"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 9,
+  "successful_calls": 9,
+  "total_calls": 9,
+  "trace_truncated": false
+ },
+ "transcript_blob": "5b4b5ff5618e0963ca87be51c9a704969282acac55357c82851842894ad9410a",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 47410
+  },
+  "cache_creation_input_tokens": 47410,
+  "cache_read_input_tokens": 215211,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 12,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 14211
+    },
+    "cache_creation_input_tokens": 14211,
+    "cache_read_input_tokens": 78582,
+    "input_tokens": 2,
+    "output_tokens": 2556,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 6272,
+  "output_tokens_details": {
+   "thinking_tokens": 2467
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
