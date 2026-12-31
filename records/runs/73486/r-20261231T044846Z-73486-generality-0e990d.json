@@ -1,0 +1,190 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.4505628,
+   "model": "claude-opus-5-6",
+   "returncode": 0,
+   "secs": 63.4,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 48827
+    },
+    "cache_creation_input_tokens": 48827,
+    "cache_read_input_tokens": 357859,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 14,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 15623
+      },
+      "cache_creation_input_tokens": 15623,
+      "cache_read_input_tokens": 95142,
+      "input_tokens": 2,
+      "output_tokens": 2563,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 6740,
+    "output_tokens_details": {
+     "thinking_tokens": 3158
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "api",
+ "base_ref_oid": "66a97bea044698a243b69e14ccddb6eb0f52fe4e",
+ "cli_dirty": false,
+ "cli_sha": "02487018094168dbeefb5cc1a1cdaa1fb68b3438",
+ "cost_usd": 0.450563,
+ "dedupe_key": "TauCetiProject/TauCeti|73486|75ababc823e91920fecf9efd8c179f6afcf1661e|generality|claude-opus-5-6|ac4e934b5e7547bd|production|1",
+ "diff_blob": "df283173fe1c9c8771aeb9ac2b9eab2fe93fb575f1beec498c6472fe07677e6a",
+ "diff_sha256": "df283173fe1c9c8771aeb9ac2b9eab2fe93fb575f1beec498c6472fe07677e6a",
+ "duration_s": 63.4,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`TauCeti.MeasureTheory.integrable_mul_of_condExp_le` (ConditionalLExpectation.lean:137) says: for `f` integrable and `m`-measurable, `q \u2265 0` integrable and `P[q | m] \u2264 C`, the product `f * q` is integrable. Apply it with `f = exp (t * S')`, where `S'` is the `m`-measurable representative already built in the proof, and `q = exp (t * X)`. The \u03c3-finiteness it needs is also already derived there. `supermartingale_prod_range` (Martingale/Product.lean:120) runs the same induction at a single level this way. The current proof instead uses `integrable_exp_mul_add_of_integrable_exp_two_mul` at Azuma.lean:104.",
+   "file": "TauCeti/Probability/Moments/Azuma.lean",
+   "fix": "Make the one-step lemma conclude `Integrable (fun \u03c9 \u21a6 exp (t * (S \u03c9 + X \u03c9))) \u03bc \u2227 mgf (fun \u03c9 \u21a6 S \u03c9 + X \u03c9) \u03bc t \u2264 K * mgf S \u03bc t`, dropping the `by_cases hSX` and correcting the docstring. State the induction at a fixed `t` with constants `K i`: `hS : Integrable (fun \u03c9 \u21a6 exp (t * S \u03c9)) \u03bc`, `hint : \u2200 i < n, Integrable (fun \u03c9 \u21a6 exp (t * Y i \u03c9)) \u03bc`, `hmgf : \u2200 i < n, \u03bc[fun \u03c9 \u21a6 exp (t * Y i \u03c9) | \u2131 i] \u2264\u1d50[\u03bc] fun _ \u21a6 K i`. Conclude integrability at `t` and `mgf (S + \u2211 Y i) \u03bc t \u2264 (\u220f i \u2208 range n, K i) * mgf S \u03bc t`. The sub-Gaussian theorems follow by taking `K i = exp (v i * t ^ 2 / 2)` for each `t`.",
+   "issue": "`integrable_exp_mul_and_mgf_add_sum_range_le` assumes `hS`, `hint` and `hmgf` for all `t`, and fixes the factors as `exp (v i * t ^ 2 / 2)`. The rates are used together only because integrability of `exp (t * (S + \u2211 Y))` is obtained by Cauchy-Schwarz at rate `2 * t`. At a single rate `t`, integrability already follows from the conditional bound, so the all-rates hypotheses are too strong. They exclude initial variables and increments with exponential moments only at some rates (sub-gamma, sub-exponential). The same gap affects `mgf_add_le_of_condExp_exp_mul_le` (SubGaussian/Basic.lean:60): it does not conclude integrability, and its docstring says `exp (t (S + X))` \"need not be\" integrable, which is false under its hypotheses.",
+   "line": 82
+  },
+  {
+   "evidence": "Both inputs are already proved in this file for predictable `A`: `integrable_exp_mul_of_mem_Icc_of_condExp_eq_zero` (line 143) and `Integrable.condExp_exp_mul_le` (line 224). Lines 246-256 use only `hint` and the conditional bound `h`. A grep for `HasCondSubgaussianMGF` finds only the forward direction in Mathlib (`ae_trim_condExp_le`, `ae_condExp_le`, SubGaussian.lean:562-570) and no converse in Mathlib or TauCeti.",
+   "file": "TauCeti/Probability/Moments/SubGaussian/Hoeffding.lean",
+   "fix": "Extract the general converse of Mathlib's `HasCondSubgaussianMGF.ae_condExp_le`: from `\u2200 t, Integrable (fun \u03c9 \u21a6 exp (t * X \u03c9)) \u03bc` and `\u2200 t, \u03bc[fun \u03c9 \u21a6 exp (t * X \u03c9) | m] \u2264\u1d50[\u03bc] fun _ \u21a6 exp (c * t ^ 2 / 2)`, conclude `HasCondSubgaussianMGF m hm X c \u03bc`. Then state the Hoeffding theorem with `hX : Integrable X \u03bc`, `hA : AEStronglyMeasurable[m] A \u03bc`, `hbound : \u2200\u1d50 \u03c9 \u2202\u03bc, X \u03c9 \u2208 Set.Icc (A \u03c9) (A \u03c9 + c)`, and parameter `(\u2016c\u2016\u208a / 2) ^ 2`. The constant interval is the case `A = fun _ \u21a6 a`, `c = b - a`.",
+   "issue": "`hasCondSubgaussianMGF_of_mem_Icc_of_condExp_eq_zero` still requires a constant interval `[a, b]`. Its proof is `Integrable.condExp_exp_mul_le` specialised to `A := fun _ \u21a6 a`, followed by a kernel transfer that never uses the interval. The predictable-interval version, which is the point of this PR, is therefore missing for Mathlib's `HasCondSubgaussianMGF`. The transfer from a conditional exponential-moment bound to the kernel predicate is also buried in this special case.",
+   "line": 240
+  }
+ ],
+ "head_sha": "75ababc823e91920fecf9efd8c179f6afcf1661e",
+ "merge_base_sha": "66a97bea044698a243b69e14ccddb6eb0f52fe4e",
+ "mode": "commit",
+ "model": "claude-opus-5-6",
+ "pr": 73486,
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "reactivation",
+ "prompt_sha256": "93774895cde72903eb5d670b0ceeb35a20295ff1999d02686b8f0cba402541aa",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "requested_effort": "high",
+ "round": 1,
+ "rubric": "generality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "02487018094168dbeefb5cc1a1cdaa1fb68b3438",
+ "rubrics_version": "ac4e934b5e7547bd",
+ "run_id": "r-20261231T044846Z-73486-generality-0e990d",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-31T04:48:46Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "The core induction assumes exponential moments at every rate, although an existing in-repo lemma makes a single rate enough. The kernel-predicate form of conditional Hoeffding is stated only for constant intervals, although the PR proves the predictable-interval bound it rests on.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": ".",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "roadmap",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/Moments/Bernstein/Freedman.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/MeasureTheory/Function/ConditionalLExpectation.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/Martingale/Product.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/Moments/SubGaussian/Hoeffding.lean",
+   "tool": "Read"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 10,
+  "successful_calls": 10,
+  "total_calls": 10,
+  "trace_truncated": false
+ },
+ "transcript_blob": "da45ff82b53530634f9a7838e5f44e1156413e048d0fc76de83dc757d6065e15",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 48827
+  },
+  "cache_creation_input_tokens": 48827,
+  "cache_read_input_tokens": 357859,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 14,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 15623
+    },
+    "cache_creation_input_tokens": 15623,
+    "cache_read_input_tokens": 95142,
+    "input_tokens": 2,
+    "output_tokens": 2563,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 6740,
+  "output_tokens_details": {
+   "thinking_tokens": 3158
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
