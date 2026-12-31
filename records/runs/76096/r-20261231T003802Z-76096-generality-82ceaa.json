@@ -1,0 +1,222 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 1.21032,
+   "model": "claude-opus-5-6",
+   "returncode": 0,
+   "secs": 72.5,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 193058
+    },
+    "cache_creation_input_tokens": 193058,
+    "cache_read_input_tokens": 404270,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 14,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 38526
+      },
+      "cache_creation_input_tokens": 38526,
+      "cache_read_input_tokens": 157841,
+      "input_tokens": 2,
+      "output_tokens": 2990,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 8206,
+    "output_tokens_details": {
+     "thinking_tokens": 4197
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "api",
+ "base_ref_oid": "454fb9bf9e66b47ee768e8cc4761c5f3cf6741db",
+ "cli_dirty": false,
+ "cli_sha": "781903955cbcf967a3811cb1936cd41afde31ad2",
+ "cost_usd": 1.21032,
+ "dedupe_key": "TauCetiProject/TauCeti|76096|e0770682052389e7f5b62db135c3e3a593c9c2e7|generality|claude-opus-5-6|ac4e934b5e7547bd|production|1",
+ "diff_blob": "10ab0005e3c8550b2326bc8a73ee45820cef6388924daa41c1a5059689e84bc2",
+ "diff_prompt_sha256": "e8652305c11235dea4c97a5e2886f0f98d407ec54672b9a8e1cf74387ad8c367",
+ "diff_prompt_truncated": true,
+ "diff_sha256": "10ab0005e3c8550b2326bc8a73ee45820cef6388924daa41c1a5059689e84bc2",
+ "duration_s": 72.5,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "The proof takes only `\u27e8hp, hirr, -\u27e9 := h.irreducible_map` from the evidence; the rest is the content/primitive-part argument on `f`. A grep for `irreducible_iff_irreducible_map_cast` shows the three listed sites each composing it with `Monic.irreducible_of_irreducible_map (Int.castRingHom (ZMod _))`. A grep for `irreducible_of_irreducible_map` in TauCeti and Mathlib finds no version that covers non-primitive `f` and concludes over `\u211a`.",
+   "file": "TauCeti/FieldTheory/GaloisGroups/Certificate/Evidence.lean",
+   "fix": "State the criterion at the polynomial level, outside `Certificate/`, e.g. `theorem Polynomial.irreducible_map_rat_of_irreducible_map_zmod {f : \u2124[X]} (p : \u2115) [Fact p.Prime] (hlc : \u00ac (p : \u2124) \u2223 f.leadingCoeff) (h : Irreducible (f.map (Int.castRingHom (ZMod p)))) : Irreducible (f.map (Int.castRingHom \u211a))`. Derive `HasFactorDegrees.irreducible_map_rat` from it in one line and use it at the three inline monic copies.",
+   "issue": "`HasFactorDegrees.irreducible_map_rat` contains the whole proof of a general criterion: if `p` does not divide the leading coefficient and `f mod p` is irreducible, then `f` is irreducible over `\u211a`. It is available only through the certificate structure `HasFactorDegrees f p {n}`, whose good-prime (discriminant) field the proof never uses. Callers holding a plain irreducible reduction cannot use it and still inline the monic special case: `FieldTheory/GaloisGroups/Reduction.lean:357`, `FieldTheory/GaloisGroups/Symmetric/Realization.lean:67`, `Examples/NumberTheory/ModularForms/LevelOne/WeightSixty.lean:244`.",
+   "line": 156
+  },
+  {
+   "evidence": "`Evidence.lean:90-91` and `Reduction.lean:169-170` both run `natDegree_map_eq_iff.mpr (.inl (by simpa [ZMod.intCast_zmod_eq_zero_iff_dvd] using hlc))`. `Generic.lean:47-49` and `Reduction.lean:308-310` both run `(natDegree_map_eq_iff.mp hdegq).resolve_right (by omega)`. A grep for `sum_factorDegrees` finds only the monic lemma and the `natDegree_map` form in the polynomial API.",
+   "file": "TauCeti/FieldTheory/GaloisGroups/Certificate/Evidence.lean",
+   "fix": "In `FactorDegrees.lean`, add `sum_factorDegrees_eq_natDegree (hlc : \u00ac (p : \u2124) \u2223 f.leadingCoeff) : (f.factorDegrees p).sum = f.natDegree`, its converse for `f.natDegree \u2260 0`, and `factorDegrees_eq_singleton_natDegree_iff (hlc) : f.factorDegrees p = {f.natDegree} \u2194 Irreducible (f.map _)`. Derive the two `Monic` lemmas and `HasFactorDegrees.sum_eq_natDegree` from these, replace the inline arguments, and point the Merging docstring at the general lemma.",
+   "issue": "The non-monic degree-sum fact (`p \u2224 leadingCoeff` implies the factor degrees sum to `f.natDegree`) is proved only for the wrapper `HasFactorDegrees.sum_eq_natDegree`. The polynomial API in `RingTheory/Polynomial/FactorDegrees.lean` still has only the monic cases `Monic.sum_factorDegrees` (line 157) and `Monic.factorDegrees_eq_singleton_iff_irreducible` (line 192). As a result the general facts are re-derived inline. `GaloisGroups/Reduction.lean:169-171` re-proves the non-monic singleton criterion. `GaloisGroups/Reduction.lean:304-310` and `Certificate/Generic.lean:44-49` repeat the same converse argument (full degree sum implies `p \u2224 leadingCoeff`). The docstring of the generalized family theorem in `NumberField/Frobenius/Merging.lean:80-82` can still only explain how to build `\u03c1` for monic families.",
+   "line": 86
+  }
+ ],
+ "head_sha": "e0770682052389e7f5b62db135c3e3a593c9c2e7",
+ "merge_base_sha": "400c973755de58fa2b4774520d5ba0c5e58c7359",
+ "mode": "commit",
+ "model": "claude-opus-5-6",
+ "pr": 76096,
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "5ba93f99714ff534f0c38c601964ba301a64062145a95cc31d69acdb35ca2bbc",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "requested_effort": "high",
+ "round": 1,
+ "rubric": "generality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "781903955cbcf967a3811cb1936cd41afde31ad2",
+ "rubrics_version": "ac4e934b5e7547bd",
+ "run_id": "r-20261231T003802Z-76096-generality-82ceaa",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-31T00:38:02Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "The density, Dedekind, merging and normalization statements sit at a natural level. Two general facts about integral polynomials at degree-preserving primes are proved only inside the certificate wrapper or inline, while the polynomial-level API keeps just their monic special cases.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "diff.txt",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "diff.txt",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "diff.txt",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/FieldTheory/GaloisGroups/Certificate/Routes.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/Frobenius.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/Polynomial/FactorDegrees.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/Polynomial/Resultant/Discriminant.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/NumberTheory/NumberField/Minpoly.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": ".",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/Polynomial/Monic/Normalization.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/NumberTheory/NumberField/WorkedExamples/Cubic23/Splitting.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 16,
+  "successful_calls": 16,
+  "total_calls": 16,
+  "trace_truncated": false
+ },
+ "transcript_blob": "99190b1ba3c07ae96da8cfe012497a04071832e63f4a1b2cc282d0e27acd0ae5",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 193058
+  },
+  "cache_creation_input_tokens": 193058,
+  "cache_read_input_tokens": 404270,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 14,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 38526
+    },
+    "cache_creation_input_tokens": 38526,
+    "cache_read_input_tokens": 157841,
+    "input_tokens": 2,
+    "output_tokens": 2990,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 8206,
+  "output_tokens_details": {
+   "thinking_tokens": 4197
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
