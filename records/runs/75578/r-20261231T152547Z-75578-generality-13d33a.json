@@ -1,0 +1,187 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.6189418,
+   "model": "claude-opus-5-6",
+   "returncode": 0,
+   "secs": 80.2,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 70873
+    },
+    "cache_creation_input_tokens": 70873,
+    "cache_read_input_tokens": 342144,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 12,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 55206
+      },
+      "cache_creation_input_tokens": 55206,
+      "cache_read_input_tokens": 97166,
+      "input_tokens": 4,
+      "output_tokens": 3766,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 9805,
+    "output_tokens_details": {
+     "thinking_tokens": 6304
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "api",
+ "base_ref_oid": "301569e5a4701de7424ab19826b61b2d1971270b",
+ "cli_dirty": false,
+ "cli_sha": "02487018094168dbeefb5cc1a1cdaa1fb68b3438",
+ "cost_usd": 0.618942,
+ "dedupe_key": "TauCetiProject/TauCeti|75578|73eb231b14000a937484d8d064561667492fedbd|generality|claude-opus-5-6|ac4e934b5e7547bd|production|1",
+ "diff_blob": "57c71db09f38b163497e07293cdc0f042911fc8d442cc0b85cc1352ce09690ef",
+ "diff_sha256": "57c71db09f38b163497e07293cdc0f042911fc8d442cc0b85cc1352ce09690ef",
+ "duration_s": 80.2,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`X * A\u1d34 = 0` iff `A * X\u1d34 = 0` by `conjTranspose_mul`. The columns of `X\u1d34` then lie in `ker A \u2264 ker B`, so `B * X\u1d34 = 0` and `X * B\u1d34 = 0`. Conversely, if `A *\u1d65 v = 0`, take `X = replicateRow n (star v)`. Hermitian-ness is used in the current proofs only to replace `A\u1d34` by `A` and `B\u1d34` by `B`.",
+   "file": "TauCeti/LinearAlgebra/Matrix/Rank/Kernel/ConjTranspose.lean",
+   "fix": "Over `[CommSemiring R] [StarRing R]`, for `A : Matrix m\u2081 n R` and `B : Matrix m\u2082 n R`, prove `ker A.mulVecLin \u2264 ker B.mulVecLin \u2192 X * A\u1d34 = 0 \u2192 X * B\u1d34 = 0`, and `ker A.mulVecLin \u2264 ker B.mulVecLin \u2194 \u2200 X : Matrix n n R, X * A\u1d34 = 0 \u2192 X * B\u1d34 = 0`. Then obtain the Hermitian versions by rewriting with `hA.eq` and `hB.eq`. The star-free core `A * Y = 0 \u2192 B * Y = 0` can be its own lemma.",
+   "issue": "`IsHermitian.mul_eq_zero_of_ker_mulVecLin_le` is proved only for square Hermitian `A`, `B`, but the argument is a general fact about rectangular matrices. The same applies to `IsHermitian.mul_eq_zero_iff_of_ker_mulVecLin_eq` (line 117) and `IsHermitian.ker_mulVecLin_le_iff_forall_mul_eq_zero` (line 126). The `Field` section of this file already proves the rectangular `\u1d34` statement first and derives the Hermitian case by `simpa only [hA.eq, hB.eq]`; the `CommSemiring` section does not.",
+   "line": 97
+  },
+  {
+   "evidence": "The proof rewrites both sides to `c * (star \u03c8 \u2b1d\u1d65 \u03c8)` and `c * (star \u03c6 \u2b1d\u1d65 \u03c6)` via `heq`, so `rw [heq \u03c8 h\u03c8 \u03c8 h\u03c8, heq \u03c6 h\u03c6 \u03c6 h\u03c6, hnorm]` closes the goal.",
+   "file": "TauCeti/Analysis/CStarAlgebra/QuantumSpin/TopologicalOrder/Basic.lean",
+   "fix": "Replace `h\u03c81` and `h\u03c61` with the single hypothesis `hnorm : star \u03c8 \u2b1d\u1d65 \u03c8 = star \u03c6 \u2b1d\u1d65 \u03c6`, and rename the lemma accordingly. Unit vectors are the case `h\u03c81.trans h\u03c61.symm`.",
+   "issue": "`IsLocallyIndistinguishable.star_dotProduct_mulVec_eq_of_unit` assumes both `star \u03c8 \u2b1d\u1d65 \u03c8 = 1` and `star \u03c6 \u2b1d\u1d65 \u03c6 = 1`, but only the equality of the two values matters. As stated, it cannot be applied to unnormalized vectors of equal norm, such as this PR's own code vectors `w4u0` and `w4u1`, which both have squared norm 2.",
+   "line": 148
+  },
+  {
+   "evidence": "The `hP0` block uses only `mul_inclusion_sub_localExpectation_mul`, which is stated for idempotents over a characteristic-zero star field, `IsIdempotentElem.mul_mul_eq_mul_of_commute` (`TauCeti/Algebra/Group/Idempotent.lean:65`) and `hcomm`. `Q`, `hQ`, `htqo2` and self-adjointness of `P` first appear after `hP0`.",
+   "file": "TauCeti/Analysis/CStarAlgebra/QuantumSpin/TopologicalOrder/Basic.lean",
+   "fix": "Extract it into the `CharZero` part of `TQO1Field`: `theorem IsLocallyIndistinguishable.inclusion_sub_localExpectation_mul_eq_zero (h : IsLocallyIndistinguishable hA P) (hP : IsIdempotentElem P) (hcomm : Commute (inclusion hA O) P) : inclusion hA (O - localExpectation hA P O \u2022 1) * P = 0` over `[Field R] [StarRing R] [CharZero R]`. Then use it in the combined theorem.",
+   "issue": "The first conjunct of `annihilates_local_sub_localExpectation_of_commute`, `inclusion hA (O - localExpectation hA P O \u2022 1) * P = 0`, is a pure TQO-1 fact. It is only available bundled with `Q`, `hQ : Q.PosSemidef`, `htqo2`, a star-ordered field and `IsStarProjection P`, none of which its proof needs. A user with only TQO-1 cannot get it without supplying an irrelevant `Q`.",
+   "line": 511
+  }
+ ],
+ "head_sha": "73eb231b14000a937484d8d064561667492fedbd",
+ "merge_base_sha": "301569e5a4701de7424ab19826b61b2d1971270b",
+ "mode": "commit",
+ "model": "claude-opus-5-6",
+ "pr": 75578,
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "68f1cba0fe166ee71489ebec7e6aa36cc6056c2515478969b49b0e8a00e85a7d",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "requested_effort": "high",
+ "round": 1,
+ "rubric": "generality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "02487018094168dbeefb5cc1a1cdaa1fb68b3438",
+ "rubrics_version": "ac4e934b5e7547bd",
+ "run_id": "r-20261231T152547Z-75578-generality-13d33a",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-31T15:25:47Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "Most statements are at a natural level. Three are too narrow: the annihilation-transfer lemmas assume Hermitian square matrices for a rectangular fact, one TQO-1 consequence assumes unit vectors where equal norms suffice, and another is bundled with TQO-2 hypotheses it does not use.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/Matrix/Range.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "roadmap",
+   "tool": "Glob"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": ".",
+   "tool": "Grep"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 8,
+  "successful_calls": 7,
+  "total_calls": 8,
+  "trace_truncated": false
+ },
+ "transcript_blob": "1af11b4c44f4eb33e2c38df675e414e4cba3121994047d9d6312d1349911aa1c",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 70873
+  },
+  "cache_creation_input_tokens": 70873,
+  "cache_read_input_tokens": 342144,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 12,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 55206
+    },
+    "cache_creation_input_tokens": 55206,
+    "cache_read_input_tokens": 97166,
+    "input_tokens": 4,
+    "output_tokens": 3766,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 9805,
+  "output_tokens_details": {
+   "thinking_tokens": 6304
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}

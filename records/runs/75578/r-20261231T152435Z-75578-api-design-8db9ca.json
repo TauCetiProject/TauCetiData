@@ -1,0 +1,199 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.45666700000000005,
+   "model": "claude-opus-5-6",
+   "returncode": 0,
+   "secs": 72.1,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 43580
+    },
+    "cache_creation_input_tokens": 43580,
+    "cache_read_input_tokens": 349435,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 10,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 21465
+      },
+      "cache_creation_input_tokens": 21465,
+      "cache_read_input_tokens": 103614,
+      "input_tokens": 2,
+      "output_tokens": 2985,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 8442,
+    "output_tokens_details": {
+     "thinking_tokens": 4886
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "api",
+ "base_ref_oid": "301569e5a4701de7424ab19826b61b2d1971270b",
+ "cli_dirty": false,
+ "cli_sha": "02487018094168dbeefb5cc1a1cdaa1fb68b3438",
+ "cost_usd": 0.456667,
+ "dedupe_key": "TauCetiProject/TauCeti|75578|73eb231b14000a937484d8d064561667492fedbd|api-design|claude-opus-5-6|ac4e934b5e7547bd|production|1",
+ "diff_blob": "57c71db09f38b163497e07293cdc0f042911fc8d442cc0b85cc1352ce09690ef",
+ "diff_sha256": "57c71db09f38b163497e07293cdc0f042911fc8d442cc0b85cc1352ce09690ef",
+ "duration_s": 72.1,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "In-repo equivalence relations tag all three, e.g. `Cohomologous.refl/symm/trans` (TauCeti/Algebra/CrossedProduct/Cohomologous.lean:88,93,102) and `GaugeEquivalent.refl/symm/trans` (TauCeti/Algebra/Cluster/Seed/Gauge.lean:89,94,106).",
+   "file": "TauCeti/Analysis/CStarAlgebra/QuantumSpin/TopologicalOrder/Basic.lean",
+   "fix": "Add `@[trans]` to `ReducedKernelsAgree.trans`.",
+   "issue": "`ReducedKernelsAgree.refl` is tagged `@[simp, refl]` and `ReducedKernelsAgree.symm` is tagged `@[symm]`, but `ReducedKernelsAgree.trans` has no `@[trans]`. The `trans` tactic therefore cannot use this equivalence relation, while `rfl` and `symm` can.",
+   "line": 0
+  },
+  {
+   "evidence": "The other evaluation rules for `partialTrace` in this file are simp: `partialTrace_zero`, `_add`, `_smul`, `_neg`, `_sub`, `_one`, `_self`, `_inclusion`. `partialTrace_single` has the same `if \u2026 then single \u2026 else 0` right-hand side as the two tagged lemmas in Trace/Partial.lean:110 and :312.",
+   "file": "TauCeti/Analysis/CStarAlgebra/QuantumSpin/LocalAlgebra.lean",
+   "fix": "Tag `partialTrace_single` with `@[simp]`.",
+   "issue": "`partialTrace_single` evaluates the partial trace on matrix units but is not `@[simp]`. The PR tags both underlying lemmas, `Matrix.partialTraceRight_single` and `Matrix.partialTraceLeft_single`, as simp. Since `partialTrace` has an unexposed body, `simp` cannot reach those lemmas through it, so matrix units stay stuck at the quantum-spin level.",
+   "line": 361
+  },
+  {
+   "evidence": "mathlib/Mathlib/Data/Matrix/Basis.lean:106: `diagonal (Pi.single i r) = single i i r`. mathlib/Mathlib/Algebra/Group/Indicator.lean:222-225: `@[to_additive (attr := simp)] mulIndicator_singleton`. The lemma's own proof begins by rewriting the indicator away and then applies `partialTrace_single`.",
+   "file": "TauCeti/Analysis/CStarAlgebra/QuantumSpin/LocalAlgebra.lean",
+   "fix": "Delete it and have Examples.lean rewrite with `Set.indicator_singleton`, `Matrix.diagonal_single` and `partialTrace_single`. Alternatively, restate it for `Matrix.diagonal (Pi.single \u03c3\u2080 a)` with arbitrary `a`, so that name and statement agree. Update the module docstring to match.",
+   "issue": "`partialTrace_diagonal_single` is a misleading public lemma. Its name follows Mathlib's `Matrix.diagonal_single`, which is about `diagonal (Pi.single i r)`, but its statement is about `diagonal (Set.indicator {\u03c3\u2080} 1)`. That is not simp-normal, because `Set.indicator_singleton` is simp and rewrites it to `Pi.single`, so the lemma stops matching after `simp`. It is also only the `s = t`, `a = 1` case of `partialTrace_single`, and its only uses are two rewrites in Examples.lean (lines 77 and 165).",
+   "line": 377
+  },
+  {
+   "evidence": "Ker.lean:129-130 has `@[simp] theorem ker_units_smul`. The PR already uses simp with a `c \u2260 0` side condition for the same kind of rule in `reducedKernelsAgree_smul_left`, `reducedKernelsAgree_smul_right`, `isLocallyIndistinguishable_smul_iff` and `localExpectation_smul_left`.",
+   "file": "TauCeti/LinearAlgebra/LinearMap/Ker.lean",
+   "fix": "Tag `ker_smul_of_ne_zero` with `@[simp]`. Also tag `Matrix.ker_mulVecLin_smul` (TauCeti/LinearAlgebra/Matrix/MulVec/Kernel.lean:113) if its left-hand side is simp-normal; otherwise the `LinearMap` lemma should cover it after `map_smul`.",
+   "issue": "`LinearMap.ker_smul_of_ne_zero` is a normal-form lemma (`ker (c \u2022 f) = ker f`) without `@[simp]`, although the lemma directly above it, `LinearMap.ker_units_smul`, has the attribute. As a result `simp` removes unit scalars from kernels but not nonzero ones, even when `c \u2260 0` is available.",
+   "line": 138
+  }
+ ],
+ "head_sha": "73eb231b14000a937484d8d064561667492fedbd",
+ "merge_base_sha": "301569e5a4701de7424ab19826b61b2d1971270b",
+ "mode": "commit",
+ "model": "claude-opus-5-6",
+ "pr": 75578,
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "bf831c2e07ea969dc6c51da95fdb6796aaa2e98339fe75b9bfeb69b3eb4d5010",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "requested_effort": "high",
+ "round": 1,
+ "rubric": "api-design",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "02487018094168dbeefb5cc1a1cdaa1fb68b3438",
+ "rubrics_version": "ac4e934b5e7547bd",
+ "run_id": "r-20261231T152435Z-75578-api-design-8db9ca",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-31T15:24:35Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "The TQO-1/TQO-2 API covers the roadmap's named statements with bodies hidden and no compatibility layer. Three characteristic lemmas lack the automation their siblings carry, and `partialTrace_diagonal_single` is a misnamed special case that is not in simp-normal form.",
+ "tool_trace": [
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/CStarAlgebra/QuantumSpin/LocalAlgebra.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "roadmap",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/Matrix/Trace/Partial.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/Matrix",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 9,
+  "successful_calls": 8,
+  "total_calls": 9,
+  "trace_truncated": false
+ },
+ "transcript_blob": "ffe276e37ffbf50a627a9c24d5099917c06fa4446382d825ae35de7660601691",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 43580
+  },
+  "cache_creation_input_tokens": 43580,
+  "cache_read_input_tokens": 349435,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 10,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 21465
+    },
+    "cache_creation_input_tokens": 21465,
+    "cache_read_input_tokens": 103614,
+    "input_tokens": 2,
+    "output_tokens": 2985,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 8442,
+  "output_tokens_details": {
+   "thinking_tokens": 4886
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
