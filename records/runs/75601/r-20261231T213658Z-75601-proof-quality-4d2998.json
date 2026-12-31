@@ -1,0 +1,221 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.7231786,
+   "model": "claude-opus-5-6",
+   "returncode": 0,
+   "secs": 71.8,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 78328
+    },
+    "cache_creation_input_tokens": 78328,
+    "cache_read_input_tokens": 782033,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 18,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 3535
+      },
+      "cache_creation_input_tokens": 3535,
+      "cache_read_input_tokens": 159562,
+      "input_tokens": 2,
+      "output_tokens": 2631,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 8753,
+    "output_tokens_details": {
+     "thinking_tokens": 4007
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "api",
+ "base_ref_oid": "e2c8ac2987a2e87e2003d6742532d36824f7ad20",
+ "cli_dirty": false,
+ "cli_sha": "02487018094168dbeefb5cc1a1cdaa1fb68b3438",
+ "cost_usd": 0.723179,
+ "dedupe_key": "TauCetiProject/TauCeti|75601|f9794be0e3543ea7e0fd2cf52ca07f45f1d9cf92|proof-quality|claude-opus-5-6|ac4e934b5e7547bd|production|1",
+ "diff_blob": "60e10d520303c03697085e80f7b2014ca4c51bdffff6bc3fb23a851ca930b70f",
+ "diff_prompt_sha256": "d7d6122a3b05d51a9c1227ca879320cb5afca99e27905ee7a01f70186ac5daf3",
+ "diff_prompt_truncated": true,
+ "diff_sha256": "60e10d520303c03697085e80f7b2014ca4c51bdffff6bc3fb23a851ca930b70f",
+ "duration_s": 71.8,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "Line 539: `exact \u27e8fun h g => h \u25b8 \u03c1'.averageMap_invariant \u03c8 g, fun h => \u03c1'.averageMap_id \u03c8 h\u27e9`. Mathlib states these as `averageMap \u03c1 v \u2208 invariants \u03c1` and `(hv : v \u2208 invariants \u03c1)`, while the goal and `h` are stated with `\u03c1 h *\u1d65 \u03c8`.",
+   "file": "TauCeti/Analysis/CStarAlgebra/QuantumSpin/QuantumDoubleModel/Gauge.lean",
+   "fix": "Add `have h\u03c1' (g : H) (x) : \u03c1' g x = \u03c1 g *\u1d65 x := by simp [\u03c1', \u03c6, Matrix.toLinAlgEquiv'_apply]`. Then rewrite with `Representation.mem_invariants` and `h\u03c1'` in both directions, e.g. `simpa only [h\u03c1', h] using \u03c1'.averageMap_invariant \u03c8 g`.",
+   "issue": "The last line of `lift_average_mulVec_eq_self_iff` passes between `\u03c1' g \u03c8 = \u03c8` and `\u03c1 g *\u1d65 \u03c8 = \u03c8` with no rewrite. Both directions silently unfold the local `let`s `\u03c1'` and `\u03c6`, the `MonoidHom.comp`, `toLinAlgEquiv'`, and membership in `\u03c1'.invariants`; the first also hides this behind `\u25b8`. Both fixed-point theorems, `vertexProj_mulVec_eq_self_iff` and `gaugeProj_mulVec_eq_self_iff`, depend on it.",
+   "line": 539
+  },
+  {
+   "evidence": "`hsub (g : G) : vertexOp .. \u2208 (...).range := vertexOp_mem_range_inclusionUniv src tgt v g`, whose statement is `\u2208 Set.range (...)`. Mathlib's `Algebra/Star/Subalgebra.lean:785` defines `StarAlgHom.range` via `\u03c6.toAlgHom.range`, and that file has no `mem_range` or `coe_range` lemma for it.",
+   "file": "TauCeti/Analysis/CStarAlgebra/QuantumSpin/QuantumDoubleModel/Support.lean",
+   "fix": "Avoid the subalgebra: `choose x hx using fun g => vertexOp_mem_range_inclusionUniv src tgt v g`, then give the preimage `(Fintype.card G : \u2102)\u207b\u00b9 \u2022 \u2211 g, x g` and close with `simp [map_smul, map_sum, hx]`. Alternatively, prove an explicit lemma `y \u2208 \u03c6.range \u2194 y \u2208 Set.range \u03c6` for `StarAlgHom` and rewrite with it.",
+   "issue": "`vertexProj_mem_range_inclusionUniv` identifies `Set.range (A.inclusionUniv)` with the star subalgebra `(A.inclusionUniv).range` by definitional unfolding, twice and without comment. `hsub` is proved by a term of the `Set.range` type, and the final `exact` at lines 99-100 uses subalgebra membership to close a `Set.range` goal. This depends on how `StarAlgHom.range` is built from `toAlgHom.range`.",
+   "line": 98
+  },
+  {
+   "evidence": "`gaugeOp := edgeOp.comp (gaugeToEdge src tgt)` (line 385), `gaugePerm := edgePerm.comp (gaugeToEdge src tgt)` (line 133), `edgeOp := permMatrixHom.comp edgePerm` (line 158). None of the three proofs rewrites with `MonoidHom.comp_apply` or the available `_def`/bridge lemmas.",
+   "file": "TauCeti/Analysis/CStarAlgebra/QuantumSpin/QuantumDoubleModel/Gauge.lean",
+   "fix": "Use the lemmas. Line 411: `rw [gaugeOp_eq_permMatrixHom_gaugePerm, permMatrixHom_apply, diagonal_mul_permMatrix, Equiv.Perm.inv_def, Equiv.symm_symm]`, mirroring `diagonal_mul_edgeOp`. Line 170: `rw [edgeOp_def, Matrix.permMatrixHom_mulVec_single]`. Line 554: `simpa only [MonoidHom.comp_apply, MonoidHom.mulSingle_apply] using ...`.",
+   "issue": "`diagonal_mul_gaugeOp` is proved by the bare term `diagonal_mul_edgeOp (gaugeToEdge src tgt a) d`. It relies on `gaugeOp` and `gaugePerm` both unfolding through `MonoidHom.comp`, although this PR adds the explicit bridge `gaugeOp_eq_permMatrixHom_gaugePerm`. The same pattern appears in `edgeOp_mulVec_single` (line 170), which skips `edgeOp_def`, and in `vertexProj_mulVec_single_ne_zero` (line 554), which matches `gaugePerm src tgt (Pi.mulSingle v g)` against `((gaugePerm src tgt).comp (MonoidHom.mulSingle _ v)) g` by unfolding.",
+   "line": 411
+  },
+  {
+   "evidence": "Line 203: `private def projSectorGen ... := \u27e8P i, Subring.subset_closure \u27e8i, rfl\u27e9\u27e9`. The goal after `Subtype.ext` is `\u2191(projSectorGen P i * projSectorGen P i) = \u2191(projSectorGen P i)`, but the supplied term is `P i * P i = P i`.",
+   "file": "TauCeti/RingTheory/Idempotents/Refinement.lean",
+   "fix": "Add a private simp lemma `coe_projSectorGen : (projSectorGen P i : R) = P i := rfl` and a private `isIdempotentElem_projSectorGen (hi : IsIdempotentElem (P i)) : IsIdempotentElem (projSectorGen P i)`, proved by `Subtype.ext (by simpa using hi.eq)`. Use them at lines 235, 255, 291 and 295.",
+   "issue": "`Subtype.ext (hidem i).eq` proves idempotence of `projSectorGen P i` by unfolding the private definition, `IsIdempotentElem`, and the subring's coerced multiplication, with no lemma or comment. The same step is repeated at line 291 as `Subtype.ext hi.eq`. `projSectorGen` has no coercion lemma, so lines 235 and 295 also unfold it by name.",
+   "line": 255
+  }
+ ],
+ "head_sha": "f9794be0e3543ea7e0fd2cf52ca07f45f1d9cf92",
+ "merge_base_sha": "e2c8ac2987a2e87e2003d6742532d36824f7ad20",
+ "mode": "commit",
+ "model": "claude-opus-5-6",
+ "pr": 75601,
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "d96c2d96835a148a0d3082f5746183a53e485e2412e1d21ee3196eb57e1785f9",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "requested_effort": "high",
+ "round": 1,
+ "rubric": "proof-quality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "02487018094168dbeefb5cc1a1cdaa1fb68b3438",
+ "rubrics_version": "ac4e934b5e7547bd",
+ "run_id": "r-20261231T213658Z-75601-proof-quality-4d2998",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-31T21:36:58Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "Proofs are mostly short and well factored, but four places close goals by undocumented definitional equality across wrappers (`Representation`/`toLinAlgEquiv'`, `StarAlgHom.range`, `MonoidHom.comp`, a subring coercion). Each needs an explicit rewrite or bridge lemma.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "diff.txt",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "diff.txt",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "diff.txt",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "diff.txt",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/CStarAlgebra/QuantumSpin/QuantumDoubleModel/Gauge.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Star/Subalgebra.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Star/Subalgebra.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/Matrix/ToLin.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/BigOperators",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/Matrix/Permutation.lean",
+   "tool": "Grep"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 13,
+  "successful_calls": 13,
+  "total_calls": 13,
+  "trace_truncated": false
+ },
+ "transcript_blob": "9cabde37a3f9f9ba653333564aa869fd9e94cdfe1c53827c0af7fec3d78b54dc",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 78328
+  },
+  "cache_creation_input_tokens": 78328,
+  "cache_read_input_tokens": 782033,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 18,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 3535
+    },
+    "cache_creation_input_tokens": 3535,
+    "cache_read_input_tokens": 159562,
+    "input_tokens": 2,
+    "output_tokens": 2631,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 8753,
+  "output_tokens_details": {
+   "thinking_tokens": 4007
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}

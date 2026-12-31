@@ -1,0 +1,256 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.9232560000000001,
+   "model": "claude-opus-5-6",
+   "returncode": 0,
+   "secs": 88.8,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 101831
+    },
+    "cache_creation_input_tokens": 101831,
+    "cache_read_input_tokens": 1000305,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 20,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 1071
+      },
+      "cache_creation_input_tokens": 1071,
+      "cache_read_input_tokens": 185529,
+      "input_tokens": 2,
+      "output_tokens": 2385,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 10698,
+    "output_tokens_details": {
+     "thinking_tokens": 4708
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "api",
+ "base_ref_oid": "e2c8ac2987a2e87e2003d6742532d36824f7ad20",
+ "cli_dirty": false,
+ "cli_sha": "02487018094168dbeefb5cc1a1cdaa1fb68b3438",
+ "cost_usd": 0.923256,
+ "dedupe_key": "TauCetiProject/TauCeti|75601|f9794be0e3543ea7e0fd2cf52ca07f45f1d9cf92|generality|claude-opus-5-6|ac4e934b5e7547bd|production|1",
+ "diff_blob": "60e10d520303c03697085e80f7b2014ca4c51bdffff6bc3fb23a851ca930b70f",
+ "diff_prompt_sha256": "d7d6122a3b05d51a9c1227ca879320cb5afca99e27905ee7a01f70186ac5daf3",
+ "diff_prompt_truncated": true,
+ "diff_sha256": "60e10d520303c03697085e80f7b2014ca4c51bdffff6bc3fb23a851ca930b70f",
+ "duration_s": 88.8,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`sum_one_sub_eq_sum_card_nsmul_projSector`, `completeOrthogonalIdempotents_projSector` and the existing `CompleteOrthogonalIdempotents.spectrum_sum_smul` (over any field and algebra) already give the general spectrum. `hamiltonian_mulVec_eq_zero_iff` (line 110) already uses this `Sum.elim` family. TopologicalQuantumOrderAndSpectralStability README says \"The projector Hamiltonian \u03a3Q_A has integer spectrum\", and its \u00a70.2 asks for the gap above the zero subspace and \"the projector-Hamiltonian specialization\" for general commuting terms.",
+   "file": "TauCeti/Analysis/CStarAlgebra/QuantumSpin/QuantumDoubleModel/Hamiltonian.lean",
+   "fix": "Prove the general results first. For `[Field \ud835\udd5c] [Ring A] [Algebra \ud835\udd5c A]`, `hcomm` and `hidem`: `spectrum \ud835\udd5c (\u2211 i, (1 - P i)) = (fun S : Finset \u03b9 => (S.card : \ud835\udd5c)) '' {S | projSector P hcomm S \u2260 0}`. For commuting star projections, prove that `\u2211 i, (1 - P i) - (1 - projSector P hcomm \u2205)` is nonnegative (PosSemidef for matrices). Then derive the model theorems using `P := Sum.elim (vertexProj G src tgt) (fun p => faceProj G (bdry p))`, which commutes under `hbdry`.",
+   "issue": "`spectrum_real_hamiltonian` is proved only for the model, but nothing in it uses gauge or flux structure: it holds for `\u2211 i, (1 - P i)` with `P` any finite commuting family of idempotents. The same applies to `spectrum_real_hamiltonian_subset_natCast` (line 461), `eq_zero_or_one_le_of_mem_spectrum_real_hamiltonian` (line 487) and `posSemidef_hamiltonian_sub_one_sub_groundProj` (line 500). `projSector` is already general, but the generic development stops before the spectrum and gap, so every other commuting-projector Hamiltonian would have to repeat these proofs.",
+   "line": 444
+  },
+  {
+   "evidence": "The declaration needs `omit [Group G] in`. Its proof uses only `Matrix.toLinAlgEquiv'`, `MonoidAlgebra.lift_unique'`, `Representation.averageMap_invariant` and `Representation.averageMap_id`, none of which is specific to `\u2102` or `E \u2192 G`.",
+   "file": "TauCeti/Analysis/CStarAlgebra/QuantumSpin/QuantumDoubleModel/Gauge.lean",
+   "fix": "State it publicly for `{n k H : Type*} [Fintype n] [DecidableEq n] [CommRing k] [Group H] [Fintype H] [Invertible (Fintype.card H : k)] (\u03c1 : H \u2192* Matrix n n k) (\u03c8 : n \u2192 k)`, or a commutative semiring if the imported API allows. Put it with the group-average or matrix lemmas and specialize it in `vertexProj_mulVec_eq_self_iff` and `gaugeProj_mulVec_eq_self_iff`.",
+   "issue": "`lift_average_mulVec_eq_self_iff` is a general fact about matrix representations of a finite group, but it is private and fixed to scalars `\u2102` and index type `E \u2192 G`. Neither the edge set nor the label group plays any role.",
+   "line": 527
+  },
+  {
+   "evidence": "The proof uses only the entry formula `inclusionUniv_apply` and factorization through restriction. `inclusion_apply` (line 160) gives the same `if \u2200 i \u2209 \u039b, \u03c3 i = \u03c4 i then \u2026 else 0` formula for arbitrary `\u039b \u2286 \u039b'`.",
+   "file": "TauCeti/Analysis/CStarAlgebra/QuantumSpin/LocalAlgebra.lean",
+   "fix": "Prove `diagonal d \u2208 Set.range (inclusion h) \u2194 DependsOn d {i : \u039b' | (i : L) \u2208 \u039b}` in `TauCeti.QuantumSpin` for `h : \u039b \u2286 \u039b'` and `d : (\u039b' \u2192 S) \u2192 R`. Then obtain the `inclusionUniv` statement by reindexing along `Equiv.piFinsetUniv`.",
+   "issue": "`diagonal_mem_range_inclusionUniv_iff` is proved directly for the full lattice only. The same criterion holds for `QuantumSpin.inclusion h` with any `\u039b \u2286 \u039b'`, so nested regions would need the proof repeated. `inclusionUniv_injective`, `inclusionUniv_inclusion` and `commute_inclusionUniv_inclusionUniv` are all derived from their `inclusion` versions.",
+   "line": 594
+  },
+  {
+   "evidence": "Mathlib states the neighbouring lemmas for an arbitrary entry: `Matrix.mulVec_single (M) (j : n) (x : R)` and `Matrix.diagonal_mulVec_single (v) (j : n) (x : R) : diagonal v *\u1d65 Pi.single j x = Pi.single j (v j * x)` (Mathlib/Data/Matrix/Mul.lean:891 and 908). The second is what the PR's diagonal proof specializes.",
+   "file": "TauCeti/LinearAlgebra/Matrix/Permutation.lean",
+   "fix": "Add an explicit `(r : R)`: `permMatrixHom (R := R) \u03c3 *\u1d65 Pi.single z r = Pi.single (\u03c3 z) r`, and `(diagonal fun x => if p x then (1 : R) else 0) *\u1d65 Pi.single z r = if p z then Pi.single z r else 0`. Use `r := 1` at the current call sites.",
+   "issue": "`permMatrixHom_mulVec_single` is stated only for `Pi.single z 1`, although a permutation matrix sends `Pi.single z r` to `Pi.single (\u03c3 z) r` for every `r`. The same restriction appears in `diagonal_ite_one_zero_mulVec_single` (TauCeti/LinearAlgebra/Matrix/Diagonal.lean:537). Neither lemma applies to a scaled basis vector.",
+   "line": 193
+  }
+ ],
+ "head_sha": "f9794be0e3543ea7e0fd2cf52ca07f45f1d9cf92",
+ "merge_base_sha": "e2c8ac2987a2e87e2003d6742532d36824f7ad20",
+ "mode": "commit",
+ "model": "claude-opus-5-6",
+ "pr": 75601,
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "eb2a9d15a93b8a3b3360f5f9ea104028c89c077c4f2f8ac3b018b52ae5647cd6",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "requested_effort": "high",
+ "round": 1,
+ "rubric": "generality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "02487018094168dbeefb5cc1a1cdaa1fb68b3438",
+ "rubrics_version": "ac4e934b5e7547bd",
+ "run_id": "r-20261231T213328Z-75601-generality-f536c3",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-31T21:33:28Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "The integer spectrum and operator gap are proved only for the quantum double Hamiltonian, although they hold for any finite commuting family of (star) projections and the consumer roadmap needs that form. Three supporting lemmas are also stated below their natural generality.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "diff.txt",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/CStarAlgebra/QuantumSpin/QuantumDoubleModel/Gauge.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "diff.txt",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "diff.txt",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": ".",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": ".",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "roadmap",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/TopologicalQuantumOrderAndSpectralStability/README.md",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/CStarAlgebra/QuantumSpin/LocalAlgebra.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/Matrix/StarProjection/Basic.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": ".",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Algebra/Spectrum/Idempotents.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/CStarAlgebra/QuantumSpin/QuantumDoubleModel/Hamiltonian.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/CStarAlgebra/QuantumSpin/LocalAlgebra.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/Matrix/Diagonal.lean",
+   "tool": "Grep"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 20,
+  "successful_calls": 20,
+  "total_calls": 20,
+  "trace_truncated": false
+ },
+ "transcript_blob": "6af8a9dc3c2444b0534a811c34e5f95ae0731ab700cf541f093cc4fa26e5d848",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 101831
+  },
+  "cache_creation_input_tokens": 101831,
+  "cache_read_input_tokens": 1000305,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 20,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 1071
+    },
+    "cache_creation_input_tokens": 1071,
+    "cache_read_input_tokens": 185529,
+    "input_tokens": 2,
+    "output_tokens": 2385,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 10698,
+  "output_tokens_details": {
+   "thinking_tokens": 4708
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
