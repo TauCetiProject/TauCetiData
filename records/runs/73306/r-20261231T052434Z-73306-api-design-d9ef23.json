@@ -1,0 +1,235 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.6151888,
+   "model": "claude-opus-5-6",
+   "returncode": 0,
+   "secs": 64.7,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 80787
+    },
+    "cache_creation_input_tokens": 80787,
+    "cache_read_input_tokens": 283049,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 16,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 24361
+      },
+      "cache_creation_input_tokens": 24361,
+      "cache_read_input_tokens": 98400,
+      "input_tokens": 4,
+      "output_tokens": 4118,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 7729,
+    "output_tokens_details": {
+     "thinking_tokens": 2616
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "api",
+ "base_ref_oid": "cdeab7204686757d5d913aafdeb7b75e6cbeadf2",
+ "cli_dirty": false,
+ "cli_sha": "02487018094168dbeefb5cc1a1cdaa1fb68b3438",
+ "cost_usd": 0.615189,
+ "dedupe_key": "TauCetiProject/TauCeti|73306|43bf46156ee2499012bcf798e3aa1af288fff311|api-design|claude-opus-5-6|ac4e934b5e7547bd|production|1",
+ "diff_blob": "d5a1afc94bdeaac6e5dd77a338e07dfb8927b77770881ce49cd9a204eaad4d56",
+ "diff_sha256": "d5a1afc94bdeaac6e5dd77a338e07dfb8927b77770881ce49cd9a204eaad4d56",
+ "duration_s": 64.7,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "Grep for `holomorphicDeRhamSheafComplex` finds no statement mentioning `.pullback` other than the definition, which is the last declaration in the file. The global analogue `holomorphicDeRhamComplex.map` has `map_f`, `map_id` and `map_comp`.",
+   "file": "TauCeti/Geometry/Manifold/Complex/StructureSheaf/Dolbeault.lean",
+   "fix": "Add a `@[reassoc]` theorem `holomorphicDeRhamSheafComplex.pullback_f` that identifies `.f p` with `holomorphicFormsSheaf.pullback hf p` through `holomorphicDeRhamSheafComplexXIso` (and its image under pushforward). Extract a public lemma stating `holomorphicFormsSheafD p \u226b pullback hf (p+1) = pullback hf p \u226b (pushforward _ _).map (holomorphicFormsSheafD p)`, and use it to build the cochain map.",
+   "issue": "`holomorphicDeRhamSheafComplex.pullback` has an unexposed body and no lemma about it. A consumer cannot show that its degree-`p` component is `holomorphicFormsSheaf.pullback hf p`, so the map cannot be computed on forms. The degreewise fact that `holomorphicFormsSheaf.pullback` commutes with `holomorphicFormsSheafD`, which roadmap C5.1 asks for, is proved only inside this definition.",
+   "line": 878
+  },
+  {
+   "evidence": "Grep for `holomorphicFormsZeroSheafIso` finds only its definition.",
+   "file": "TauCeti/Geometry/Manifold/Complex/StructureSheaf/Dolbeault.lean",
+   "fix": "Add `@[simp]` section lemmas for `hom.hom.app (op U)` and `inv.hom.app (op U)`. They should identify these maps with `holomorphicFormsZeroSectionsEquiv U` and its `symm`, through `holomorphicFormsSheafSectionsIso`.",
+   "issue": "`holomorphicFormsZeroSheafIso`, the roadmap's `\u03a9\u2070_T = O_T`, has an unexposed body and no lemma describing `hom` or `inv` on sections. Downstream code knows only that some isomorphism exists, not that it sends a 0-form `\u03c6` to `x \u21a6 \u03c6 x 0`. The constant-sheaf augmentation needs that formula.",
+   "line": 765
+  },
+  {
+   "evidence": "Grep shows `holomorphicSectionSmooth` and `holomorphicFormsZeroOfSection` used only within lines 698-754. The existing `kerDelBarZeroEquiv` follows the requested pattern, with `kerDelBarZeroEquiv_apply` and `@[simp] coe_kerDelBarZeroEquiv_symm_apply` over an unexposed body.",
+   "file": "TauCeti/Geometry/Manifold/Complex/StructureSheaf/Dolbeault.lean",
+   "fix": "Add `@[simp] theorem coe_holomorphicFormsZeroSectionsEquiv_symm_apply : ((holomorphicFormsZeroSectionsEquiv U).symm f).val.val = RoughForm.ofFunction \ud835\udcd8(\u211d, E) (fun x \u21a6 f x)`, with the coercions as in `_val`. Drop `@[expose]` from the equivalence, and make the two helpers and `_val` private or inline them.",
+   "issue": "`holomorphicFormsZeroSectionsEquiv` has an `_apply` lemma but nothing for `symm`. The inverse is reachable only by unfolding the exposed body to the helper `holomorphicFormsZeroOfSection` (line 704). That helper and `holomorphicSectionSmooth` (line 698) are public, exposed implementation steps whose only use is building this equivalence. The characterization `holomorphicFormsZeroOfSection_val` (line 713) is stated for the helper and is not `@[simp]`.",
+   "line": 722
+  },
+  {
+   "evidence": "The PR description says the section isomorphisms and formulas 'expose the construction without unfolding hidden bodies', but the bodies are not hidden. In `StructureSheaf/Basic.lean`, `holomorphicStructureSheafModules` is a plain unexposed `def` used through `ofContMDiff`, `ext`, `map_apply` and `sectionsLinearEquiv`.",
+   "file": "TauCeti/Geometry/Manifold/Complex/StructureSheaf/Dolbeault.lean",
+   "fix": "Restate `holomorphicFormsSheaf_pullback_app` through `holomorphicFormsSheafSectionsIso` on both sides, as `holomorphicFormsSheaf_restrict` and `holomorphicFormsSheafD_app` already do. Then remove `@[expose]` from these five definitions and prove the `rfl` lemmas (`holomorphicFormsSheaf_presheaf`, `holomorphicFormsSheafD_hom`, `holomorphicFormsSheaf_pullback_app`) with `(rfl)` or explicit proofs.",
+   "issue": "Bodies are exposed even though the PR supplies section isomorphisms and restriction/differential formulas meant to replace unfolding. This affects `holomorphicFormsPresheaf` (445), `holomorphicFormsPresheafD` (469), `holomorphicFormsSheaf` (613), `holomorphicFormsSheafD` (617) and `holomorphicFormsSheaf.pullback` (830). `holomorphicFormsSheaf_pullback_app` (871) bypasses the interface: it applies the component directly to `\u03c6 : closedForms E\u2082 U \u2102 p 0`, so its statement typechecks only by unfolding the sheaf. Consumers are pushed onto defeq, while the opaque `\u2026SectionsIso` maps do not simplify against such terms.",
+   "line": 445
+  },
+  {
+   "evidence": "The theorem's conclusion is `\u2203 \u03b2 : SmoothForm I W F k, \u2200 i, mpullback \u2026 \u03b2 = \u03b1 i`. The injectivity lemma uses `Opens.inclusion (le_iSup U i)`, whereas `exact_mayerVietoris` applies the gluing theorem with `W := U \u2294 V`, which is not syntactically an `iSup`.",
+   "file": "TauCeti/Geometry/Manifold/DifferentialForm/Pullback/Smooth.lean",
+   "fix": "State the conclusion as `\u2203! \u03b2`, or add a companion extensionality lemma under the same `hU`/`hcov` hypotheses: forms on `W` with equal pullbacks to every `U i` are equal. Derive the `iSup` injectivity lemma from it.",
+   "issue": "`SmoothForm.exists_glue_of_apply_eq` is the general gluing theorem for a cover of an arbitrary open `W`, but it gives only existence. The uniqueness half, `injective_pi_mpullback_inclusion_iSup`, is stated only for `W = \u2a06 i, U i`. A consumer using the `hU`/`hcov` form therefore cannot conclude that the glued form is unique without transporting along an equality of opens.",
+   "line": 984
+  }
+ ],
+ "head_sha": "43bf46156ee2499012bcf798e3aa1af288fff311",
+ "merge_base_sha": "cdeab7204686757d5d913aafdeb7b75e6cbeadf2",
+ "mode": "commit",
+ "model": "claude-opus-5-6",
+ "pr": 73306,
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "f1ced58247e2e06f003897c72bb9797decdf5e4c68934be45e97619326b44ccd",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "requested_effort": "high",
+ "round": 1,
+ "rubric": "api-design",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "02487018094168dbeefb5cc1a1cdaa1fb68b3438",
+ "rubrics_version": "ac4e934b5e7547bd",
+ "run_id": "r-20261231T052434Z-73306-api-design-d9ef23",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-31T05:24:34Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "The sheaf-complex pullback and the degree-zero sheaf isomorphism are opaque and have no characterizing lemmas, so consumers cannot compute with them. Other bodies are `@[expose]`d in place of API, and the degree-zero equivalence and the gluing theorem are only half characterized.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/ComplexComparisonPartII/README.md",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "tool": "Glob"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/DifferentialForm/Dolbeault/Complex.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/DifferentialForm/Gluing.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/DifferentialForm/Dolbeault/Opens/Basic.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/DifferentialForm/Dolbeault/Complex.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/ComplexComparisonPartII/README.md",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Complex/StructureSheaf/Basic.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Complex/StructureSheaf/Dolbeault.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/ComplexComparisonPartII/README.md",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/DeRham/ComplexCoefficients.lean",
+   "tool": "Grep"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 15,
+  "successful_calls": 15,
+  "total_calls": 15,
+  "trace_truncated": false
+ },
+ "transcript_blob": "baf091e83b22bf6a1cc978e82399b28fae32652a5e8b037366a744a61cc22bcf",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 80787
+  },
+  "cache_creation_input_tokens": 80787,
+  "cache_read_input_tokens": 283049,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 16,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 24361
+    },
+    "cache_creation_input_tokens": 24361,
+    "cache_read_input_tokens": 98400,
+    "input_tokens": 4,
+    "output_tokens": 4118,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 7729,
+  "output_tokens_details": {
+   "thinking_tokens": 2616
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
