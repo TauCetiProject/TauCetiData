@@ -1,0 +1,230 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.7895582,
+   "model": "claude-opus-5-6",
+   "returncode": 0,
+   "secs": 85.0,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 96632
+    },
+    "cache_creation_input_tokens": 96632,
+    "cache_read_input_tokens": 506411,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 14,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 38245
+      },
+      "cache_creation_input_tokens": 38245,
+      "cache_read_input_tokens": 141950,
+      "input_tokens": 2,
+      "output_tokens": 4210,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 10253,
+    "output_tokens_details": {
+     "thinking_tokens": 4450
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "api",
+ "base_ref_oid": "571c0ae0966a4886be692407840c9d911769ec27",
+ "cli_dirty": false,
+ "cli_sha": "02487018094168dbeefb5cc1a1cdaa1fb68b3438",
+ "cost_usd": 0.789558,
+ "dedupe_key": "TauCetiProject/TauCeti|75278|532c9d9a2cdec8c851a5297b232a3cf8c7a8edeb|generality|claude-opus-5-6|ac4e934b5e7547bd|production|2",
+ "diff_blob": "42fc64b398737e522e9ddbfadd2c8bd890a4d8d378a7419fccdf1d2fdfd734af",
+ "diff_prompt_sha256": "cc36b3e5d2695f05f8df12d921e364666fdcc1905427188c51042d6b79ec10c6",
+ "diff_prompt_truncated": true,
+ "diff_sha256": "42fc64b398737e522e9ddbfadd2c8bd890a4d8d378a7419fccdf1d2fdfd734af",
+ "duration_s": 85.0,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "After building `hstableQ : IsStableLawWithIndex \u03b1 _`, the proof uses only `hstableQ`, `hstableQ.not_isDegenerate` and `h\u03b1.1`. The lemmas it calls, `memLp_of_tendstoInDistribution` (Moments.lean:266), `tendsto_norming_atTop` and `Pairwise.tendsto_centering_div_natCast_of_integrable` (Moments.lean:405), are all stated for a general `\u03bd`.",
+   "file": "TauCeti/Probability/InfinitelyDivisible/DomainOfAttraction/Moments.lean",
+   "fix": "Use the section's `\u03bd` and state it with `(h\u03bd : IsStableLawWithIndex \u03b1 \u03bd) (h\u03b1 : 1 < \u03b1) (hB : \u2200\u1da0 n in atTop, 0 < B n) (hconv : TendstoInDistribution (fun n \u03c9 => (\u2211 i \u2208 Finset.range n, X i \u03c9) / B n) atTop id (fun _ => P) \u03bd)`. State the offspring-mean lemma for a general `Q` with `IsStableLawWithIndex \u03b1 Q` and `1 < \u03b1`. Rename both, and apply them at the call sites with `isStableLawWithIndex_spectrallyPositiveStableMeasure h\u03b1`.",
+   "issue": "`iIndepFun.tendsto_norming_and_integrable_mean_of_tendsto_stableMeasure` is stated only for `stableMeasure \u03b1 1 (stableScale \u03b1) (stableLocation \u03b1)` with `\u03b1 \u2208 Ioo 1 2`, but its proof works for every stable law of index greater than 1, including the Gaussian case `\u03b1 = 2`. The same restriction is in `offspringMean_eq_one_of_tendsto_stableMeasure` (GaltonWatson/OffspringSum/Stable.lean:65), whose sibling `measure_singleton_one_ne_one_of_tendstoInDistribution` already takes a general limit `Q`.",
+   "line": 462
+  },
+  {
+   "evidence": "`tendsto_one_sub_iterate_pgf_zero_succ_div hcrit.le` (Survival/Ratio.lean:88) gives `s (j+1) / s j \u2192 1`, `monotoneOn_pgfDefect` gives monotonicity, and `hDvar` gives `D(c u) / D(u) \u2192 c ^ \u03b1`. The only caller builds `hDratio` separately just to pass it in.",
+   "file": "TauCeti/Probability/GaltonWatson/Survival/Stable.lean",
+   "fix": "Drop `hDratio` and derive it inside the proof. For `0 < c < 1`, eventually `c * s j \u2264 s (j+1) \u2264 s j`, so monotonicity of `D` gives `D(c * s j) / D(s j) \u2264 D(s (j+1)) / D(s j) \u2264 1`. Then use `hDvar c` and let `c \u2192 1`. Equivalently, apply `tendsto_uncurry_nhds_prod_of_monotoneOn` to `x \u21a6 D(x * u) / D(u)` along `u \u2192 0+`.",
+   "issue": "`pgfDefect_iterate_asymptotic` assumes `hDratio : D(s (j+1)) / D(s j) \u2192 1`, which follows from its other hypotheses. The public statement of Slack's estimate therefore asks for more than the regular variation its docstring mentions.",
+   "line": 348
+  },
+  {
+   "evidence": "The only use of `hcrit` in this chain is `\u03bd.monotoneOn_pgfDefect hcrit.le hy_mem hz_mem` in `tendsto_natCast_mul_pgfDefect_of_scale`; the other two lemmas just forward it. `monotoneOn_pgfDefect` and `pgfDefect_nonneg` are already stated with `\u2264 1`.",
+   "file": "TauCeti/Probability/GaltonWatson/Survival/Stable.lean",
+   "fix": "Take `(hmean : \u03bd.offspringMean \u2264 1)` in all three and pass `hcrit.le` from the main theorem.",
+   "issue": "`pgfDefect_tendsto_div_zero` assumes `\u03bd.offspringMean = 1`, but the proof needs only `\u03bd.offspringMean \u2264 1`. The private helpers it goes through, `tendsto_natCast_mul_pgfDefect_of_scale` (line 48) and `pgfDefect_ratio_tendsto_of_ratio` (line 81), have the same excess. The equality excludes subcritical laws, where the hypotheses can hold with `\u03b1 = 1`.",
+   "line": 115
+  },
+  {
+   "evidence": "The proof only builds `Ioo_mem_nhds` and the two frequently-hypotheses from `0 < c`, then runs `hjoint.comp (hx.prodMk hn)`. The parent theorem (line 53) already allows any linear order `\u03b1`, any preordered `\u03b2` with the order topology, and any filter.",
+   "file": "TauCeti/Topology/Order/Monotone/JointContinuity.lean",
+   "fix": "State it with the hypotheses of `tendsto_uncurry_nhds_prod_of_monotoneOn`: `f : \u03b1 \u2192 \u03ba \u2192 \u03b2`, `l' : Filter \u03ba`, `hI : I \u2208 \ud835\udcdd t`, `hmono : \u2200\u1da0 y in l', MonotoneOn (f \u00b7 y) I`, `hg`, `hlt`, `hgt`, `hx : Tendsto x l (\ud835\udcdd t)`, `hn : Tendsto k l l'`. The conclusion is `Tendsto (fun j => f (x j) (k j)) l (\ud835\udcdd (g t))`. Alternatively, delete it and use `.comp (hx.prodMk hn)` at the call sites.",
+   "issue": "`tendsto_at_moving_point_of_eventually_monotoneOn` sits in a file about general ordered spaces, but it fixes `\u211d`, `c > 0`, the interval `Ioo (c / 2) (2 * c)`, convergence at every `y > 0`, and an `\u2115`-valued index along `atTop`. These are choices from one application, and the theorem it wraps needs none of them.",
+   "line": 143
+  },
+  {
+   "evidence": "`tendsto_natCast_mul_integral_truncate_sub_div` (line 222) and `tendsto_natCast_mul_variance_truncate_div_sq` (line 237) have arbitrary `a` and `b` and no positivity assumption; their docstrings say the signs of `a n` play no role. Here `hB` is used to rewrite `|c * B n|` as `c * B n` and to cancel `B n`. When `a n = 0`, both sides of those identities are `0`.",
+   "file": "TauCeti/Probability/InfinitelyDivisible/DomainOfAttraction/TruncatedMoments.lean",
+   "fix": "Drop `hB` from both and truncate at `c * |a n|`. State the first with centering: from `(\u2211 X i - b n) / a n \u2192 \u03bd`, conclude `(n * \u222b \u03c9, truncate (c * |a n|) (X 0 \u03c9) \u2202P - b n) / a n \u2192 c * (T.mapAffine _ 0).drift`. Keep `b = 0` in the second-moment theorem. Positive-norming callers can rewrite with `abs_of_pos`.",
+   "issue": "`tendsto_natCast_mul_integral_truncate_div` assumes eventually positive norming and zero centering, although the theorem it is derived from allows norming of any sign and arbitrary centering `b n`. `tendsto_natCast_mul_integral_truncate_div_sq` (line 333) also has an unnecessary `hB`.",
+   "line": 311
+  },
+  {
+   "evidence": "`mapAffine_drift`, `coe_mapAffine_gaussVar` and `mapAffine_levyMeasure` (Affine.lean:162-180) take general `ha : a \u2260 0` and `d`, with truncation radius `|a|\u207b\u00b9`. The truncated variance does not depend on `d`, and the preimage of `Icc (-1) 1` under `x \u21a6 a * x` is `Icc (-|a|\u207b\u00b9) |a|\u207b\u00b9` for either sign of `a`.",
+   "file": "TauCeti/Probability/InfinitelyDivisible/Convergence.lean",
+   "fix": "State `(T.mapAffine ha d).truncVar = a ^ 2 * (T.gaussVar + \u222b r in Icc (-|a|\u207b\u00b9) |a|\u207b\u00b9, r ^ 2 \u2202T.levyMeasure)`. For the drift, under `h\u03bd` and `hint`, state `(T.mapAffine ha d).drift = a * (T.drift + \u222b r in Ioi 1, r \u2202T.levyMeasure - \u222b r in Ioi |a|\u207b\u00b9, r \u2202T.levyMeasure) + d`. Specialize to `a = c\u207b\u00b9`, `d = 0` where used.",
+   "issue": "`LevyTriplet.mapAffine_truncVar` has the name of the general formula but covers only the scale `c\u207b\u00b9` with `c > 0` and shift `0`. `LevyTriplet.mul_mapAffine_drift` (LogLaplace/Zero.lean:194) has the same restriction. The other `mapAffine_*` lemmas hold for every `a \u2260 0` and every shift `d`.",
+   "line": 388
+  }
+ ],
+ "head_sha": "532c9d9a2cdec8c851a5297b232a3cf8c7a8edeb",
+ "merge_base_sha": "571c0ae0966a4886be692407840c9d911769ec27",
+ "mode": "commit",
+ "model": "claude-opus-5-6",
+ "pr": 75278,
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "reactivation",
+ "prompt_sha256": "6da7c575725fbcdb810a0da81c818ceb46c3253a9811925353a08c24f4a0b703",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "requested_effort": "high",
+ "round": 2,
+ "rubric": "generality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "02487018094168dbeefb5cc1a1cdaa1fb68b3438",
+ "rubrics_version": "ac4e934b5e7547bd",
+ "run_id": "r-20261231T133959Z-75278-generality-b03387",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-31T13:39:59Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "The main theorem is at the natural level and the prior findings are addressed. Several public helpers still carry a redundant or too-strong hypothesis, or are stated for one stable law, one scaling or one interval although their proofs or nearby lemmas are general.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "diff.txt",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/InfinitelyDivisible/DomainOfAttraction/Laplace.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code",
+   "tool": "Glob"
+  },
+  {
+   "ok": true,
+   "target": "diff.txt",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/InfinitelyDivisible/DomainOfAttraction",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/InfinitelyDivisible/DomainOfAttraction/TruncatedMoments.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/InfinitelyDivisible/DomainOfAttraction",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/InfinitelyDivisible/Affine.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Topology/Order/Monotone/JointContinuity.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "roadmap",
+   "tool": "Grep"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 12,
+  "successful_calls": 12,
+  "total_calls": 12,
+  "trace_truncated": false
+ },
+ "transcript_blob": "9be265b7d6c068ea5981d933d83593e100ebf00aae331cec5d3d3e89733fd81b",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 96632
+  },
+  "cache_creation_input_tokens": 96632,
+  "cache_read_input_tokens": 506411,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 14,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 38245
+    },
+    "cache_creation_input_tokens": 38245,
+    "cache_read_input_tokens": 141950,
+    "input_tokens": 2,
+    "output_tokens": 4210,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 10253,
+  "output_tokens_details": {
+   "thinking_tokens": 4450
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}

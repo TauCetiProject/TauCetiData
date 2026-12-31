@@ -1,0 +1,213 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.6988234,
+   "model": "claude-opus-5-6",
+   "returncode": 0,
+   "secs": 64.2,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 89135
+    },
+    "cache_creation_input_tokens": 89135,
+    "cache_read_input_tokens": 492862,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 14,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 28207
+      },
+      "cache_creation_input_tokens": 28207,
+      "cache_read_input_tokens": 144491,
+      "input_tokens": 4,
+      "output_tokens": 2225,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 7726,
+    "output_tokens_details": {
+     "thinking_tokens": 3871
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "api",
+ "base_ref_oid": "571c0ae0966a4886be692407840c9d911769ec27",
+ "cli_dirty": false,
+ "cli_sha": "02487018094168dbeefb5cc1a1cdaa1fb68b3438",
+ "cost_usd": 0.698823,
+ "dedupe_key": "TauCetiProject/TauCeti|75278|532c9d9a2cdec8c851a5297b232a3cf8c7a8edeb|api-design|claude-opus-5-6|ac4e934b5e7547bd|production|2",
+ "diff_blob": "42fc64b398737e522e9ddbfadd2c8bd890a4d8d378a7419fccdf1d2fdfd734af",
+ "diff_prompt_sha256": "cc36b3e5d2695f05f8df12d921e364666fdcc1905427188c51042d6b79ec10c6",
+ "diff_prompt_truncated": true,
+ "diff_sha256": "42fc64b398737e522e9ddbfadd2c8bd890a4d8d378a7419fccdf1d2fdfd734af",
+ "duration_s": 64.2,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`tendsto_one_sub_iterate_pgf_zero_succ_div hcrit.le` gives `s (j+1) / s j \u2192 1`. So for any `c < 1`, eventually `c * s j \u2264 s (j+1) \u2264 s j`, and monotonicity gives `D(c * s j) / D(s j) \u2264 D(s (j+1)) / D(s j) \u2264 1`. The left side tends to `c ^ \u03b1` by `hDvar`; let `c \u2192 1`.",
+   "file": "TauCeti/Probability/GaltonWatson/Survival/Stable.lean",
+   "fix": "Remove `hDratio` from the statement and derive it inside the proof (or in a private lemma) from `hDvar`, `monotoneOn_pgfDefect` and `tendsto_one_sub_iterate_pgf_zero_succ_div`. Then drop the `hDratio` step at lines 689-693 of `tendsto_mul_one_sub_pgf_iterate`.",
+   "issue": "The public theorem `pgfDefect_iterate_asymptotic` assumes `hDratio : D(s (j+1)) / D(s j) \u2192 1`, which already follows from its other hypotheses. The docstring says the estimate holds \"for a defect regularly varying with index `\u03b1`\" and does not mention this extra assumption. A consumer who has only regular variation cannot apply the theorem from the public API, because the lemma used here to discharge `hDratio`, `pgfDefect_ratio_tendsto_of_ratio` (line 81), is private and needs a norming `B`.",
+   "line": 351
+  },
+  {
+   "evidence": "The proof is `tendsto_uncurry_nhds_prod_of_monotoneOn` with `I := Ioo (c / 2) (2 * c)`, followed by `.comp (hx.prodMk hn)`. The module's existing theorems are stated for general `\u03b1`, `\u03b2` and, where they use a neighbourhood, any `I \u2208 \ud835\udcdd t`. The only uses are `Survival/ExtinctionDefect.lean:144` and `Survival/Stable.lean:72`.",
+   "file": "TauCeti/Topology/Order/Monotone/JointContinuity.lean",
+   "fix": "State it with the file's variables: `I \u2208 \ud835\udcdd t`, `f : \u03b1 \u2192 \u03ba \u2192 \u03b2`, an arbitrary filter on `\u03ba`, and the `hlt`/`hgt` hypotheses of `tendsto_uncurry_nhds_prod_of_monotoneOn`. Alternatively, delete it and compose that theorem with `hx.prodMk hn` at the two call sites.",
+   "issue": "`tendsto_at_moving_point_of_eventually_monotoneOn` is exported from a general order-topology module but hard-codes this PR's application: real domain and codomain, index `\u2115` with `atTop`, `0 < c`, convergence at every positive real, and monotonicity on exactly `Ioo (c / 2) (2 * c)`. It cannot be used with any other neighbourhood, index filter or ordered space. The docstring says only \"on a neighbourhood of `c > 0`\", which hides the fixed interval.",
+   "line": 143
+  },
+  {
+   "evidence": "`Affine.lean:162-180` states the sibling lemmas for general `ha` and `d`, and `mapAffine_drift` already uses the window `Icc (-|a|\u207b\u00b9) |a|\u207b\u00b9`. `truncVar_def` involves only `gaussVar` and `levyMeasure`, neither of which depends on `d`.",
+   "file": "TauCeti/Probability/InfinitelyDivisible/Convergence.lean",
+   "fix": "State it as `(T.mapAffine ha d).truncVar = a ^ 2 * (T.gaussVar + \u222b x in Icc (-|a|\u207b\u00b9) |a|\u207b\u00b9, x ^ 2 \u2202T.levyMeasure)` for all `ha : a \u2260 0` and `d`. Specialize to `a = c\u207b\u00b9` at the one use, `TruncatedMoments.lean:374`.",
+   "issue": "`LevyTriplet.mapAffine_truncVar` has the canonical name for how `truncVar` interacts with `mapAffine`, but covers only the scale `c\u207b\u00b9` with `c > 0` and shift `0`. Its siblings `mapAffine_drift`, `mapAffine_gaussVar` and `mapAffine_levyMeasure` hold for every `a \u2260 0` and every shift `d`. The lemma therefore does not apply to a reflected or translated triplet, including this PR's own `spectrallyPositiveStableTriplet`, which is a `mapAffine` with shift `stableLocation \u03b1`.",
+   "line": 388
+  }
+ ],
+ "head_sha": "532c9d9a2cdec8c851a5297b232a3cf8c7a8edeb",
+ "merge_base_sha": "571c0ae0966a4886be692407840c9d911769ec27",
+ "mode": "commit",
+ "model": "claude-opus-5-6",
+ "pr": 75278,
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "reactivation",
+ "prompt_sha256": "3fdca2cc6c7f2f3bdd1fb113dafa8f695520215f47713ac8069d134e59e83461",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "requested_effort": "high",
+ "round": 2,
+ "rubric": "api-design",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "02487018094168dbeefb5cc1a1cdaa1fb68b3438",
+ "rubrics_version": "ac4e934b5e7547bd",
+ "run_id": "r-20261231T133854Z-75278-api-design-fafcd8",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-31T13:38:54Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "The previous findings are resolved, but the newly exported Slack estimate requires a redundant hypothesis that no public lemma supplies. Two lemmas placed in general modules are also stated only for the special case this proof uses.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "diff.txt",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "diff.txt",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code",
+   "tool": "Grep"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "diff.txt",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "diff.txt",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "tool": "Glob"
+  },
+  {
+   "ok": true,
+   "target": "code",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/InfinitelyDivisible",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Topology/Order/Monotone/JointContinuity.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/StableLevyTrees",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 13,
+  "successful_calls": 12,
+  "total_calls": 13,
+  "trace_truncated": false
+ },
+ "transcript_blob": "2b48933c1b2b91460dd11107ded6da16e2dda591e1f0167dfa404c5712545b42",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 89135
+  },
+  "cache_creation_input_tokens": 89135,
+  "cache_read_input_tokens": 492862,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 14,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 28207
+    },
+    "cache_creation_input_tokens": 28207,
+    "cache_read_input_tokens": 144491,
+    "input_tokens": 4,
+    "output_tokens": 2225,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 7726,
+  "output_tokens_details": {
+   "thinking_tokens": 3871
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
