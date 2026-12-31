@@ -1,0 +1,249 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.6493802,
+   "model": "claude-opus-5-6",
+   "returncode": 0,
+   "secs": 65.7,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 84663
+    },
+    "cache_creation_input_tokens": 84663,
+    "cache_read_input_tokens": 348806,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 16,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 6966
+      },
+      "cache_creation_input_tokens": 6966,
+      "cache_read_input_tokens": 106818,
+      "input_tokens": 4,
+      "output_tokens": 3090,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 7812,
+    "output_tokens_details": {
+     "thinking_tokens": 2449
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "api",
+ "base_ref_oid": "cdeab7204686757d5d913aafdeb7b75e6cbeadf2",
+ "cli_dirty": false,
+ "cli_sha": "02487018094168dbeefb5cc1a1cdaa1fb68b3438",
+ "cost_usd": 0.64938,
+ "dedupe_key": "TauCetiProject/TauCeti|73780|e5662d666d3ae142670986b4af93e8db284975dc|api-design|claude-opus-5-6|ac4e934b5e7547bd|production|1",
+ "diff_blob": "6abbd957c7ac57f214e09d920a71ed96bbf5b474e2e78dc84c54018eb3fd6fab",
+ "diff_sha256": "6abbd957c7ac57f214e09d920a71ed96bbf5b474e2e78dc84c54018eb3fd6fab",
+ "duration_s": 65.7,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`isSingular_nodalCubic` and both parametrization lemmas are proved by `simp`. The sibling `curve19a3` (MinimalModel/WorkedExamples/NineteenA3.lean:99-110) is an unexposed `def` with five `@[simp] ... := (rfl)` coefficient lemmas.",
+   "file": "TauCeti/AlgebraicGeometry/EllipticCurve/Affine/FunctionField/Singular.lean",
+   "fix": "Drop `expose` and keep the five coefficient simp lemmas, stated by hand if `simps` needs the exposed body: `@[simp] theorem nodalCubic_a\u2081 : (nodalCubic R).a\u2081 = 0 := (rfl)`, and likewise for `a\u2082`, `a\u2083`, `a\u2084`, `a\u2086`.",
+   "issue": "`nodalCubic` is marked `@[expose]`, but no consumer needs to unfold it: every use in the PR goes through the coefficient lemmas or `isSingular_nodalCubic`. This makes the structure literal part of the public interface and invites downstream defeq reliance.",
+   "line": 247
+  },
+  {
+   "evidence": "Grep for `nodalCubic` finds no `map`, `baseChange`, `\u0394` or `c\u2084` lemma for this curve. Siblings have them: `map_curve19a3`, `baseChange_curve19a3`, `curve19a3_\u0394`, `curve19a3_c\u2084` (NineteenA3.lean:112-143) and `map_curve` (CurveX3SubX.lean:90). `c\u2084_eq_of_isSingular` (Affine/Singular.lean:231) documents `c\u2084 \u2260 0` as the node criterion.",
+   "file": "TauCeti/AlgebraicGeometry/EllipticCurve/Affine/FunctionField/Singular.lean",
+   "fix": "Add `@[simp] theorem map_nodalCubic (f : R \u2192+* S) : (nodalCubic R).map f = nodalCubic S` (by `ext <;> simp`) and `@[simp] baseChange_nodalCubic`. Also add `@[simp] nodalCubic_\u0394 : (nodalCubic R).\u0394 = 0` and `@[simp] nodalCubic_c\u2084 : (nodalCubic R).c\u2084 = 16`.",
+   "issue": "`nodalCubic` is defined over every commutative ring but has no base-change lemma, so `(nodalCubic R).map f` and `(nodalCubic R).baseChange S` do not simplify to `nodalCubic S`. It also has no `\u0394` or `c\u2084` lemma, so the docstring's claim that the singularity is a node away from characteristic 2 has no usable formal counterpart.",
+   "line": 248
+  },
+  {
+   "evidence": "Mathlib RatFunc/AsPolynomial.lean:52-53 has `@[simp] algebraMap_eq_C`. Three proofs in this file work around the gap with `\u2190 RatFunc.algebraMap_eq_C, AlgEquiv.commutes` (`_tangentQuadratic`, `_symm_genericX`, `_symm_genericY`). The analogous `gaussRatFuncResidueFieldEquiv` has both `_X` and `@[simp] _C` lemmas (RingTheory/Polynomial/Gauss/Valuation/RatFunc.lean:235-248).",
+   "file": "TauCeti/AlgebraicGeometry/EllipticCurve/Affine/FunctionField/Singular.lean",
+   "fix": "Add `@[simp] theorem ratFuncEquivFunctionFieldOfIsSingular_C (hs : W.IsSingular x\u2080 y\u2080) (a : k) : ratFuncEquivFunctionFieldOfIsSingular hs (RatFunc.C a) = algebraMap k W.FunctionField a`, and use it in place of the repeated manual rewrites.",
+   "issue": "`ratFuncEquivFunctionFieldOfIsSingular` has a simp lemma for `RatFunc.X` but none for constants `RatFunc.C a`. Simp normalizes `algebraMap k (RatFunc k)` to `RatFunc.C`, so `AlgEquiv.commutes` no longer matches and simp cannot evaluate the equivalence on a polynomial expression in `X`.",
+   "line": 175
+  },
+  {
+   "evidence": "The only lemma about this def is `projModelFunctionFieldEquiv_ratFuncEquivProjModelFunctionFieldOfIsSingular`. The equivalence it is built from has both directions: `projModelFunctionFieldBaseAlgEquiv_apply` and `projModelFunctionFieldBaseAlgEquiv_symm_apply` (Scheme/FunctionField.lean:261-271). The remaining part of roadmap \u00a712G Check (ii) concerns the explicit map to the projective nodal cubic.",
+   "file": "TauCeti/AlgebraicGeometry/EllipticCurve/Scheme/Singular.lean",
+   "fix": "Add `@[simp] theorem ratFuncEquivProjModelFunctionFieldOfIsSingular_symm_apply (hs) (f : W.projModel.functionField) : (W.ratFuncEquivProjModelFunctionFieldOfIsSingular hs).symm f = (Affine.ratFuncEquivFunctionFieldOfIsSingular hs).symm (W.projModelFunctionFieldEquiv f)`.",
+   "issue": "`ratFuncEquivProjModelFunctionFieldOfIsSingular` has only a forward characterization. Its body is unexposed and there is no lemma for `.symm`, so the parametrization `x = t\u00b2 - 1`, `y = t(t\u00b2 - 1)` cannot be read off on `W.projModel.functionField` by `simp`; the affine `symm` lemmas never fire there.",
+   "line": 95
+  }
+ ],
+ "head_sha": "e5662d666d3ae142670986b4af93e8db284975dc",
+ "merge_base_sha": "cdeab7204686757d5d913aafdeb7b75e6cbeadf2",
+ "mode": "commit",
+ "model": "claude-opus-5-6",
+ "pr": 73780,
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "99b2738cb059db4443e9e4538b4d9933b872cd572111a829ae736db77a86dd47",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "requested_effort": "high",
+ "round": 1,
+ "rubric": "api-design",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "02487018094168dbeefb5cc1a1cdaa1fb68b3438",
+ "rubrics_version": "ac4e934b5e7547bd",
+ "run_id": "r-20261231T200620Z-73780-api-design-9a8311",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-31T20:06:20Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "No obsolete compatibility surface remains, but `nodalCubic` exposes its body unnecessarily and lacks base-change and invariant lemmas. The two rational-function-field equivalences also lack a characteristic lemma each (constants for the affine one, the inverse for the projective one).",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "roadmap",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/EllipticCurve/Affine/Singular.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/EllipticCurve/Affine/FunctionField",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/FieldTheory/RatFunc",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/FieldTheory/RatFunc",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/EllipticCurve/Scheme/FunctionField.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/AlgebraicCurves",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/EllipticCurve",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/AlgebraicGeometry/EllipticCurve/ModelsWithJ.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Curves/ProjectiveLine",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/EllipticCurve/CurveX3SubX.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/EllipticCurve/MinimalModel/WorkedExamples/NineteenA3.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry",
+   "tool": "Grep"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 19,
+  "successful_calls": 19,
+  "total_calls": 19,
+  "trace_truncated": false
+ },
+ "transcript_blob": "8c847a085a40637f3ccd8911bd25e67b36669a69a57e698ae032857cf9cb1002",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 84663
+  },
+  "cache_creation_input_tokens": 84663,
+  "cache_read_input_tokens": 348806,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 16,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 6966
+    },
+    "cache_creation_input_tokens": 6966,
+    "cache_read_input_tokens": 106818,
+    "input_tokens": 4,
+    "output_tokens": 3090,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 7812,
+  "output_tokens_details": {
+   "thinking_tokens": 2449
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
