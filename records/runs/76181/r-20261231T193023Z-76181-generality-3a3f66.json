@@ -1,0 +1,197 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.454858,
+   "model": "claude-opus-5-6",
+   "returncode": 0,
+   "secs": 54.4,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 60416
+    },
+    "cache_creation_input_tokens": 60416,
+    "cache_read_input_tokens": 126950,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 12,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 24370
+      },
+      "cache_creation_input_tokens": 24370,
+      "cache_read_input_tokens": 58652,
+      "input_tokens": 4,
+      "output_tokens": 2577,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 6367,
+    "output_tokens_details": {
+     "thinking_tokens": 2730
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "api",
+ "base_ref_oid": "454fb9bf9e66b47ee768e8cc4761c5f3cf6741db",
+ "cli_dirty": false,
+ "cli_sha": "02487018094168dbeefb5cc1a1cdaa1fb68b3438",
+ "cost_usd": 0.454858,
+ "dedupe_key": "TauCetiProject/TauCeti|76181|857a3423f7b70031c01748c934ec81499702c962|generality|claude-opus-5-6|ac4e934b5e7547bd|production|2",
+ "diff_blob": "b677312d0160447d33490c5cd6f11b2e95319b4a6c67248611784044f38299ee",
+ "diff_sha256": "b677312d0160447d33490c5cd6f11b2e95319b4a6c67248611784044f38299ee",
+ "duration_s": 54.4,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "The proof already goes through Mathlib's `sum_basis (hvs : Set.InjOn v s) (hs : s.Nonempty)` and `Lagrange.eval_basis (s : Finset \u03b9)`, specialized to `univ`. The next theorem in the same section, `sum_prod_mul_sub_div_sub_eq_geom_sum`, takes `{s : Finset \u03b9} (hx : Set.InjOn x s)`. The companion recursion lemmas `Nat.multinomial_eq_sum_multinomial_sub_single` and `Nat.sum_sub_pi_single_one` are also stated for `{s : Finset \u03b9}`. The other steps (`mul_prod_erase`, `prod_mul_distrib`, `mul_sum`, `prod_eq_zero`) work over any finset.",
+   "file": "TauCeti/LinearAlgebra/Lagrange.lean",
+   "fix": "State both over a finset. Good's identity: `{s : Finset \u03b9} (hs : s.Nonempty) {z : \u03b9 \u2192 K} (hz : \u2200 i \u2208 s, z i \u2260 0) : \u2211 j \u2208 s, \u220f i \u2208 s.erase j, \u220f k \u2208 s.erase i, (1 - z i / z k) = \u220f i \u2208 s, \u220f k \u2208 s.erase i, (1 - z i / z k)`, splitting on `Set.InjOn z s`. Power recursion: `Finset.prod_pow_eq_sum_sub_single {s : Finset \u03b9} (hR : \u2211 j \u2208 s, \u220f i \u2208 s.erase j, R i = \u220f i \u2208 s, R i) (ha : \u2200 i \u2208 s, a i \u2260 0) : \u220f i \u2208 s, R i ^ a i = \u2211 j \u2208 s, \u220f i \u2208 s, R i ^ (a - Pi.single j 1 : \u03b9 \u2192 \u2115) i`. Use `s = univ` in Dyson.lean and do not keep separate `Fintype` copies.",
+   "issue": "`Lagrange.sum_prod_erase_prod_one_sub_div` is stated only for `[Fintype \u03b9] [Nonempty \u03b9]` and `univ`, so it cannot be applied to a subfamily of nodes without passing to a subtype, and it requires every `z i` to be nonzero. The same under-generalization occurs in `Fintype.prod_pow_eq_sum_sub_single` (TauCeti/Algebra/BigOperators/Pi.lean:139), which is the lemma meant to consume this identity.",
+   "line": 852
+  },
+  {
+   "evidence": "`y` enters only through the constants `Complex.exp (y j * I)` in `f w = \u220f j, (1 - Complex.exp (y j * I) * w) ^ m j`. The proof then uses only `Differentiable \u2102 f`, `circleAverage` and `f 0 = 1`, with no norm or reality condition on those constants.",
+   "file": "TauCeti/MeasureTheory/Integral/Selberg/Dyson.lean",
+   "fix": "Take `y : \u03b9 \u2192 \u2102`, keeping the statement `\u222b x in Set.Icc (-\u03c0) \u03c0, \u220f j, (1 - Complex.exp ((y j - x) * I)) ^ m j = 2 * \u03c0`. The use in `integral_dyson_succAbove` is the case `fun j \u21a6 (y j : \u2102)`.",
+   "issue": "The public lemma `integral_prod_one_sub_exp` assumes real angles `y : \u03b9 \u2192 \u211d`, but the proof never uses that they are real. The result is the mean value property of an entire function and holds for arbitrary complex `y j`.",
+   "line": 99
+  },
+  {
+   "evidence": "The `Fin` structure is used only in the private induction (`Fin.prod_univ_succAbove`, `measurePreserving_piFinSuccAbove`). The PR's own helper `integral_prod_one_sub_exp` and the library's `Nat.cast_multinomial_const`, which this file specializes with `\u03ba := Fin n`, are stated for a general `Fintype`. Suggested.lean pins only the ordered `integral_dyson` on `Fin n`, not this identity.",
+   "file": "TauCeti/MeasureTheory/Integral/Selberg/Dyson.lean",
+   "fix": "State it for `{\u03b9 : Type*} [Fintype \u03b9] [DecidableEq \u03b9] (a : \u03b9 \u2192 \u2115)`, with value `(2 * \u03c0) ^ Fintype.card \u03b9 * Nat.multinomial univ a`. Keep the `Fin n` induction as the private `integral_dyson_pi` and transfer it along `Fintype.equivFin \u03b9`. The `j < k` forms can stay on `Fin n`, as pinned by the roadmap.",
+   "issue": "The main theorem `integral_prod_one_sub_exp_pow_eq_multinomial` is stated only for `a : Fin n \u2192 \u2115`, although the product over `j \u2260 k` and the multinomial coefficient do not involve an order on the indices. Users with any other finite index type must redo the measure-preserving reindexing themselves.",
+   "line": 163
+  }
+ ],
+ "head_sha": "857a3423f7b70031c01748c934ec81499702c962",
+ "merge_base_sha": "400c973755de58fa2b4774520d5ba0c5e58c7359",
+ "mode": "commit",
+ "model": "claude-opus-5-6",
+ "pr": 76181,
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "f266aca33332213019a6c90bbf0b4c398a2483d19e25248c05034fe69f3daf30",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "requested_effort": "high",
+ "round": 2,
+ "rubric": "generality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "02487018094168dbeefb5cc1a1cdaa1fb68b3438",
+ "rubrics_version": "ac4e934b5e7547bd",
+ "run_id": "r-20261231T193023Z-76181-generality-3a3f66",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-31T19:30:23Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "The two reusable algebraic lemmas are stated only over `univ`, although their neighbours and the lemmas they use are stated over a `Finset`. The circle-mean lemma has an unused reality restriction, and the order-free constant term identity is tied to `Fin n`.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/Lagrange.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Data/Nat/Choose/Multinomial.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Data/Nat/Choose/Multinomial.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/MeasureTheory/Integral/Selberg",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/SpecialFunctionsGamma",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/BigOperators/Pi.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/Lagrange.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/Lagrange.lean",
+   "tool": "Grep"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 10,
+  "successful_calls": 10,
+  "total_calls": 10,
+  "trace_truncated": false
+ },
+ "transcript_blob": "b95f383fccaa8a874124d64b8e4cf11609ec0b84a3adfa688c4ce0f619460175",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 60416
+  },
+  "cache_creation_input_tokens": 60416,
+  "cache_read_input_tokens": 126950,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 12,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 24370
+    },
+    "cache_creation_input_tokens": 24370,
+    "cache_read_input_tokens": 58652,
+    "input_tokens": 4,
+    "output_tokens": 2577,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 6367,
+  "output_tokens_details": {
+   "thinking_tokens": 2730
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
