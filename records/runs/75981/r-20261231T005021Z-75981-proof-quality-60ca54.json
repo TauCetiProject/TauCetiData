@@ -1,0 +1,180 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.300612,
+   "model": "claude-opus-5-6",
+   "returncode": 0,
+   "secs": 50.2,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 29343
+    },
+    "cache_creation_input_tokens": 29343,
+    "cache_read_input_tokens": 224245,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 12,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 3342
+      },
+      "cache_creation_input_tokens": 3342,
+      "cache_read_input_tokens": 75325,
+      "input_tokens": 2,
+      "output_tokens": 1153,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 5450,
+    "output_tokens_details": {
+     "thinking_tokens": 2856
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "api",
+ "base_ref_oid": "454fb9bf9e66b47ee768e8cc4761c5f3cf6741db",
+ "cli_dirty": false,
+ "cli_sha": "781903955cbcf967a3811cb1936cd41afde31ad2",
+ "cost_usd": 0.300612,
+ "dedupe_key": "TauCetiProject/TauCeti|75981|2dac3cf0fe46565f1d3058b01d74a50f003cda80|proof-quality|claude-opus-5-6|ac4e934b5e7547bd|production|1",
+ "diff_blob": "1cd194ef3dcf8ca4e104315c9e1c5d4d4264b1b02718a33df66874d517ef25f7",
+ "diff_sha256": "1cd194ef3dcf8ca4e104315c9e1c5d4d4264b1b02718a33df66874d517ef25f7",
+ "duration_s": 50.2,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`eval_comp` states the result as `eval O cg n >>= eval O cf` (Code.lean:482). Mathlib's `Data/Part.lean` has `notMem_none` (line 129), `bind_none : none.bind f = none` (line 459, simp) and `bind_eq_bind` (line 547).",
+   "file": "TauCeti/Computability/SingleOracle/Prefix.lean",
+   "fix": "Rewrite with the existing lemmas, e.g. `rw [Part.assert_neg h, Part.map_none, Part.bind_eq_bind, Part.bind_none]` followed by `exact iff_of_false (Part.notMem_none v) fun hv => h hv.1`.",
+   "issue": "In `mem_eval_normCode_iff`, the divergent case ends with `exact fun hm => hm.1.1`. This treats `v \u2208 Part.none >>= eval O c` as nested existentials by unfolding `Membership`, the monadic `>>=`, `Part.bind`, `Part.assert` and `Part.none.Dom` to `False`. It is undocumented reliance on definitional equality across wrappers, and it hides the reason the case holds: binding from `none` gives `none`.",
+   "line": 227
+  },
+  {
+   "evidence": "`hbn` and `harg` appear at lines 829/835 and 861/867 with the same program and the same `evaln_succ_comp_eq_some.2 \u27e8_, _, _, evaln_succ_pair_eq_some.2 \u27e8_, _, _, _, hlr, rfl\u27e9, \u2026\u27e9` and `evaln_succ_pair_eq_some.2 \u27e8_, _, _, _, hbn, rfl\u27e9` terms.",
+   "file": "TauCeti/Computability/SingleOracle/Stage/Normalized.lean",
+   "fix": "Factor out a private helper, as was done with `evaln_unhalvedArg` for the other witness. For example, from `n < k` and `evaln \u03c3 k (prec (comp succ zero) zero) (Nat.pair 0 n) = some \u27e8b, 0\u27e9`, conclude that the argument program on `n` returns `some \u27e8Nat.pair 0 b, 0\u27e9`. Each run lemma then supplies only its `prec` run and the final `comp` step.",
+   "issue": "`evaln_monoCheckCode_zero` (lines 828-839) and `evaln_monoCheckCode_one` (from line 854, `h01'`, `hlr`, `hbn`, `harg`) each rebuild the same evaluation of the argument program `pair zero (comp (prec (comp succ zero) zero) (pair zero (pair left right)))`. The run of `zero`, the `pair left right` run, the inner `pair`/`comp` assembly and the outer `pair` assembly are repeated. Only the input and the value of the inner `prec` run differ.",
+   "line": 828
+  }
+ ],
+ "head_sha": "2dac3cf0fe46565f1d3058b01d74a50f003cda80",
+ "merge_base_sha": "0b489ca4d4c3b3b23a5ae00c01836f9b31f255ba",
+ "mode": "commit",
+ "model": "claude-opus-5-6",
+ "pr": 75981,
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "0f3743b55a1c7ec66f04f5ecb98d2120c2f00802641670be83c3fec16d1df9c3",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "requested_effort": "high",
+ "round": 1,
+ "rubric": "proof-quality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "781903955cbcf967a3811cb1936cd41afde31ad2",
+ "rubrics_version": "ac4e934b5e7547bd",
+ "run_id": "r-20261231T005021Z-75981-proof-quality-60ca54",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-31T00:50:21Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "One proof closes its divergent case by projecting through the undocumented definitional unfolding of `Part` bind. The two `monoCheckCode` run lemmas also duplicate a multi-line argument that should be a helper.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti/Computability",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Computability/SingleOracle/Prefix.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Data",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Computability/FriedbergMuchnik/Construction.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Computability",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Computability/SingleOracle/Stage/Normalized.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Data/Part.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Computability/SingleOracle/Stage/Normalized.lean",
+   "tool": "Grep"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 8,
+  "successful_calls": 8,
+  "total_calls": 8,
+  "trace_truncated": false
+ },
+ "transcript_blob": "48642ca54837cba447fbdd365c7f28a59c47d68a3c8b79c135e9f8e4f77b2240",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 29343
+  },
+  "cache_creation_input_tokens": 29343,
+  "cache_read_input_tokens": 224245,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 12,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 3342
+    },
+    "cache_creation_input_tokens": 3342,
+    "cache_read_input_tokens": 75325,
+    "input_tokens": 2,
+    "output_tokens": 1153,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 5450,
+  "output_tokens_details": {
+   "thinking_tokens": 2856
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
