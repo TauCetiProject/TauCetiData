@@ -1,0 +1,258 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.887057,
+   "model": "claude-opus-5-6",
+   "returncode": 0,
+   "secs": 86.8,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 101982
+    },
+    "cache_creation_input_tokens": 101982,
+    "cache_read_input_tokens": 896935,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 20,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 11346
+      },
+      "cache_creation_input_tokens": 11346,
+      "cache_read_input_tokens": 176354,
+      "input_tokens": 4,
+      "output_tokens": 3335,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 9884,
+    "output_tokens_details": {
+     "thinking_tokens": 3335
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "api",
+ "base_ref_oid": "571c0ae0966a4886be692407840c9d911769ec27",
+ "cli_dirty": false,
+ "cli_sha": "02487018094168dbeefb5cc1a1cdaa1fb68b3438",
+ "cost_usd": 0.887057,
+ "dedupe_key": "TauCetiProject/TauCeti|75278|0aafe6fff667e5145551c69e6efb9c1501e21862|api-design|claude-opus-5-6|ac4e934b5e7547bd|production|2",
+ "diff_blob": "ee52853b18b0f9eefa3a2ce23fd2c19d35bfc70ef48e8b0637d5ba9ba30b9ad8",
+ "diff_prompt_sha256": "227c1d89d98fcd2222c407555e7c4d9b568e243a6bfdaf14b7cf761ae07fcd96",
+ "diff_prompt_truncated": true,
+ "diff_sha256": "ee52853b18b0f9eefa3a2ce23fd2c19d35bfc70ef48e8b0637d5ba9ba30b9ad8",
+ "duration_s": 86.8,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "Slack.lean:490, 492, 532, 536 and Stable.lean:137 all do `simpa only [s, pgfIterateSurvival] using one_sub_iterate_pgf_zero_pos/_succ \u2026`; Stable.lean:259 and 279 unfold it again. `one_sub_iterate_pgf_zero_pos`, `tendsto_one_sub_iterate_pgf_zero_succ_div`, `IsGaltonWatson.measureReal_pos` and `one_sub_iterate_pgf_zero_succ` use the raw form.",
+   "file": "TauCeti/Probability/GaltonWatson/Survival/Slack.lean",
+   "fix": "Delete the definition. State `pgfIterateSurvival_le_one` (line 63) and `tendsto_pgfIterateSurvival_zero` (line 69) for `1 - (pgf id \u03bd)^[j] 0`, and use a local `let s` in the proofs. If you keep it, drop `@[expose]`, use `:= (rfl)`, and add the `_pos` and `_succ` lemmas.",
+   "issue": "`pgfIterateSurvival` is `@[expose]`d and `pgfIterateSurvival_def` (line 29) is proved by `:= rfl`, so the body is exposed for want of API. It has no positivity or recurrence lemma, so consumers unfold it each time. It is also a second spelling of `1 - (pgf id \u03bd)^[j] 0`, which all the existing survival API and this PR's own headline theorems use.",
+   "line": 26
+  },
+  {
+   "evidence": "Grep finds these names only in Slack.lean and Stable.lean. `pgfDefectU` leaves Slack.lean only inside the proof of `pgfDefectV_regularlyVarying`, and `pgfDefectV` is used only in `tendsto_mul_pgfIterateSurvival`. The hidden fact is `have hD : IsRegularlyVarying (-\u03b1) \u2026` in `pgfDefectU_regularlyVarying`.",
+   "file": "TauCeti/Probability/GaltonWatson/Survival/Slack.lean",
+   "fix": "Export `IsRegularlyVarying (-\u03b1) (fun t => \u03bd.pgfDefect t\u207b\u00b9)` as a public lemma. Make `pgfDefectExt`, `pgfDefectU`, `pgfDefectV` and their lemmas `private`, and prove the `pgfDefectV` regular variation in Stable.lean from the new lemma. Keep the junk-free `tendsto_integral_inv_pgfDefect_mul` public.",
+   "issue": "Three proof-only auxiliary functions are public, with junk values outside their meaningful range: `pgfDefectExt` (0 off `[0,1]`), `pgfDefectU` (line 39, 1 below `t = 1`) and `pgfDefectV` (Stable.lean:75, clamped by `max 1 t`). They bring in a public API about those choices: `pgfDefectExt_def`, `pgfDefectU_of_lt_one`, `pgfDefectU_measurable`, `pgfDefectU_of_one_le`, `pgfDefectU_regularlyVarying`, `tendsto_integral_pgfDefectU_mul`, `integral_pgfDefectU_eq_integral_inv_pgfDefect`, `pgfDefectV_eq_of_one_le`, `pgfDefectV_antitone`, `pgfDefectV_regularlyVarying`. The reusable fact, that `t \u21a6 \u03bd.pgfDefect t\u207b\u00b9` is regularly varying of index `-\u03b1`, is hidden as a local `have`.",
+   "line": 32
+  },
+  {
+   "evidence": "Grep over `code/TauCeti` finds each name only in its defining file. The sibling steps `expNegRemainder_T_int_bound`, `expNegRemainder_P_abs_bound` and `expNegRemainder_exists_good_parameters` are already `private`.",
+   "file": "TauCeti/Probability/InfinitelyDivisible/DomainOfAttraction/Laplace.lean",
+   "fix": "Mark all of these `private`. Keep `tendsto_natCast_mul_integral_expNegRemainder` as the public result of Laplace.lean, and the Slack estimate and `tendsto_mul_one_sub_pgf_iterate` as those of the survival files.",
+   "issue": "Proof steps are exported as public theorems with no use outside their file. `abs_natCast_mul_sub_lt_of_bounds` is an \u03b5/4\u2013\u03b5/8 bookkeeping estimate over ten anonymous reals. In the same file: `expNegRemainder_mul_cutoff_bounded` (line 28), `abs_expNegRemainder_sub_mul_cutoff_le` (line 204), `abs_integral_expNegRemainder_sub_mul_cutoff_le` (line 321), and `tendsto_natCast_mul_integral_expNegRemainder_mul_cutoff` (line 44), whose hypothesis `|r| < \u03b4 / 2 \u2192 \u03c7 r = 0` is the chosen bump's. Elsewhere: `intervalIntegral_inv_pgfDefect_bounds` (Survival/Slack.lean:293, assumes `b - a = D b`), `tendsto_natCast_mul_pgfDefect_of_scale` (Survival/Slack.lean:384), and `tendsto_mul_pgfIterateSurvival` (Survival/Stable.lean:120), which takes the outputs of the main proof's earlier stages as hypotheses.",
+   "line": 478
+  },
+  {
+   "evidence": "The proof of (1) is `hhiid.iIndepFun`, `hhiid.identDistrib i 0` and `hconvQ`. The first two parts of (4) are `h\u03bd.map_mul_add` and `hT.map_mul_add`. Callers of (2) discard parts, e.g. `obtain \u27e8hBtop, hX0int, _\u27e9` (ExtinctionDefect, Stable) and `\u27e8_, hX0int, hX0mean\u27e9`. (3) and (4) are used only in their own files.",
+   "file": "TauCeti/Probability/GaltonWatson/OffspringSum/Stable.lean",
+   "fix": "Delete (1) and have callers use the two existing lemmas. Split (2) into separate lemmas, or call the `iIndepFun` lemmas directly. Split (3) or make it `private`. Make (4) `private`, or export only its convergence conjunct.",
+   "issue": "Public conjunction lemmas package proof setup and cannot be used piecewise. (1) `iIndepFun_centered_infinitePi_and_tendstoInDistribution` adds nothing: its three parts are `.iIndepFun` and `.identDistrib` of `isIndependentIdenticallyDistributed_centered_infinitePi` plus `tendstoInDistribution_sum_centered_infinitePi`. It also makes independence, true for every `\u03bd`, depend on `hconv`. (2) `tendsto_norming_atTop_and_integrable_centered_and_integral_eq_zero_of_tendstoInDistribution` (line 71) bundles three unrelated conclusions. (3) `tendsto_norming_and_ratio_and_natCast_div` (Survival/Stable.lean:23) does the same. (4) `rescaled_stable_limit` (InfinitelyDivisible/DomainOfAttraction/TruncatedMoments.lean:249) bundles stability and triplet transport, which do not involve `X`, with the convergence.",
+   "line": 52
+  },
+  {
+   "evidence": "Its only use is ExtinctionDefect.lean:107. Its proof is `pgfDefect_eq_mul_integral`, `HasLaw.integral_comp` and `expNegRemainder_mul_div`, all of which are already available publicly.",
+   "file": "TauCeti/Probability/GaltonWatson/Defect.lean",
+   "fix": "Move it into `Survival/ExtinctionDefect.lean` as a `private` lemma, and drop the `Independence.IdenticallyDistributed` import from `Defect.lean`.",
+   "issue": "`pgfDefect_eq_mul_integral_infinitePi` is a proof-shaped restatement of the public `pgfDefect_eq_mul_integral`. It moves the integral to coordinate `0` of an infinite product and inserts a scale `B` that cancels, so the right side does not depend on `B`. It also makes the general `Defect.lean` import product-measure i.i.d. infrastructure.",
+   "line": 182
+  }
+ ],
+ "head_sha": "0aafe6fff667e5145551c69e6efb9c1501e21862",
+ "merge_base_sha": "571c0ae0966a4886be692407840c9d911769ec27",
+ "mode": "commit",
+ "model": "claude-opus-5-6",
+ "pr": 75278,
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "reactivation",
+ "prompt_sha256": "49cfd401ac5aa8403843301182884f8cddab2344d2bacb7ee1ebb30e5fbc88b0",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "requested_effort": "high",
+ "round": 2,
+ "rubric": "api-design",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "02487018094168dbeefb5cc1a1cdaa1fb68b3438",
+ "rubrics_version": "ac4e934b5e7547bd",
+ "run_id": "r-20261231T174223Z-75278-api-design-c7aac4",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-31T17:42:23Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "The core API (`pgfDefect`, `expNegRemainder`, `spectrallyPositiveStableTriplet`) is now characterized and unexposed. The PR still exports proof-only auxiliary functions and helpers, an `@[expose]`d synonym for `1 - f^[j] 0`, and conjunction lemmas that repackage other public lemmas.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "diff.txt",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/InfinitelyDivisible/DomainOfAttraction/Laplace.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "diff.txt",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "roadmap",
+   "tool": "Glob"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/GaltonWatson",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/StableLevyTrees/README.md",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/GaltonWatson",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/GaltonWatson/Extinction.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Asymptotics/RegularVariation",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/StableLevyTrees/README.md",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/InfinitelyDivisible/DomainOfAttraction/TruncatedMoments.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/GaltonWatson/Survival/Stable.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code",
+   "tool": "Grep"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 19,
+  "successful_calls": 18,
+  "total_calls": 19,
+  "trace_truncated": false
+ },
+ "transcript_blob": "a1b551a7683d9e916e9faadabe7f2eca95fa8025acf8821c2d7ff9f3f36fd4d7",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 101982
+  },
+  "cache_creation_input_tokens": 101982,
+  "cache_read_input_tokens": 896935,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 20,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 11346
+    },
+    "cache_creation_input_tokens": 11346,
+    "cache_read_input_tokens": 176354,
+    "input_tokens": 4,
+    "output_tokens": 3335,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 9884,
+  "output_tokens_details": {
+   "thinking_tokens": 3335
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}

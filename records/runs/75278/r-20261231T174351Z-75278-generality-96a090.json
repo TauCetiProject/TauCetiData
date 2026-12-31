@@ -1,0 +1,288 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 1.180774,
+   "model": "claude-opus-5-6",
+   "returncode": 0,
+   "secs": 118.1,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 136793
+    },
+    "cache_creation_input_tokens": 136793,
+    "cache_read_input_tokens": 1227005,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 22,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 16133
+      },
+      "cache_creation_input_tokens": 16133,
+      "cache_read_input_tokens": 206378,
+      "input_tokens": 2,
+      "output_tokens": 3105,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 12566,
+    "output_tokens_details": {
+     "thinking_tokens": 5466
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "api",
+ "base_ref_oid": "571c0ae0966a4886be692407840c9d911769ec27",
+ "cli_dirty": false,
+ "cli_sha": "02487018094168dbeefb5cc1a1cdaa1fb68b3438",
+ "cost_usd": 1.180774,
+ "dedupe_key": "TauCetiProject/TauCeti|75278|0aafe6fff667e5145551c69e6efb9c1501e21862|generality|claude-opus-5-6|ac4e934b5e7547bd|production|2",
+ "diff_blob": "ee52853b18b0f9eefa3a2ce23fd2c19d35bfc70ef48e8b0637d5ba9ba30b9ad8",
+ "diff_prompt_sha256": "227c1d89d98fcd2222c407555e7c4d9b568e243a6bfdaf14b7cf761ae07fcd96",
+ "diff_prompt_truncated": true,
+ "diff_sha256": "ee52853b18b0f9eefa3a2ce23fd2c19d35bfc70ef48e8b0637d5ba9ba30b9ad8",
+ "duration_s": 118.1,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "The only caller, `tendsto_mul_one_sub_pgf_iterate`, builds `hiter_k` exactly this way (`hiter_s.comp hk_tendsto`). Slack's theorem in this PR takes only `1 < \u03b1`, mean at most one and `hDvar`, and derives `offspringMean = 1` from them.",
+   "file": "TauCeti/Probability/GaltonWatson/Survival/Stable.lean",
+   "fix": "Drop `hiter_k` and derive it inside as `(tendsto_natCast_mul_pgfDefect_one_sub_iterate_pgf_zero_div h\u03b1 hmean hDvar).comp hk_tendsto`. Replace `hcrit` by `hmean : \u03bd.offspringMean \u2264 1`, making `offspringMean_eq_one_of_tendsto_pgfDefect_div` in `Slack.lean` non-private to recover criticality.",
+   "issue": "`tendsto_mul_pgfIterateSurvival` assumes `hiter_k`, which already follows from its other hypotheses `h\u03b1`, `hcrit`, `hDvar` and `hk_tendsto`. `hcrit : \u03bd.offspringMean = 1` is also too strong: `\u03bd.offspringMean \u2264 1` suffices, since `h\u03b1` and `hDvar` then force criticality.",
+   "line": 120
+  },
+  {
+   "evidence": "Both lemmas in `DomainOfAttraction/Moments.lean` take only `hindep`, `hident`, `h\u03bd`, `1 < \u03b1` and `hconv`, with no sign condition on `B`. In the bundled proof `hB` is used only in the `tendsto_norming_atTop` bullet. The line 100 theorem itself obtains the instance from `hQ.isProbabilityMeasure`.",
+   "file": "TauCeti/Probability/GaltonWatson/OffspringSum/Stable.lean",
+   "fix": "Remove `hB` from `offspringMean_eq_one_of_tendstoInDistribution` and prove it directly from `iIndepFun.integrable_of_tendstoInDistribution` and `iIndepFun.integral_eq_zero_of_tendstoInDistribution`. Split the bundled theorem so that only the `Tendsto B atTop atTop` statement assumes `hB`, and drop its instance argument.",
+   "issue": "`offspringMean_eq_one_of_tendstoInDistribution` assumes `hB : \u2200\u1da0 n, 0 < B n`, but the conclusion does not need it. It is there only because the proof goes through the bundled theorem at line 71, whose `B \u2192 \u221e` part needs `hB` while its integrability and zero-mean parts do not. That bundled theorem also takes `[IsProbabilityMeasure Q]`, which follows from `hQ : IsStableLawWithIndex \u03b1 Q`.",
+   "line": 100
+  },
+  {
+   "evidence": "The proof sets `Q := stableMeasure \u2026` and then uses only `hQstable : IsStableLawWithIndex \u03b1 Q`, its `isProbabilityMeasure` and `not_isDegenerate` projections, and `h\u03b1.1`. `h\u03b1.2` appears only in constructing `hQstable`.",
+   "file": "TauCeti/Probability/GaltonWatson/Survival/Stable.lean",
+   "fix": "State it for `{Q : Measure \u211d} (hQ : IsStableLawWithIndex \u03b1 Q) (h\u03b1 : 1 < \u03b1)`, with `hconv` converging to `\u222b y, F y \u2202Q`. Specialize at the call in `tendsto_mul_one_sub_pgf_iterate` using the existing `hQstable`.",
+   "issue": "`tendsto_norming_and_ratio_and_natCast_div` is stated only for the limit `stableMeasure \u03b1 1 (stableScale \u03b1) (stableLocation \u03b1)` with `\u03b1 \u2208 Ioo 1 2`. Its proof uses neither the skewness, scale and location nor `\u03b1 < 2`. The companion lemmas in `OffspringSum/Stable.lean` are already stated for any `Q` with `IsStableLawWithIndex \u03b1 Q`.",
+   "line": 23
+  },
+  {
+   "evidence": "The proof sets `f := fun r => expNegRemainder y r * \u03c7 r` and then uses only `hcont`, `hC`, `hvan` and `hT`, through `tendstoAwayFromZero_of_iid` and `hav.tendsto_integral`. `tendstoAwayFromZero_of_iid` (`ScaledRoot.lean:117`) already takes an arbitrary `\u03bd` with `HasLevyTriplet \u03bd T`.",
+   "file": "TauCeti/Probability/InfinitelyDivisible/DomainOfAttraction/Laplace.lean",
+   "fix": "Prove the limit for `[IsProbabilityMeasure \u03bd] (hT : HasLevyTriplet \u03bd T)`, `f : \u211d \u2192 \u211d` continuous, `\u2200 r, |f r| \u2264 C` and `\u2200 r, |r| < \u03b5 \u2192 f r = 0` with `0 < \u03b5`, then apply it to `expNegRemainder y * \u03c7`. Inline the line 28 bound at its single use, and state the line 321 bound for general integrable `f` and `g`, or make it private.",
+   "issue": "`tendsto_natCast_mul_integral_expNegRemainder_mul_cutoff` proves a general fact only for `expNegRemainder y * \u03c7` and one stable law. For i.i.d. sums converging to any `\u03bd` with triplet `T`, `n E[f (X 0 / B n)] \u2192 \u222b f dT.levyMeasure` for every bounded continuous `f` vanishing near `0`. The same over-specialization occurs in `expNegRemainder_mul_cutoff_bounded` (line 28), which holds for any continuous function times a compactly supported one, and in `abs_integral_expNegRemainder_sub_mul_cutoff_le` (line 321), whose proof uses nothing about `expNegRemainder` or `\u03c7` beyond integrability.",
+   "line": 44
+  },
+  {
+   "evidence": "`h\u03bdc` is `h\u03bd.map_mul_add` and `hTc` is `hT.map_mul_add`, with no use of `hconv`. `hconv_c` uses only `hconv.continuous_comp` and the identity `c\u207b\u00b9 * (x / a) = x / (c * a)`. The lemma is used only at lines 294 and 314 of the same file.",
+   "file": "TauCeti/Probability/InfinitelyDivisible/DomainOfAttraction/TruncatedMoments.lean",
+   "fix": "Remove the public bundle. In the two callers use `h\u03bd.map_mul_add` and `hT.map_mul_add` directly, and state the convergence step for a general family: `TendstoInDistribution (fun i \u03c9 => Y i \u03c9 / a i) l Z \u03bc \u03bd` implies the same for `Y i \u03c9 / (c * a i)` with limit `c\u207b\u00b9 * Z`. Otherwise make the bundle private.",
+   "issue": "The public `rescaled_stable_limit` bundles three independent facts, so each one demands the hypotheses of the others. Stability and the triplet of `\u03bd.map (c\u207b\u00b9 * \u00b7)` do not depend on `X`, `P` or `hconv`. The convergence part needs neither `h\u03bd` nor `hT`, and uses nothing about the partial sums.",
+   "line": 249
+  }
+ ],
+ "head_sha": "0aafe6fff667e5145551c69e6efb9c1501e21862",
+ "merge_base_sha": "571c0ae0966a4886be692407840c9d911769ec27",
+ "mode": "commit",
+ "model": "claude-opus-5-6",
+ "pr": 75278,
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "reactivation",
+ "prompt_sha256": "39416c208e2e34b072bfd118662eee11cab5ae30b21dbac2885fd5b1894360f3",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "requested_effort": "high",
+ "round": 2,
+ "rubric": "generality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "02487018094168dbeefb5cc1a1cdaa1fb68b3438",
+ "rubrics_version": "ac4e934b5e7547bd",
+ "run_id": "r-20261231T174351Z-75278-generality-96a090",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-31T17:43:51Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "The target theorem is at the roadmap's level and most prior findings are resolved. Several new public helpers still carry redundant hypotheses, or are fixed to one stable law, one integrand or partial sums when their proofs are general.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "diff.txt",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/InfinitelyDivisible/DomainOfAttraction/Laplace.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "diff.txt",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "roadmap",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Glob"
+  },
+  {
+   "ok": true,
+   "target": "roadmap",
+   "tool": "Glob"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/Distributions/Stable",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/GaltonWatson/Survival/Basic.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/StableLevyTrees",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/Distributions/Stable/SpectrallyPositive.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/GaltonWatson/Survival/Ratio.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/StableLevyTrees/README.md",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/StableLevyTrees",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/InfinitelyDivisible/LevyTriplet.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/GaltonWatson/CriticalPGF.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/InfinitelyDivisible/DomainOfAttraction",
+   "tool": "Grep"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 25,
+  "successful_calls": 24,
+  "total_calls": 25,
+  "trace_truncated": false
+ },
+ "transcript_blob": "56628d1ea7f33e977f91e97c6f6bc51fd3daba4228bf458f2d4e6dd337dea34a",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 136793
+  },
+  "cache_creation_input_tokens": 136793,
+  "cache_read_input_tokens": 1227005,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 22,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 16133
+    },
+    "cache_creation_input_tokens": 16133,
+    "cache_read_input_tokens": 206378,
+    "input_tokens": 2,
+    "output_tokens": 3105,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 12566,
+  "output_tokens_details": {
+   "thinking_tokens": 5466
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
