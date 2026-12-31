@@ -1,0 +1,264 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.8456844,
+   "model": "claude-opus-5-6",
+   "returncode": 0,
+   "secs": 98.5,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 98774
+    },
+    "cache_creation_input_tokens": 98774,
+    "cache_read_input_tokens": 518652,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 16,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 26333
+      },
+      "cache_creation_input_tokens": 26333,
+      "cache_read_input_tokens": 156201,
+      "input_tokens": 4,
+      "output_tokens": 5390,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 12401,
+    "output_tokens_details": {
+     "thinking_tokens": 4641
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "api",
+ "base_ref_oid": "301569e5a4701de7424ab19826b61b2d1971270b",
+ "cli_dirty": false,
+ "cli_sha": "02487018094168dbeefb5cc1a1cdaa1fb68b3438",
+ "cost_usd": 0.845684,
+ "dedupe_key": "TauCetiProject/TauCeti|75278|0c64440a1793afc277fcec0fbd99d0e236e64cba|api-design|claude-opus-5-6|ac4e934b5e7547bd|production|1",
+ "diff_blob": "3c0e1a9e3ee9dc3f66e796f11b1c319e3efab9734a1b3134ba7180dade0066cd",
+ "diff_prompt_sha256": "189c967ce1471e934a768f0f132071aa236fd37817ea417d193e0a9d96b239e8",
+ "diff_prompt_truncated": true,
+ "diff_sha256": "3c0e1a9e3ee9dc3f66e796f11b1c319e3efab9734a1b3134ba7180dade0066cd",
+ "duration_s": 98.5,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "Grep finds `scaledStableTriplet` only in StableTriplet.lean and Laplace.lean. The closed form follows from `stableTriplet_drift_eq` and the `Real.truncate c r - Real.truncate 1 r` formula already inside `tendsto_mul_scaledStableTriplet_drift_zero`.",
+   "file": "TauCeti/Probability/Distributions/Stable/LevyMeasure/StableTriplet.lean",
+   "fix": "Delete `scaledStableTriplet`, its two lemmas and `invOrOne`. State the closed form instead: for `0 < c`, `c * ((stableTriplet \u03b1 h\u03b1).mapAffine _ 0).drift = -\u222b r in Ioi c, r \u2202(stableTriplet \u03b1 h\u03b1).levyMeasure`. Use it in `phi_far_tendsto` and `phi_exists_good_parameters`, where the limit to `0` is then the tail-integral limit already proved there.",
+   "issue": "`scaledStableTriplet` is an over-exposed implementation helper. It duplicates `(stableTriplet \u03b1 h\u03b1).mapAffine _ 0` for `c \u2260 0` and adds an arbitrary identity-scaling value at `c = 0` through the private `invOrOne`. That forces `scaledStableTriplet_eq` and `scaledStableTriplet_zero` (a simp lemma about the junk value) into the public API. Its only consumers are `tendsto_mul_scaledStableTriplet_drift_zero` and private lemmas in `DomainOfAttraction/Laplace.lean`, while the public `tendsto_natCast_mul_integral_truncate_div` states the same object with raw `mapAffine`.",
+   "line": 242
+  },
+  {
+   "evidence": "The only accesses to the body are `rw [stableTriplet_eq h\u03b1]` in `hasLevyTriplet_stableTriplet` and `stableTriplet_gaussVar`. Everything else uses the characteristic lemmas (`levyMeasure`, `gaussVar`, `drift_eq`, `logLaplace`).",
+   "file": "TauCeti/Probability/Distributions/Stable/LevyMeasure/StableTriplet.lean",
+   "fix": "Drop `@[expose]` and prove `stableTriplet_eq` by `:= (rfl)`, as `phiKernel_def`, `cutoff_def` and `pgfDefect_def` do in this PR.",
+   "issue": "`stableTriplet` is marked `@[expose]` although no consumer needs to unfold it. `stableTriplet_eq` is proved by `:= rfl`, so it relies on the exposed body.",
+   "line": 30
+  },
+  {
+   "evidence": "`phiKernel_cutoff_error_le` does `simpa only [phiKernel_def] using abs_exp_neg_mul_sub_one_add_le hyR` and `rw [phiKernel_def]` for both one-sided bounds. ExtinctionDefect.lean converts the expansion back with `simpa only [T, Q, TauCeti.phiKernel_def] using h`.",
+   "file": "TauCeti/Analysis/SpecialFunctions/Exp/LaplaceKernel.lean",
+   "fix": "Move `continuous_phiKernel` into LaplaceKernel.lean as a public `@[fun_prop]` lemma. Add `phiKernel_nonneg` and `phiKernel_le_mul`. State the quadratic bound as `|phiKernel y r| \u2264 y ^ 2 * r ^ 2`. Prove `convexOn_phiKernel` on `Set.univ`. State the Laplace expansion with `phiKernel`.",
+   "issue": "`phiKernel` lacks its basic API, so consumers unfold it.\n(1) `continuous_phiKernel` is general but hidden as `private` in `DomainOfAttraction/Laplace.lean:32`.\n(2) `0 \u2264 phiKernel y r` and `phiKernel y r \u2264 y * r` (for `0 \u2264 y * r`) are missing; both are proved inline via `phiKernel_def` in `phiKernel_cutoff_error_le`.\n(3) `abs_exp_neg_mul_sub_one_add_le` (line 35) is stated for the raw expression, although the module docstring advertises a bound on `|phiKernel y r|`.\n(4) `convexOn_phiKernel` is restricted to `Ioi 0`, but the kernel is convex in `y` on all of `\u211d`.\n(5) `iIndepFun.tendsto_natCast_mul_integral_phiKernel` (`DomainOfAttraction/Laplace.lean:661`) is named for `phiKernel` but concludes about the raw exponential.",
+   "line": 23
+  },
+  {
+   "evidence": "The proof already goes through `TauCeti.integrable_exp_mul_of_ge (t b : \u211d) (ht : t \u2264 0)`, which takes an arbitrary lower bound `b`. The `n` factor is only a trailing `hconv.smul`.",
+   "file": "TauCeti/Probability/InfinitelyDivisible/Laplace/Kernel.lean",
+   "fix": "State them for `X` integrable with `\u2200\u1d50 \u03c9 \u2202P, b \u2264 X \u03c9`, arbitrary `b : \u211d`, and `0 \u2264 y`: `Integrable (fun \u03c9 => phiKernel y (X \u03c9)) P` and `ConvexOn \u211d (Ici 0) (fun z => \u222b \u03c9, phiKernel z (X \u03c9) \u2202P)`. Apply them to `X 0 / B n`, and scale by `n` at the call site with `ConvexOn.smul`.",
+   "issue": "`Integrable.phiKernel_comp` and `convexOn_phiKernel_integral` (line 41) are public in namespace `MeasureTheory` but shaped by one application. Both hard-code the lower bound `-1` and a division by a positive `Bpos`/`Bval`. The second also bakes in a factor `(n : \u2115)`. The first requires `0 < y`, although the kernel is `0` at `y = 0`. A variable bounded below by any other constant cannot use them directly.",
+   "line": 24
+  },
+  {
+   "evidence": "The proof builds `hhiidX : IsIndependentIdenticallyDistributed P X (\u03bd.map \u2026)` without `h\u03b1` or `hconv`. Callers discard conjuncts, e.g. `obtain \u27e8hindep, hident, _, hQprob, _, _\u27e9`.",
+   "file": "TauCeti/Probability/GaltonWatson/Survival/ExtinctionDefect.lean",
+   "fix": "Split it. Add a hypothesis-free lemma that the coordinates `(\u03c9 i : \u211d) - 1` are `IsIndependentIdenticallyDistributed` under `Measure.infinitePi fun _ => \u03bd` with law `\u03bd.map fun k => (k : \u211d) - 1`. Add a separate lemma giving `TendstoInDistribution` from `hconv`. Use the existing stable-law lemmas for the other two conjuncts.",
+   "issue": "`centered_infinitePi_stable` is a public six-way conjunction packaging proof setup: independence, identical distribution, the marginal law, `IsProbabilityMeasure`, nondegeneracy and convergence. The first three hold for every `\u03bd` but can only be obtained here by supplying `h\u03b1` and the stable-convergence hypothesis `hconv`. The probability-measure and nondegeneracy conjuncts do not involve `\u03bd` or `hconv` and repeat `isProbabilityMeasure_stableMeasure` and `not_isDegenerate_stableMeasure`.",
+   "line": 34
+  },
+  {
+   "evidence": "Mathlib has `instance {f : \u03b1 \u2192 \u03b2} : IsProbabilityMeasure (map f \u03bc)` (`Measure/Typeclasses/Probability.lean:124`), so the instance argument is always inferable. The proof of (1) is `continuous_comp` plus a pointwise algebraic identity. The slope argument in (2) uses only the points `a, y, z, b \u2208 [a, b]`.",
+   "file": "TauCeti/MeasureTheory/Function/TendstoInDistribution.lean",
+   "fix": "(1) State it for an arbitrary family `Y n : \u03a9 \u2192 \u211d`, with no hypothesis on `c` and without the extra instance argument. (2), (3) Assume only `ConvexOn \u211d (Icc a b) f` with `a < y < b`, drop every positivity hypothesis, and state the limit along an arbitrary filter.",
+   "issue": "The new general-purpose convergence lemmas are over-specialised.\n(1) `tendstoInDistribution_div_mul_of_pos` is stated only for `(\u2211 i \u2208 range n, X i \u03c9) / B n`, though the sum plays no role. It assumes `0 < c`, though `x / (c * b) = c\u207b\u00b9 * (x / b)` holds for every real `c`. It also takes a redundant `[IsProbabilityMeasure (Q.map \u2026)]`.\n(2) `TauCeti.convexOn_abs_sub_le_mul_max` (`TauCeti/Analysis/Convex/Function/Topology.lean:242`) requires convexity on `Ioi 0` plus `hy`, `hb`, `hz0`, all implied by `ha`, `hay`, `hyb`, `haz`. Positivity is irrelevant to the secant bound.\n(3) `TauCeti.tendsto_of_convexOn_pointwise` (same file, line 266) has the same `Ioi 0` restriction and redundant `hy`, `hb`, and is fixed to sequences.",
+   "line": 560
+  },
+  {
+   "evidence": "The sibling theorems in `DomainOfAttraction/TruncatedMoments.lean` (e.g. lines 215 and 230) all take `hconv : TendstoInDistribution \u2026`. Each of the three proofs opens with the same `tendstoInDistribution_of_forall_integral_tendsto` block, and ExtinctionDefect.lean already has `hconvQ : TendstoInDistribution \u2026` available.",
+   "file": "TauCeti/Probability/InfinitelyDivisible/DomainOfAttraction/Laplace.lean",
+   "fix": "Take `TendstoInDistribution (fun n \u03c9 => (\u2211 i \u2208 Finset.range n, X i \u03c9) / B n) atTop id (fun _ => P) (stableMeasure \u03b1 1 (stableScale \u03b1) (stableLocation \u03b1))` in these three theorems. Convert the roadmap's test-function hypothesis once, on the Galton\u2013Watson side.",
+   "issue": "The public `iIndepFun` theorems `tendsto_natCast_mul_integral_truncate_div`, `tendsto_natCast_mul_secondMoment_truncate` (line 117) and `tendsto_natCast_mul_integral_phiKernel` (line 661) take convergence as a raw `\u2200 F : \u211d \u2192\u1d47 \u211d, Tendsto (\u222b F \u2026)` hypothesis. The rest of this API uses `TendstoInDistribution`, so a caller holding that must unpack it, and each proof immediately rebuilds it.",
+   "line": 73
+  },
+  {
+   "evidence": "Defect.lean:76 has `have hDnonneg {x : \u211d} (hx : x \u2208 Icc (0 : \u211d) 1) : 0 \u2264 pgfDefect \u03bd x`. Roadmap \u00a72.2 step 1 lists `D \u2265 0` as a basic property of `D`. Laplace.lean builds continuity by hand with `hphi.mul (continuous_cutoff \u03b4 M)`, and the comparable `measurable_levyLaplaceIntegrand` is already tagged `@[fun_prop]`.",
+   "file": "TauCeti/Probability/GaltonWatson/Defect.lean",
+   "fix": "Add a public `pgfDefect_nonneg (hmean : \u03bd.offspringMean \u2264 1) (hu : u \u2208 Icc 0 1) : 0 \u2264 \u03bd.pgfDefect u` and use it in both proofs. Tag `cutoff_neg` with `@[simp]` and `continuous_cutoff` with `@[fun_prop]`.",
+   "issue": "Characteristic lemmas and annotations are missing on two new definitions.\n(1) `pgfDefect` has no nonnegativity lemma. `0 \u2264 \u03bd.pgfDefect u` on `[0, 1]` for `\u03bd.offspringMean \u2264 1` is proved as a local `hDnonneg` in `monotoneOn_pgfDefect` and re-derived in `monotoneOn_pgfDefect_div` (line 160). `pgfDefect_pos` does not cover it because it excludes `\u03b4\u2081` and `u = 0`.\n(2) `cutoff_neg` (`TauCeti/Analysis/SpecialFunctions/PlateauCutoff.lean:35`) is the evenness normal form but lacks `@[simp]`, and `continuous_cutoff` lacks `@[fun_prop]`.",
+   "line": 74
+  }
+ ],
+ "head_sha": "0c64440a1793afc277fcec0fbd99d0e236e64cba",
+ "merge_base_sha": "301569e5a4701de7424ab19826b61b2d1971270b",
+ "mode": "commit",
+ "model": "claude-opus-5-6",
+ "pr": 75278,
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "bc4e135b3692d9007215b4ab01c956477bd1d30f22ce215d1a390ce35b1d5356",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "requested_effort": "high",
+ "round": 1,
+ "rubric": "api-design",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "02487018094168dbeefb5cc1a1cdaa1fb68b3438",
+ "rubrics_version": "ac4e934b5e7547bd",
+ "run_id": "r-20261231T040756Z-75278-api-design-05705e",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-31T04:07:56Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "Several new public declarations are proof-shaped (a junk-valued `scaledStableTriplet`, a six-way conjunction, statements hard-coding `n`, `-1`, `B n` or `Ioi 0`). The characteristic API of `phiKernel`, `pgfDefect` and `cutoff` is incomplete or hidden as `private`, and `stableTriplet` exposes its body unnecessarily.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "diff.txt",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "diff.txt",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "roadmap",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "diff.txt",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/StableLevyTrees/README.md",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/MeasureTheory/Measure",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/InfinitelyDivisible/DomainOfAttraction/TruncatedMoments.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/InfinitelyDivisible/LogLaplace/Basic.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/Moments",
+   "tool": "Grep"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 16,
+  "successful_calls": 16,
+  "total_calls": 16,
+  "trace_truncated": false
+ },
+ "transcript_blob": "52ebb01195ba278d5092d1ad716c55015ab9a582e023f24367ce85533d84b42e",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 98774
+  },
+  "cache_creation_input_tokens": 98774,
+  "cache_read_input_tokens": 518652,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 16,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 26333
+    },
+    "cache_creation_input_tokens": 26333,
+    "cache_read_input_tokens": 156201,
+    "input_tokens": 4,
+    "output_tokens": 5390,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 12401,
+  "output_tokens_details": {
+   "thinking_tokens": 4641
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
