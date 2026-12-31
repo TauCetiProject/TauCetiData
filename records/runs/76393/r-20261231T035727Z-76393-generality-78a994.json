@@ -1,0 +1,212 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.9937408000000001,
+   "model": "claude-opus-5-6",
+   "returncode": 0,
+   "secs": 67.6,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 143812
+    },
+    "cache_creation_input_tokens": 143812,
+    "cache_read_input_tokens": 577684,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 16,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 5050
+      },
+      "cache_creation_input_tokens": 5050,
+      "cache_read_input_tokens": 142071,
+      "input_tokens": 2,
+      "output_tokens": 1720,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 7954,
+    "output_tokens_details": {
+     "thinking_tokens": 3934
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "api",
+ "base_ref_oid": "addc90d241877d5c6b91cbe09b4d502bc85bd91c",
+ "cli_dirty": false,
+ "cli_sha": "02487018094168dbeefb5cc1a1cdaa1fb68b3438",
+ "cost_usd": 0.993741,
+ "dedupe_key": "TauCetiProject/TauCeti|76393|0ea0bf71bdfa821414bf24dfb9716ca9a67874f7|generality|claude-opus-5-6|ac4e934b5e7547bd|production|1",
+ "diff_blob": "5247647cd86e4dd5bccd1fd5df0b22dcaa72d55b8c86a2d581378db4d1551fb5",
+ "diff_prompt_sha256": "c896fc7ee8b533e6a78e4c3152f2f37a80148ff0a5d938bf462ab23bd3af61b8",
+ "diff_prompt_truncated": true,
+ "diff_sha256": "5247647cd86e4dd5bccd1fd5df0b22dcaa72d55b8c86a2d581378db4d1551fb5",
+ "duration_s": 67.6,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "Sketch, not compiled. Take `\u03a9` with closure above `b`. (1) `IsHermitian.eq_of_mem_spectrum_add_smul_vecMulVec` shows `\u03bc k` is eventually the only eigenvalue value in `\u03a9`, which gives `hev`. (2) Rank interlacing (`eigenvalues\u2080_le_of_rank_sub_le`, r = 1) gives count \u2264 1, so the new `cfc_indicator_eq_vecMulVec_of_mulVec_eq_smul` turns the projector into `e e\u1d34`, whose compression is `\u2016u\u1d34 e\u2016 ^ 2`. (3) `1 + \u03b8 * s \u03c1 = 0` follows from `mem_spectrum_add_smul_vecMulVec_iff` at `\u03bc k`, monotonicity of the secular sum above the spectrum, and continuity of `s` at `\u03c1`. `secSum\u2082` is then needed only by the edge theorem at line 277.",
+   "file": "TauCeti/Analysis/Matrix/Resolvent/Outlier.lean",
+   "fix": "Derive it from the projector limit with `U k = replicateCol Unit (u k)`, `f = 1` and a small window `\u03a9` around `\u03c1`. Replace `(hs' : ContinuousAt (deriv s) \u03c1) (hs\u2080 : deriv s \u03c1 \u2260 0)` by `(hs : HasDerivAt s s' \u03c1) (hs' : s' \u2260 0)`, with limit `(\u03b8 ^ 2 * s')\u207b\u00b9`. Then update the module docstring and the callers in `MarchenkoPastur/Spike.lean` and `Semicircle/Spike.lean`.",
+   "issue": "`tendsto_norm_star_dotProduct_sq_of_tendsto_resolvent` (rank-one Theorem 2.2) is the single-column case of the new `tendsto_conjTranspose_mul_cfc_indicator_mul_of_forall_eventually_abs_le`. It keeps its own secular-sum monotonicity proof and assumes `ContinuousAt (deriv s) \u03c1`, while the general theorem needs only `HasDerivAt s s' \u03c1` and `s' \u2260 0`. The PR already derives the largest-eigenvalue limit in this file from the finite-rank theorem, but not this one.",
+   "line": 235
+  },
+  {
+   "evidence": "Both proofs rewrite with `\u2190 cfc_mul _ _ A (hc _) (hc _)` and close with the same `by_cases`. Neither step uses the form of the function. The private version has no Hermitian hypothesis, and Mathlib's `cfc_mul` needs only continuity on the spectrum. A grep of `TauCeti/` for `indicator.*\\* cfc` found only the indicator-times-indicator product at `ContinuousFunctionalCalculus/Projection.lean:83` as a general statement.",
+   "file": "TauCeti/Analysis/Matrix/Eigenvalues/SpectralProjector.lean",
+   "fix": "State the general lemma once in `Eigenvalues/SpectralProjector.lean`: `theorem Matrix.cfc_indicator_one_mul_cfc (A : Matrix n n \ud835\udd5c) (\u03a9 : Set \u211d) (f : \u211d \u2192 \u211d) : cfc (\u03a9.indicator 1) A * cfc f A = cfc (\u03a9.indicator f) A`. Derive the shift lemma from it with `sub_smul_one_eq_cfc`, and `h` in `cfc_indicator_mul_eq` by applying it to `\u03a9.indicator f` with `Set.indicator_indicator`.",
+   "issue": "`cfc_indicator_one_mul_sub_smul_one` proves `cfc (\u03a9.indicator 1) A * cfc g A = cfc (\u03a9.indicator g) A` only for `g x = x - \u03c1`. The same argument (`cfc_mul`, `congr 1`, `ext x`, `by_cases hx : x \u2208 \u03a9 <;> simp [hx]`) is repeated for `g = \u03a9.indicator f` inside the private `cfc_indicator_mul_eq` at `TauCeti/Analysis/Matrix/Resolvent/FiniteRank/SpectralProjector.lean:309`. The general identity is never stated.",
+   "line": 178
+  }
+ ],
+ "head_sha": "0ea0bf71bdfa821414bf24dfb9716ca9a67874f7",
+ "merge_base_sha": "2e8097d2d16d530eb1a2fa9bb49bb23b7007f055",
+ "mode": "commit",
+ "model": "claude-opus-5-6",
+ "pr": 76393,
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "33414ab7dadb6d2da5de69048dc1814018fa804089c3647b5aa45fc78183b558",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "requested_effort": "high",
+ "round": 1,
+ "rubric": "generality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "02487018094168dbeefb5cc1a1cdaa1fb68b3438",
+ "rubrics_version": "ac4e934b5e7547bd",
+ "run_id": "r-20261231T035727Z-76393-generality-78a994",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-31T03:57:27Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "The finite-rank statements sit at a natural level. However, the rank-one overlap theorem keeps a separate proof and a stronger hypothesis than the new general projector limit, and one cut-off functional-calculus identity is proved twice in special forms.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Matrix/Resolvent/Outlier.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "diff.txt",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Matrix/Resolvent/Stability.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "diff.txt",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/CStarAlgebra/ContinuousFunctionalCalculus",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/RandomMatrices/README.md",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/Distributions/MarchenkoPastur/Spike.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Matrix/Resolvent/Secular.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Matrix/Resolvent/Secular.lean",
+   "tool": "Read"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 14,
+  "successful_calls": 14,
+  "total_calls": 14,
+  "trace_truncated": false
+ },
+ "transcript_blob": "5485974e58ec803f6d5bafc7448ffcb724e7cee477d98c480fc6ae53ca50f867",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 143812
+  },
+  "cache_creation_input_tokens": 143812,
+  "cache_read_input_tokens": 577684,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 16,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 5050
+    },
+    "cache_creation_input_tokens": 5050,
+    "cache_read_input_tokens": 142071,
+    "input_tokens": 2,
+    "output_tokens": 1720,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 7954,
+  "output_tokens_details": {
+   "thinking_tokens": 3934
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
