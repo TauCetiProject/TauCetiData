@@ -1,0 +1,177 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.35524320000000004,
+   "model": "claude-opus-5-6",
+   "returncode": 0,
+   "secs": 46.5,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 44240
+    },
+    "cache_creation_input_tokens": 44240,
+    "cache_read_input_tokens": 140876,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 12,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 5322
+      },
+      "cache_creation_input_tokens": 5322,
+      "cache_read_input_tokens": 64171,
+      "input_tokens": 2,
+      "output_tokens": 2030,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 5291,
+    "output_tokens_details": {
+     "thinking_tokens": 2439
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "api",
+ "base_ref_oid": "571c0ae0966a4886be692407840c9d911769ec27",
+ "cli_dirty": false,
+ "cli_sha": "02487018094168dbeefb5cc1a1cdaa1fb68b3438",
+ "cost_usd": 0.355243,
+ "dedupe_key": "TauCetiProject/TauCeti|76720|a631d5e0772e9751ed0d142003ca440a5bb6502b|proof-quality|claude-opus-5-6|ac4e934b5e7547bd|production|1",
+ "diff_blob": "129c9f9421dbb9b328fbe7e61edb77a3454a548d46f1c6581d6122acb766b4f2",
+ "diff_sha256": "129c9f9421dbb9b328fbe7e61edb77a3454a548d46f1c6581d6122acb766b4f2",
+ "duration_s": 46.5,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "Line 289: `theorem row_eq_sum (A : PackedMatrix m n) (i : \u2115) : A.row i = \u2211 k \u2208 Finset.range n, A.entry i k * (2 ^ width m n) ^ k`, under `variable [NeZero m]`. Line 345: `have hrow (j : \u2115) : B.row j = \u2211 k \u2208 Finset.range n, B.entry j k * (2 ^ width m n) ^ k`, with no `NeZero`. A grep for `row_eq_sum` in `TauCeti/` finds only the declaration of this lemma; the PR removed its use in `entry_mul`.",
+   "file": "TauCeti/LinearAlgebra/Matrix/PackedMatrix.lean",
+   "fix": "Move `row_eq_sum` out of the `NeZero` section, prove it with the two-line `hrow` argument (`simp only [entry_def]; rw [\u2190 Nat.packRow_eq_sum, Nat.packRow_bitField (A.row_def i \u25b8 Nat.bitField_lt _ _ i)]`), delete the old proof, and use `row_eq_sum` in `sum_entry_mul_row` in place of `hrow`.",
+   "issue": "The local `hrow` in `sum_entry_mul_row` is exactly the statement of the existing public lemma `row_eq_sum` (line 289), re-proved inline without `[NeZero m]`. This hides the stronger reusable fact in a `have`, shows that `NeZero m` is redundant on `row_eq_sum`, and leaves `row_eq_sum` with no remaining use in the library and a longer proof by `exists_eq_ofFn` and `split_ifs`.",
+   "line": 345
+  },
+  {
+   "evidence": "The goal at both lines is `A * B = ofFn m n _`, with no syntactic `dite`. The `if h : m = 0` appears only inside `instance : Mul (PackedMatrix m n)` (lines 403-412). `toNat_ofFn` already exists at line 186 but is bypassed.",
+   "file": "TauCeti/LinearAlgebra/Matrix/PackedMatrix.lean",
+   "fix": "State the unfolding as an explicit lemma, e.g. a private `toNat_mul [NeZero m] : (A * B).toNat = mulNat A B`, with a comment that the instance is a `dite` on `m = 0`. Then prove this branch by `PackedMatrix.ext` and `rw [toNat_mul, mulNat_eq_pack, toNat_ofFn]`. At line 427, add a comment saying that `dite_eq_left` is applied through the unfolded `Mul` instance.",
+   "issue": "The `m \u2260 0` branch of `mul_def` closes with `exact (dite_eq_right h).trans (PackedMatrix.ext (mulNat_eq_pack A B))`. This silently unfolds `A * B` through the `Mul` instance to a `dite`, then identifies `toNat` of the anonymous constructor with `mulNat A B` and `(ofFn ..).toNat` with `pack ..`, all by definitional equality and without a comment. `refine (dite_eq_left h).trans ?_` at line 427 relies on the same instance unfolding; the comment below it only explains the later `change` from `Nat.mul` etc. to notation.",
+   "line": 436
+  },
+  {
+   "evidence": "`rw [bitField_and, bitField_packRow hones, bitField_packRow hfield, ite_eq_left hi, ite_eq_left hi, and_two_pow_sub_one_eq_mod, bitField, mod_mod_of_dvd _ (Nat.pow_dvd_pow 2 hwr), bitField, \u2190 shiftRight_add, mul_add, mul_assoc, Nat.add_comm]`. `bitField_div_two_pow_mul` (Field.lean:113) and `bitField_bitField_mul` (Pack.lean:99) already state the two index facts.",
+   "file": "TauCeti/Data/Nat/Bit/Mod.lean",
+   "fix": "Isolate that step as a named `have`, e.g. `hread : bitField (w * r) (M >>> (w * j)) i % 2 ^ w = bitField w M (r * i + j)`. Derive it from the field API (`bitField_bitField_mul` with `j = 0` and `bitField_div_two_pow_mul`) or from a short `simp`. The main goal is then a short `rw` with the mask lemmas followed by `hread`.",
+   "issue": "`bitFieldStripe_eq_packRow` ends in one `rw` with 13 rewrites, including `bitField` unfolded twice at different positions, `ite_eq_left hi` twice, and a final `Nat.add_comm` without arguments that must hit the first addition. It depends on rewrite order and on the exact shape of each intermediate goal, and it hides the actual step: the low `w` bits of field `i` of width `w * r` of `M >>> (w * j)` are field `r * i + j` of `M`.",
+   "line": 78
+  }
+ ],
+ "head_sha": "a631d5e0772e9751ed0d142003ca440a5bb6502b",
+ "merge_base_sha": "571c0ae0966a4886be692407840c9d911769ec27",
+ "mode": "commit",
+ "model": "claude-opus-5-6",
+ "pr": 76720,
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "01489f1536a205aa0c43ce37d2a3639cb29c573018f93aed05116e1cf7955ee5",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "requested_effort": "high",
+ "round": 1,
+ "rubric": "proof-quality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "02487018094168dbeefb5cc1a1cdaa1fb68b3438",
+ "rubrics_version": "ac4e934b5e7547bd",
+ "run_id": "r-20261231T034024Z-76720-proof-quality-ba0705",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-31T03:40:24Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "`sum_entry_mul_row` re-proves the existing lemma `row_eq_sum` inline in stronger form, leaving that lemma unused and with a redundant hypothesis. Also, the `m \u2260 0` branch of `mul_def` rests on undocumented instance unfolding, and `bitFieldStripe_eq_packRow` ends in a 13-step order-sensitive `rw`.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/Matrix/PackedMatrix.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Data/Nat/Bit/Pack.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Data/Nat/Bit/Field.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib",
+   "tool": "Grep"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 6,
+  "successful_calls": 6,
+  "total_calls": 6,
+  "trace_truncated": false
+ },
+ "transcript_blob": "60524926f957983d2525ca22ce42735ff912e64fcfbc622736b46054ec68aa93",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 44240
+  },
+  "cache_creation_input_tokens": 44240,
+  "cache_read_input_tokens": 140876,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 12,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 5322
+    },
+    "cache_creation_input_tokens": 5322,
+    "cache_read_input_tokens": 64171,
+    "input_tokens": 2,
+    "output_tokens": 2030,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 5291,
+  "output_tokens_details": {
+   "thinking_tokens": 2439
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}

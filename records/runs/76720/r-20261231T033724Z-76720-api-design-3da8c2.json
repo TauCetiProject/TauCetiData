@@ -1,0 +1,202 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.39742140000000004,
+   "model": "claude-opus-5-6",
+   "returncode": 0,
+   "secs": 51.0,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 50962
+    },
+    "cache_creation_input_tokens": 50962,
+    "cache_read_input_tokens": 145317,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 12,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 7982
+      },
+      "cache_creation_input_tokens": 7982,
+      "cache_read_input_tokens": 68233,
+      "input_tokens": 2,
+      "output_tokens": 2196,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 5675,
+    "output_tokens_details": {
+     "thinking_tokens": 2508
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "api",
+ "base_ref_oid": "571c0ae0966a4886be692407840c9d911769ec27",
+ "cli_dirty": false,
+ "cli_sha": "02487018094168dbeefb5cc1a1cdaa1fb68b3438",
+ "cost_usd": 0.397421,
+ "dedupe_key": "TauCetiProject/TauCeti|76720|a631d5e0772e9751ed0d142003ca440a5bb6502b|api-design|claude-opus-5-6|ac4e934b5e7547bd|production|1",
+ "diff_blob": "129c9f9421dbb9b328fbe7e61edb77a3454a548d46f1c6581d6122acb766b4f2",
+ "diff_sha256": "129c9f9421dbb9b328fbe7e61edb77a3454a548d46f1c6581d6122acb766b4f2",
+ "duration_s": 51.0,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "The statement is `(hc : c < 2 ^ w) (m : \u2115) : c * (2 ^ (w * 2) / m + 1) / 2 ^ (w * 2) = c / m`. The proof immediately does `set S := 2 ^ w` and uses the power only for `Nat.two_pow_pos w`, i.e. `0 < S`, which already follows from `c < S`.",
+   "file": "TauCeti/Data/Nat/Bit/Mod.lean",
+   "fix": "Move it to a general `TauCeti/Data/Nat` file on division and make it public in namespace `Nat`. Preferably state it for any `N`: `c < N \u2192 c * (N * N / m + 1) / (N * N) = c / m`, and specialize to `N = 2 ^ w` here.",
+   "issue": "`mul_two_pow_div_add_one_div` is `private`, but it is a standalone fact about division in `\u2115` (division by `m` as a multiplication and a shift). Its statement uses only core/Mathlib operations and its proof uses nothing about bit fields, stripes or `packRow`, so it is general infrastructure hidden in this file.",
+   "line": 104
+  },
+  {
+   "evidence": "Grep for `bitField_(modBitFields|divBitFields|bitFieldStripe)` finds nothing. The sibling operations all have such a `@[simp]` lemma: `bitField_packRow`, `bitField_packRows`, `bitField_setBitField`, `bitField_packBitFields`. The first two equations need no `if`, since both sides are zero for `i \u2265 n`.",
+   "file": "TauCeti/Data/Nat/Bit/Mod.lean",
+   "fix": "Add `@[simp]` lemmas. For `hM : M < 2 ^ (w * n)` and all `i`: `bitField w (modBitFields w m n M) i = bitField w M i % m` and `bitField w (divBitFields w m n M) i = bitField w M i / m`. For `r \u2260 0`: `bitField (w * r) (bitFieldStripe w r j n M) i = if i < n then bitField w M (r * i + j) else 0`.",
+   "issue": "The new operations are described by their fields, but no lemma says what `bitField` of them is. A consumer reading a field of `modBitFields` must rewrite to `packRow`, prove that every remainder fits in `w` bits, apply `bitField_packRow`, and then handle the `if i < n`. The same gap exists for `divBitFields` (line 161) and `bitFieldStripe` (line 59).",
+   "line": 183
+  },
+  {
+   "evidence": "`hrow (j) : B.row j = \u2211 k \u2208 Finset.range n, B.entry j k * (2 ^ width m n) ^ k` is `row_eq_sum` verbatim, without `[NeZero m]`. Grep for `row_eq_sum\\b` in `TauCeti` finds only its declaration, because this PR removed its use in `entry_mul`.",
+   "file": "TauCeti/LinearAlgebra/Matrix/PackedMatrix.lean",
+   "fix": "Move `row_eq_sum` out of the `NeZero` section, prove it with the two-line `hrow` argument (`entry_def`, `Nat.packRow_eq_sum`, `Nat.packRow_bitField`), and use `B.row_eq_sum` in `sum_entry_mul_row` in place of `hrow`.",
+   "issue": "The public `row_eq_sum` still assumes `NeZero m`, while the new private `sum_entry_mul_row` (line 345) proves the identical statement for every `m` as a local `have hrow`. The stronger result is hidden inside a private proof, and the public lemma is left weaker than what the file proves and with no remaining use.",
+   "line": 289
+  },
+  {
+   "evidence": "The inverse direction `bitField_packRow` (line 61) is `@[simp]` with a similar bound hypothesis, and the analogous round trip `PackedMatrix.ofFn_entry` is `@[simp]`. The right-hand side is the bare variable `M`, so the rule cannot loop.",
+   "file": "TauCeti/Data/Nat/Bit/Pack.lean",
+   "fix": "Tag `packRow_bitField` with `@[simp]`.",
+   "issue": "`packRow_bitField` is the round-trip normal form (packing the fields of `M` gives `M`) but has no `@[simp]`, so `simp` reduces `bitField` of `packRow` but not `packRow` of `bitField`.",
+   "line": 92
+  }
+ ],
+ "head_sha": "a631d5e0772e9751ed0d142003ca440a5bb6502b",
+ "merge_base_sha": "571c0ae0966a4886be692407840c9d911769ec27",
+ "mode": "commit",
+ "model": "claude-opus-5-6",
+ "pr": 76720,
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "e037c5cfbef1cd912407ce62daa7b694e354642334e85f4b834da1f06f4d1735",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "requested_effort": "high",
+ "round": 1,
+ "rubric": "api-design",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "02487018094168dbeefb5cc1a1cdaa1fb68b3438",
+ "rubrics_version": "ac4e934b5e7547bd",
+ "run_id": "r-20261231T033724Z-76720-api-design-3da8c2",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-31T03:37:24Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "The exposed bodies are justified by kernel evaluation, and no compatibility surface remains. But a general `Nat` division lemma is hidden as `private`, the new field operations have no `bitField` lemmas, and `row_eq_sum` keeps a hypothesis that the PR itself shows is unnecessary.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/Matrix/PackedMatrix.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Data/Nat/Bit/Pack.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "tool": "Glob"
+  },
+  {
+   "ok": true,
+   "target": "code",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Data/Nat/Bit/Field.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Data/Nat/Pow.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": ".",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "tool": "Glob"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 10,
+  "successful_calls": 10,
+  "total_calls": 10,
+  "trace_truncated": false
+ },
+ "transcript_blob": "f88edb4ad91e62d0a47b0aeeee998262e812a2b26cd90854bf8f168753034580",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 50962
+  },
+  "cache_creation_input_tokens": 50962,
+  "cache_read_input_tokens": 145317,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 12,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 7982
+    },
+    "cache_creation_input_tokens": 7982,
+    "cache_read_input_tokens": 68233,
+    "input_tokens": 2,
+    "output_tokens": 2196,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 5675,
+  "output_tokens_details": {
+   "thinking_tokens": 2508
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
