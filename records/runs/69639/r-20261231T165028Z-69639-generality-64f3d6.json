@@ -1,0 +1,226 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.7106379999999999,
+   "model": "claude-opus-5-6",
+   "returncode": 0,
+   "secs": 45.4,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 113990
+    },
+    "cache_creation_input_tokens": 113990,
+    "cache_read_input_tokens": 168400,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 12,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 27329
+      },
+      "cache_creation_input_tokens": 27329,
+      "cache_read_input_tokens": 89970,
+      "input_tokens": 2,
+      "output_tokens": 3180,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 5348,
+    "output_tokens_details": {
+     "thinking_tokens": 700
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "api",
+ "base_ref_oid": "c564c6809e20ce0e993ffd41f1f2b6197a11b1ac",
+ "cli_dirty": false,
+ "cli_sha": "02487018094168dbeefb5cc1a1cdaa1fb68b3438",
+ "cost_usd": 0.710638,
+ "dedupe_key": "TauCetiProject/TauCeti|69639|6c93f34cf1ac529d59f50ee79f4b2e9cc40f132b|generality|claude-opus-5-6|ac4e934b5e7547bd|production|2",
+ "diff_blob": "c0d4c6b5f01d5de92ac83ad936ee5e92493568660441aff727010924e7e1872e",
+ "diff_sha256": "c0d4c6b5f01d5de92ac83ad936ee5e92493568660441aff727010924e7e1872e",
+ "duration_s": 45.4,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "Lines 125-127 and 144-146 use only `Module.Flat.lTensor_exact` or `rTensor_exact`, `range_tensorProductMap`, and `tensorProductMap_injective`. `Submodule/Flat.lean:51`, `tensorProductMap_injective_of_flat`, gives that injectivity for any flat submodule over a localization, with no fullness or freeness.",
+   "file": "TauCeti/LinearAlgebra/TensorProduct/Lattice/Basic.lean",
+   "fix": "State both for arbitrary submodules. Left: `[Module.Flat R P]` and `Function.Injective (P.tensorProductMap (K := K) N)`. Right: surjectivity `hs` and `Function.Injective (N.tensorProductMap (K := K) P)`. Move them next to the other `OfInjective` results in `TensorProduct/Submodule/Image.lean`, and derive the lattice cases at the use sites.",
+   "issue": "`exact_restrict_lTensor` (line 113) and `exact_restrict_rTensor` (line 131) assume `[IsFullLattice K] [Module.Free R _]` on `P` and `N` respectively. The proofs use these only for flatness (left case) and for injectivity of the last comparison map.",
+   "line": 113
+  },
+  {
+   "evidence": "The monoidal structure needs only `[IsFractionRing R K]`. The valuation hypothesis enters these proofs only through the `Module.Free` instances at `Bilattice/Basic.lean:102-108`, and free implies flat.",
+   "file": "TauCeti/Algebra/Category/Bilattice/Monoidal.lean",
+   "fix": "Drop both ring hypotheses. Assume `[Module.Flat R W.lattice\u2081] [Module.Flat R W.lattice\u2082]` for `whiskerLeft` and `[Module.Flat R Z.lattice\u2081] [Module.Flat R Z.lattice\u2082]` for `whiskerRight`. Get the comparison injectivity from `tensorProductMap_injective_of_flat (nonZeroDivisors R)`. The valuation-ring case then follows from the free instances.",
+   "issue": "`variable [IsDomain R] [ValuationRing R]` restricts `ShortExact.whiskerLeft` (line 249) and `ShortExact.whiskerRight` (line 268) to valuation rings. The argument needs only flat lattices, so other domains with flat lattices (e.g. Dedekind domains) are excluded.",
+   "line": 246
+  },
+  {
+   "evidence": "`LinearAlgebra/Dual/Lattice.lean:208` (`isFullLattice_dualLattice`) and `:271` (`isPerfPair_dualLatticePairing`) need only `IsFullLattice` and `Module.Free`. `Pairing.lean:39` likewise needs only a free full lattice. `Bilattice/Basic.lean:102-108` already supplies the free instances over valuation rings.",
+   "file": "TauCeti/Algebra/Category/Bilattice/Dual.lean",
+   "fix": "State these with `[Module.Free R X.lattice\u2081] [Module.Free R X.lattice\u2082]` for each object that is dualized, adding `Z` only for `ShortExact.rightAdjointMate`. Provide the objectwise left dual with `BraidedCategory.hasLeftDualOfHasRightDual`. Keep `[IsDomain R] [ValuationRing R]` only for the `RightRigidCategory` and `RigidCategory` instances, where every object must be dualizable.",
+   "issue": "The section-wide `[IsDomain R] [ValuationRing R]` is used only to make lattices free, yet it restricts every objectwise duality result: `dual`, `dual_lattice\u2081`/`dual_lattice\u2082`, `exactPairing` and its evaluation/coevaluation lemmas, `HasRightDual`, `rightDual_eq_dual`, the left-dual lemmas, `hom_rightAdjointMate`, `hom_leftAdjointMate`, `dualMap_lattice\u2081Map_comp_dualLatticePairing`, `dualMap_lattice\u2082Map_comp_dualLatticePairing` and `ShortExact.rightAdjointMate`.",
+   "line": 40
+  },
+  {
+   "evidence": "Surjectivity of `f'` at line 803 uses only `eM.injective`. Mathlib `Algebra/Exact/Basic.lean:530` requires only injectivity of the last vertical map. The double-dual proof has exactly this data: `hM` and `hN` are bijective, and `hP := eval_apply_injective R` is only injective.",
+   "file": "TauCeti/LinearAlgebra/Exact.lean",
+   "fix": "Take `eM : M' \u2192\u2097[R] Dual R M` with `heM : Function.Injective eM`, and keep `eN` and `eP` as equivalences. Prove exactness with `LinearMap.exact_iff_of_surjective_of_bijective_of_injective`. Then derive the reverse direction of `shortExact_dualMap_iff` by applying the lemma to the dual sequence with `eP := evalEquiv R M`, `eN := evalEquiv R N`, `eM := Dual.eval R P` and `Dual.eval_naturality`.",
+   "issue": "`shortExact_of_dualMap_ladder_linearEquiv_of_projective` requires `eM : M' \u2243\u2097[R] Dual R M`, but only injectivity of `eM` is needed. As a result `shortExact_dualMap_iff` (lines 819-832) cannot use it and repeats the same ladder argument by hand for the double dual.",
+   "line": 792
+  },
+  {
+   "evidence": "`Coevaluation.lean:139-158` defines `coevaluationTensor` and proves `Basis.coevaluationTensor_eq_sum` over a commutative semiring. Mathlib `Lattice/Full.lean:47-52` (`extendOfIsFullLattice`) and `Dual/Lattice.lean:163` (`dualLattice_eq_span_range_dualBasis`) both work over `[CommRing K]`.",
+   "file": "TauCeti/LinearAlgebra/TensorProduct/Lattice/Pairing.lean",
+   "fix": "Prove the general lemma first: for `[CommRing K]`, `[Module.Finite K V]`, `[Module.Projective K V]` and a free full lattice `L`, show `TauCeti.coevaluationTensor K V \u2208 map\u2082 \u2026 L (L.dualLattice K)`. Use it directly in `PhiNLatticeModule/Dual.lean`, and get the field version in `Bilattice/Dual.lean` through `coevaluation_apply_one_eq_coevaluationTensor`.",
+   "issue": "`coevaluation_one_mem_map\u2082_dualLattice` assumes `[Field K]` only because it is phrased with Mathlib's `coevaluation K V 1`. The basis argument works over any commutative ring `K`, and `PhiNLatticeModule/Dual.lean:224-225` immediately rewrites the result back to `coevaluationTensor`.",
+   "line": 39
+  }
+ ],
+ "head_sha": "6c93f34cf1ac529d59f50ee79f4b2e9cc40f132b",
+ "merge_base_sha": "c564c6809e20ce0e993ffd41f1f2b6197a11b1ac",
+ "mode": "commit",
+ "model": "claude-opus-5-6",
+ "pr": 69639,
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "reactivation",
+ "prompt_sha256": "5024e890106795ce16af732546d377c0c7508bae4f094ee8f6150fe6333d8f10",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "requested_effort": "high",
+ "round": 2,
+ "rubric": "generality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "02487018094168dbeefb5cc1a1cdaa1fb68b3438",
+ "rubrics_version": "ac4e934b5e7547bd",
+ "run_id": "r-20261231T165028Z-69639-generality-64f3d6",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-31T16:50:28Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "Tensor exactness, objectwise duality and integral coevaluation carry stronger hypotheses than their proofs need, and the dual-map ladder demands an equivalence where an injection suffices, which leaves the double-dual proof duplicated. The generalizations claimed in the PR description (Q3, Q5) are not in this head.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/TensorProduct",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/Exact.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/Dual/Lattice.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/TensorProduct/Lattice/Basic.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Category/Bilattice/Basic.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/Coevaluation.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Module",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Exact",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Category/PhiNLatticeModule/Dual.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/TensorProduct/Submodule",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Module/Lattice",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/TensorProduct/Submodule",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 13,
+  "successful_calls": 13,
+  "total_calls": 13,
+  "trace_truncated": false
+ },
+ "transcript_blob": "fcc8f0bc0179b819695cc5968f91befa1263ba43533626e787abb7d2f71e9d49",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 113990
+  },
+  "cache_creation_input_tokens": 113990,
+  "cache_read_input_tokens": 168400,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 12,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 27329
+    },
+    "cache_creation_input_tokens": 27329,
+    "cache_read_input_tokens": 89970,
+    "input_tokens": 2,
+    "output_tokens": 3180,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 5348,
+  "output_tokens_details": {
+   "thinking_tokens": 700
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
