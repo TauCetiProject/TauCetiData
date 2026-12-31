@@ -1,0 +1,179 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.2991934,
+   "model": "claude-opus-5-6",
+   "returncode": 0,
+   "secs": 45.1,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 34317
+    },
+    "cache_creation_input_tokens": 34317,
+    "cache_read_input_tokens": 88642,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 10,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 33367
+      },
+      "cache_creation_input_tokens": 33367,
+      "cache_read_input_tokens": 30182,
+      "input_tokens": 4,
+      "output_tokens": 3703,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 5492,
+    "output_tokens_details": {
+     "thinking_tokens": 2131
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "api",
+ "base_ref_oid": "5913d8b60a940c8c57897a33cf1351bfc45298aa",
+ "cli_dirty": false,
+ "cli_sha": "02487018094168dbeefb5cc1a1cdaa1fb68b3438",
+ "cost_usd": 0.299193,
+ "dedupe_key": "TauCetiProject/TauCeti|74544|6100f905196c0481a062e6d45816a6a45c99186f|proof-quality|claude-opus-5-6|ac4e934b5e7547bd|production|1",
+ "diff_blob": "efe2feaf4ad85b7cd991b38f0d596282e389b3e80d5b374b53d79138f1fb289f",
+ "diff_sha256": "efe2feaf4ad85b7cd991b38f0d596282e389b3e80d5b374b53d79138f1fb289f",
+ "duration_s": 45.1,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`rightFreeMap`, `rightPresentationProjection`, `rightPresentationCommonSection` and `rightPresentationDesc` are plain `def`s with `_hom` lemmas. Sibling proofs such as `rightFreeMap_comp`, `rightPresentationSection_projection` and `rightPresentationCommonSection_d\u2080` already use the rewriting style.",
+   "file": "TauCeti/CategoryTheory/Monoidal/Mod/Free/Bimodule.lean",
+   "fix": "Rewrite with the existing lemmas. Line 264: `simpa only [Bimod.comp_hom', rightFreeMap_hom, rightPresentationProjection_hom, Mod.Hom.mk'_hom] using f.right_act_hom.symm`. Line 133: add `rightPresentationCommonSection` to the preceding `rw`, as `rightPresentationCommonSection_d\u2080` does. Line 241: normalize the left factorization with `Mod.comp_hom'`, `Mod.Hom.mk'_hom` and `rightPresentationProjection_hom`, and the goal with `Bimod.comp_hom'`, `rightPresentationProjection_hom`, `rightPresentationDesc_hom` and `\u2190 rightPresentationDescLeft_hom`. The normalized `fac` at Basic.lean:210-212 is the same carrier identity, so one private lemma can serve both proofs.",
+   "issue": "`rightPresentationProjection_naturality` closes with a bare `exact f.right_act_hom.symm`. This silently unfolds `rightFreeMap`, `rightPresentationProjection`, bimodule composition and `(toLeftMod A B).map f`, with no comment. The same pattern occurs in `RightPresentation/Basic.lean`: line 241 (`rightPresentationDesc_fac`: `exact congrArg Mod.Hom.hom (rightPresentationDescLeft_fac X h)` identifies `Mod` and `Bimod` composites and unfolds `rightPresentationDesc`) and line 133 (`rightPresentationCommonSection_d\u2081`: `exact rightFreeMap_rightFreeUnit_projection _` unfolds the def `rightPresentationCommonSection`).",
+   "line": 264
+  },
+  {
+   "evidence": "Lines 322-323: `rw [Adjunction.homEquiv_unit, rightFreeAdjunction_unit_app]` then `rfl`. Lines 330-331: `rw [Adjunction.homEquiv_counit, rightFreeAdjunction_counit_app, rightFreeFunctor_map]` then `rfl`. Neither has a comment.",
+   "file": "TauCeti/CategoryTheory/Monoidal/Mod/Free/Bimodule.lean",
+   "fix": "Remove the mismatch by rewriting, e.g. with `rightFreeFunctor_obj` or `toLeftMod_rightFree` where they apply. Otherwise add a comment naming the exact terms that `rfl` identifies and why no rewrite reaches them.",
+   "issue": "`rightFreeAdjunction_homEquiv_apply` ends in an unexplained `rfl` after a `rw` that appears to have already produced the stated right-hand side. `rightFreeAdjunction_homEquiv_symm_apply` (line 331) does the same. The reader cannot tell which definitional mismatch remains.",
+   "line": 323
+  },
+  {
+   "evidence": "The comments at `rightFree.middle_assoc` and `rightPresentationProjectionLeft` say the instances come from the unexposed `Mod.tensorLeftModObj` and must be restated as `.mod.smul`. Lines 105 and 239 and Basic.lean:224 cross from `IsModHom.smul_hom` to bundled actions without comment.",
+   "file": "TauCeti/CategoryTheory/Monoidal/Mod/Free/Bimodule.lean",
+   "fix": "Add a private helper lemma that states left linearity with the bundled `.mod.smul` actions and use it in all three fields. Alternatively, add a short comment at each field naming the identification being used.",
+   "issue": "The `left_act_hom` field of `rightFreeMap` is a bare `IsModHom.smul_hom` term. It passes only because the `ModObj` instance action is defeq to the `.mod.smul` stored in `rightFree`, and `((Mod.tensorRight B.X).map f).hom` is defeq to `f.hom \u25b7 B.X`. The file documents this same instance mismatch at its two `change` steps, but not here. The same undocumented step occurs at line 239 (`rightPresentationProjection.left_act_hom`, which also unfolds `rightPresentationProjectionLeft`) and at `RightPresentation/Basic.lean` line 224 (`rightPresentationDesc.left_act_hom`).",
+   "line": 105
+  },
+  {
+   "evidence": "Mathlib `Monad/Coequalizer.lean:104-105` defines `beckSplitCoequalizer` as `\u27e8T.\u03b7.app _, T.\u03b7.app _, ...\u27e9`. The proofs at Basic.lean:153 and 160 rely on that field order and on the unfolding of `toMonad`.",
+   "file": "TauCeti/CategoryTheory/Monoidal/Bimod/RightPresentation/Basic.lean",
+   "fix": "Add a comment that both sections of `Monad.beckSplitCoequalizer` are by definition components of the monad unit `T.\u03b7`, which for `rightFreeAdjunction.toMonad` is the adjunction unit. Alternatively, make that step explicit with `Adjunction.toMonad_\u03b7` before applying `rightFreeAdjunction_unit_app`.",
+   "issue": "`rightPresentationSplit_rightSection` is proved by the term `rightFreeAdjunction_unit_app _`, whose statement does not mention a split. It works only by unfolding `rightPresentationSplit`, `Monad.beckSplitCoequalizer`, `Monad.comparison` and `Adjunction.toMonad`. `rightPresentationSplit_leftSection` (line 160) does the same, and neither has a comment.",
+   "line": 153
+  }
+ ],
+ "head_sha": "6100f905196c0481a062e6d45816a6a45c99186f",
+ "merge_base_sha": "5913d8b60a940c8c57897a33cf1351bfc45298aa",
+ "mode": "commit",
+ "model": "claude-opus-5-6",
+ "pr": 74544,
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "31377eefab70668392c751a7e739cc44a9dbe6cb994c540f617f601324425363",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "requested_effort": "high",
+ "round": 1,
+ "rubric": "proof-quality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "02487018094168dbeefb5cc1a1cdaa1fb68b3438",
+ "rubrics_version": "ac4e934b5e7547bd",
+ "run_id": "r-20261231T162606Z-74544-proof-quality-fef8cf",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-31T16:26:06Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "Several proofs close by undocumented definitional unfolding of non-reducible definitions, although the characteristic lemmas to rewrite with already exist. The remaining defeq steps (bare `rfl`, term-mode action fields, split sections) need a comment or an explicit lemma.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Monoidal",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory/Monoidal/Bimod.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Monoidal/Mod/Free/Bimodule.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Monoidal/Bimod/RightPresentation/Basic.lean",
+   "tool": "Read"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 5,
+  "successful_calls": 5,
+  "total_calls": 5,
+  "trace_truncated": false
+ },
+ "transcript_blob": "762580deb376220daa16f55d873bdd6beca64165a55f641bd90dea4f38b9daff",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 34317
+  },
+  "cache_creation_input_tokens": 34317,
+  "cache_read_input_tokens": 88642,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 10,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 33367
+    },
+    "cache_creation_input_tokens": 33367,
+    "cache_read_input_tokens": 30182,
+    "input_tokens": 4,
+    "output_tokens": 3703,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 5492,
+  "output_tokens_details": {
+   "thinking_tokens": 2131
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
