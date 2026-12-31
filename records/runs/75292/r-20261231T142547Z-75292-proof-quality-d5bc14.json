@@ -1,0 +1,227 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.7090004000000001,
+   "model": "claude-opus-5-6",
+   "returncode": 0,
+   "secs": 81.4,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 87999
+    },
+    "cache_creation_input_tokens": 87999,
+    "cache_read_input_tokens": 495467,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 18,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 7879
+      },
+      "cache_creation_input_tokens": 7879,
+      "cache_read_input_tokens": 116942,
+      "input_tokens": 2,
+      "output_tokens": 2170,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 8492,
+    "output_tokens_details": {
+     "thinking_tokens": 2901
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "api",
+ "base_ref_oid": "77364cc14b4dadae4ce0b9c46015a354b04f7233",
+ "cli_dirty": false,
+ "cli_sha": "02487018094168dbeefb5cc1a1cdaa1fb68b3438",
+ "cost_usd": 0.709,
+ "dedupe_key": "TauCetiProject/TauCeti|75292|dc466708f96c9cdaca3f5c819b5da2e877704168|proof-quality|claude-opus-5-6|ac4e934b5e7547bd|production|1",
+ "diff_blob": "5cde5b4eb2f4c9896b2a111cd2c30e2504b862a1b17df22dbd4cd698f89068d0",
+ "diff_sha256": "5cde5b4eb2f4c9896b2a111cd2c30e2504b862a1b17df22dbd4cd698f89068d0",
+ "duration_s": 81.4,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "Both proofs run `obtain \u27e8v, rfl\u27e9 := (ManifoldTotalSpace.isSubmersion_proj \u221e Circle P I (\ud835\udce1 1)).surjective_mfderiv` (lines 212 and 268). `hamiltonianVectorField_eq_zero_iff_of_isInvertible` exists at TauCeti/Geometry/Symplectic/Hamiltonian/Manifold.lean:488, and Mathlib uses `self_eq_neg` at Analysis/Normed/Module/Ball/Action.lean:189. The hypotheses of the two theorems match apart from `hFX`. The replacement was not compiled.",
+   "file": "TauCeti/Geometry/Symplectic/Prequantization/Lift/Bracket.lean",
+   "fix": "Replace the two-direction proof with something like `rw [mlieDerivForm_mapCoeff_eq_zero_iff hcurv h\u210f h\u03c3 hF hf hFa, hFX, self_eq_neg, SmoothTwoForm.hamiltonianVectorField_eq_zero_iff_of_isInvertible h\u03c3]`.",
+   "issue": "`mlieDerivForm_mapCoeff_eq_zero_iff_of_mfderiv_proj_eq` repeats the lift-every-base-vector argument (`isSubmersion_proj \u2026 surjective_mfderiv`, then testing `L_F a`) already used in `mlieDerivForm_mapCoeff_eq_zero_iff` (line 194). It is a corollary of that theorem: with `d\u03c0 F = X_f`, `L_F a = 0` iff `X_f = -X_f` iff `X_f = 0` iff `df = 0`. The current proof hides this.",
+   "line": 252
+  },
+  {
+   "evidence": "The sequence `map_smul, \u2026, mfderiv_proj_rightFundamentalVectorField (IB := I) (IG := \ud835\udce1 1) _ _, smul_zero` occurs at lines 515, 560 and 578. The sequence `ContinuousAlternatingMap.vecCons_smul, map_smul, <a(V) = 1>, smul_eq_mul, mul_one` occurs at lines 518, 566 and 590.",
+   "file": "TauCeti/Geometry/Symplectic/Prequantization/Lift/Bracket.lean",
+   "fix": "Add two private helpers near the start of the `IsConnectionForm` section: `mfderiv \u03c0P p (c \u2022 V p) = 0` and `circleGroupLieAlgebraEquiv (A.val p ![c \u2022 V p]) = c`. Rewrite with them in all three places.",
+   "issue": "The two facts `d\u03c0(c \u2022 V) = 0` and `a(c \u2022 V) = c` are recomputed inline in three arguments, inside long order-sensitive `rw` chains: `mdifferentiableAt_of_mfderiv_proj_eq` (lines 514-519), `mlieBracket_eq_prequantumLift_sub` (lines 557-568), and the pair `mfderiv_proj_horizontalLiftField_add_smul` / `circleGroupLieAlgebraEquiv_apply_horizontalLiftField_add_smul` (lines 577-592). The first two also repeat the same expansion of a difference of a prequantum lift and a multiple of `V`.",
+   "line": 514
+  },
+  {
+   "evidence": "Lines 521-522 are `simp only [this]` then `rfl`. Mathlib's `ContMDiffAt.sub_section` and `ContMDiffAt.smul_section` conclude with `T% (s - t)` and `T% (f \u2022 s)` (VectorBundle/ContMDiffSection.lean:100, 124), and `Pi.smul_apply'` is at Algebra/Group/Action/Pi.lean:41. The replacement was not compiled.",
+   "file": "TauCeti/Geometry/Symplectic/Prequantization/Lift/Bracket.lean",
+   "fix": "Close the goal with the evaluation lemmas, e.g. `simp only [this, Pi.sub_apply, Pi.smul_apply']`. If a definitional step is still needed, add a comment naming the unfolding and why rewriting cannot reach it.",
+   "issue": "`mdifferentiableAt_of_mfderiv_proj_eq` ends with `simp only [this]; rfl`. The bare `rfl` identifies the pointwise vector `c y \u2022 V y - Y_f y` with the section `(c \u2022 V - Y_f) y` produced by `smul_section` / `sub_section`, by unfolding dependent-function `-` and `\u2022` inside a `TotalSpace` element. No comment says so.",
+   "line": 522
+  }
+ ],
+ "head_sha": "dc466708f96c9cdaca3f5c819b5da2e877704168",
+ "merge_base_sha": "77364cc14b4dadae4ce0b9c46015a354b04f7233",
+ "mode": "commit",
+ "model": "claude-opus-5-6",
+ "pr": 75292,
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "9e95490073655815d6b9a2d733bc74e73cece839d53d042f2544338661979d69",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "requested_effort": "high",
+ "round": 1,
+ "rubric": "proof-quality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "02487018094168dbeefb5cc1a1cdaa1fb68b3438",
+ "rubrics_version": "ac4e934b5e7547bd",
+ "run_id": "r-20261231T142547Z-75292-proof-quality-d5bc14",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-31T14:25:47Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "The proofs are short and mostly readable, but one criterion reproves an argument that follows from an earlier theorem in the file. The vertical-term computation is also repeated inline, and one proof ends in an undocumented definitional `rfl`.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Symplectic/Prequantization/CircleBundle.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Symplectic/Prequantization/Lift/Basic.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Geometry/Manifold",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Symplectic",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Symplectic/Prequantization/Lift/Bracket.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Symplectic/Prequantization/Lift/Bracket.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Symplectic/Hamiltonian",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib",
+   "tool": "Grep"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 16,
+  "successful_calls": 16,
+  "total_calls": 16,
+  "trace_truncated": false
+ },
+ "transcript_blob": "12b24c47c48d7b215d695666d49d6cbd4a307dc96b7c44c129e0d201559a821e",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 87999
+  },
+  "cache_creation_input_tokens": 87999,
+  "cache_read_input_tokens": 495467,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 18,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 7879
+    },
+    "cache_creation_input_tokens": 7879,
+    "cache_read_input_tokens": 116942,
+    "input_tokens": 2,
+    "output_tokens": 2170,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 8492,
+  "output_tokens_details": {
+   "thinking_tokens": 2901
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
