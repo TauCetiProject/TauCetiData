@@ -1,0 +1,270 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.9977856,
+   "model": "claude-opus-5-6",
+   "returncode": 0,
+   "secs": 59.1,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 156924
+    },
+    "cache_creation_input_tokens": 156924,
+    "cache_read_input_tokens": 366208,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 16,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 10042
+      },
+      "cache_creation_input_tokens": 10042,
+      "cache_read_input_tokens": 150191,
+      "input_tokens": 2,
+      "output_tokens": 2597,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 6993,
+    "output_tokens_details": {
+     "thinking_tokens": 1181
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "api",
+ "base_ref_oid": "3b8e3a1a5e2eba91c26ce3194549ead045dc29af",
+ "cli_dirty": false,
+ "cli_sha": "02487018094168dbeefb5cc1a1cdaa1fb68b3438",
+ "cost_usd": 0.997786,
+ "dedupe_key": "TauCetiProject/TauCeti|75402|2d6fecc93e6a9d3daa6572ef5a56a360c80c55c7|reuse|claude-opus-5-6|ac4e934b5e7547bd|production|1",
+ "diff_blob": "91309140ab4ce2dabbb01d9a8f1526126ec8a3ad2f3f05805f18270e38ecdad2",
+ "diff_sha256": "91309140ab4ce2dabbb01d9a8f1526126ec8a3ad2f3f05805f18270e38ecdad2",
+ "duration_s": 59.1,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "TauCeti/Algebra/Homology/Embedding/MapExtend.lean:93 `def mapExtendIso : (F.mapHomologicalComplex c').obj (K.extend e) \u2245 ((F.mapHomologicalComplex c).obj K).extend e`; TauCeti/Algebra/Homology/Embedding/Restriction/Basic.lean:40 `mapRestrictionIso`, from `(F.mapHomologicalComplex c).obj ((e.restrictionFunctor C).obj K)` to `(e.restrictionFunctor D).obj ((F.mapHomologicalComplex c').obj K)`; Mathlib/Algebra/Homology/Embedding/StupidTrunc.lean:35 `stupidTrunc ... := (K.restriction e).extend e`.",
+   "file": "TauCeti/Algebra/Homology/Embedding/StupidTrunc.lean",
+   "fix": "Define one isomorphism for any `[e.IsRelIff]`, e.g. `mapStupidTruncIso : (F.mapHomologicalComplex c').obj (K.stupidTrunc e) \u2245 ((F.mapHomologicalComplex c').obj K).stupidTrunc e := mapExtendIso F (K.restriction e) e \u226a\u226b (e.extendFunctor D).mapIso (e.mapRestrictionIso F K)`. Delete the two maps and both `IsIso` instances. Restate `\u03c0StupidTrunc_comp_mapStupidTrunc\u03c0` with its `.inv` and `mapStupidTrunc\u03b9_comp_\u03b9StupidTrunc` with its `.hom`, proved degreewise from `mapExtendIso_hom_f`/`mapExtendIso_inv_f` and `mapRestrictionIso_hom_f`/`mapRestrictionIso_inv_f`. Then update `map_\u03b9StupidTruncGE_comp_\u03c0StupidTruncLE_eq_zero` and `mapDerivedHom_mem_homStupidFiltration_iff` to use it.",
+   "issue": "`mapStupidTrunc\u03c0` (line 652), `mapStupidTrunc\u03b9` (line 660) and their two `IsIso` instances (lines 676, 685) are a parallel construction of an isomorphism TauCeti already provides in two pieces. `K.stupidTrunc e` is by definition `(K.restriction e).extend e`, and `HomologicalComplex.mapExtendIso` and `ComplexShape.Embedding.mapRestrictionIso` already show that `F.mapHomologicalComplex` commutes with extension and restriction. The PR instead builds two separate one-directional maps, one needing `IsTruncLE` and one needing `IsTruncGE`, and proves each invertible by hand.",
+   "line": 652
+  },
+  {
+   "evidence": "Mathlib/Algebra/Homology/Embedding/StupidTrunc.lean:93-94 `stupidTruncMap ... := extendMap (restrictionMap \u03c6 e) e`; Mathlib/Algebra/Homology/Embedding/Extend.lean:346-349 `extendFunctor` with `map \u03c6 := HomologicalComplex.extendMap \u03c6 e`; Mathlib/Algebra/Homology/Embedding/Restriction.lean:55-56 `restrictionMap` with `f i := \u03c6.f (e.f i)`; Mathlib/Algebra/Homology/HomologicalComplex.lean:486 `isIso_of_components`. A grep for the lemma in TauCeti finds uses only at lines 681 and 690 of this file.",
+   "file": "TauCeti/Algebra/Homology/Embedding/StupidTrunc.lean",
+   "fix": "Delete the lemma: its only uses are the two `IsIso` instances that the `mapStupidTruncIso` construction makes unnecessary. If it is kept, replace the proof with: `have (i) : IsIso ((restrictionMap \u03c6 e).f i) := inferInstanceAs (IsIso (\u03c6.f (e.f i)))`, then `have : IsIso (restrictionMap \u03c6 e) := Hom.isIso_of_components _`, then `exact inferInstanceAs (IsIso ((e.extendFunctor C).map (restrictionMap \u03c6 e)))`.",
+   "issue": "`isIso_stupidTruncMap_of_isIso_f` re-derives, by a case split on the image of `e.f` with zero-object bookkeeping, that extension preserves isomorphisms. `stupidTruncMap \u03c6 e` is by definition `extendMap (restrictionMap \u03c6 e) e`, i.e. `(e.extendFunctor C).map (restrictionMap \u03c6 e)`, so functoriality already gives this.",
+   "line": 633
+  }
+ ],
+ "head_sha": "2d6fecc93e6a9d3daa6572ef5a56a360c80c55c7",
+ "merge_base_sha": "3b8e3a1a5e2eba91c26ce3194549ead045dc29af",
+ "mode": "commit",
+ "model": "claude-opus-5-6",
+ "pr": 75402,
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "f6f9d3d0ec4aaad29c6d1a903c01c7ccb4feb51646748bd66079047d611b2837",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "requested_effort": "high",
+ "round": 1,
+ "rubric": "reuse",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "02487018094168dbeefb5cc1a1cdaa1fb68b3438",
+ "rubrics_version": "ac4e934b5e7547bd",
+ "run_id": "r-20261231T173044Z-75402-reuse-9e8727",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-31T17:30:44Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "The kernel description, `mapDerivedHom` and the filtration theorems are new, but the comparison of brutal truncation with a functor rebuilds TauCeti's existing `mapExtendIso` and `mapRestrictionIso`. Its supporting `IsIso` lemma also re-derives functoriality of `extendFunctor` by hand.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Homology",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory/Shift/ShiftedHom.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Homology/Embedding/StupidTrunc.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Homology/Embedding/StupidTrunc.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Homology",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Homology/DerivedCategory/StupidFiltration.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Homology",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory/Triangulated",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Homology/Embedding/Extend.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "<outside-workspace>",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "<outside-workspace>",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Homology/Embedding/Restriction.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Homology/Embedding/MapExtend.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Homology/Embedding/Restriction/Basic.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Homology/Embedding/Extend.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Homology/HomologicalComplex.lean",
+   "tool": "Grep"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 26,
+  "successful_calls": 24,
+  "total_calls": 26,
+  "trace_truncated": false
+ },
+ "transcript_blob": "1f886f9a4ff330f2fa58f7d2fee7bf90d6b4ca9f57e8a4d9b06bf603a45b88fa",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 156924
+  },
+  "cache_creation_input_tokens": 156924,
+  "cache_read_input_tokens": 366208,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 16,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 10042
+    },
+    "cache_creation_input_tokens": 10042,
+    "cache_read_input_tokens": 150191,
+    "input_tokens": 2,
+    "output_tokens": 2597,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 6993,
+  "output_tokens_details": {
+   "thinking_tokens": 1181
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
