@@ -1,0 +1,379 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 1.0806060000000002,
+   "model": "claude-opus-5-6",
+   "returncode": 0,
+   "secs": 129.0,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 129129
+    },
+    "cache_creation_input_tokens": 129129,
+    "cache_read_input_tokens": 636745,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 18,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 27232
+      },
+      "cache_creation_input_tokens": 27232,
+      "cache_read_input_tokens": 156972,
+      "input_tokens": 2,
+      "output_tokens": 5564,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 15377,
+    "output_tokens_details": {
+     "thinking_tokens": 5346
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "api",
+ "base_ref_oid": "2e8097d2d16d530eb1a2fa9bb49bb23b7007f055",
+ "cli_dirty": false,
+ "cli_sha": "02487018094168dbeefb5cc1a1cdaa1fb68b3438",
+ "cost_usd": 1.080606,
+ "dedupe_key": "TauCetiProject/TauCeti|76285|b790fc7d8df4490a8ae5077f94411728c5df1820|reuse|claude-opus-5-6|ac4e934b5e7547bd|production|1",
+ "diff_blob": "855d5f3b75bdaa4959425b4a9431532f047d40dec4a56f02a03659e7f7efc731",
+ "diff_sha256": "855d5f3b75bdaa4959425b4a9431532f047d40dec4a56f02a03659e7f7efc731",
+ "duration_s": 129.0,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "Mathlib/Algebra/MonoidAlgebra/Defs.lean:423 `lemma sum_coeff_single (f : R[M]) : f.coeff.sum single = f`; Defs.lean:208 `lemma coeff_sum`; Mathlib/Algebra/BigOperators/Finsupp/Basic.lean:257 `finsetSum_apply`. TauCeti already uses the `sum_coeff_single`, `Finsupp.sum` idiom at Algebra/AlgebraicGroup/DiagonalizableGroup/Scheme/GeneralLinear.lean:220.",
+   "file": "TauCeti/Algebra/OreExtension/OrderedSkewMonoid/MonoidAlgebra.lean",
+   "fix": "Delete both. Use `rw [\u2190 MonoidAlgebra.sum_coeff_single f, Finsupp.sum]` for the first and `rw [MonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply]` for the second.",
+   "issue": "`monoidAlgebra_sum_single` is Mathlib's `MonoidAlgebra.sum_coeff_single` with `Finsupp.sum` unfolded. `coeff_finset_sum_apply` (line 51) is the simp lemma `MonoidAlgebra.coeff_sum` followed by `Finsupp.finsetSum_apply`.",
+   "line": 59
+  },
+  {
+   "evidence": "Mathlib/Algebra/MonoidAlgebra/MapDomain.lean:161 `mapDomain_comapDomain {x : R[N]} (hx : \u2191x.coeff.support \u2286 Set.range f) (hf) : mapDomain f (comapDomain f hf x) = x`, already used in TauCeti/Algebra/AlgebraicGroup/GroupAlgebra/Galois/DirectedUnion.lean:59. Grep finds `pull_submonoidOfClosed` only at its definition.",
+   "file": "TauCeti/Algebra/OreExtension/OrderedSkewMonoid/MonoidAlgebra.lean",
+   "fix": "Delete `pull_submonoidOfClosed`. In both `hpull` blocks use `\u27e8MonoidAlgebra.comapDomain _ hinj p, MonoidAlgebra.mapDomain_comapDomain hsupp hinj\u27e9`, where `hinj` is injectivity of the subtype or inclusion map and `hsupp` says the support lies in its range.",
+   "issue": "`pull_submonoidOfClosed` rebuilds by hand a preimage under `mapDomain` of an element supported in the range, and it is never used. The same `support.attach` sum is written out again as `hpull` inside `pair_mem_submonoidLe_of_lt` (line 206) and inside `pair_mem_submonoidLe_or_const` (line 324).",
+   "line": 179
+  },
+  {
+   "evidence": "Mathlib/Data/Finsupp/Single.lean:223 `support_subset_singleton : f.support \u2286 {a} \u2194 f = single a (f a)`.",
+   "file": "TauCeti/Algebra/OreExtension/OrderedSkewMonoid/MonoidAlgebra.lean",
+   "fix": "Show `p.coeff.support \u2286 {1}` and conclude with `MonoidAlgebra.coeff_injective (Finsupp.support_subset_singleton.mp h)` in both places.",
+   "issue": "`eq_single_one_of_forall_val_eq_nil` and the inline `hconst` in `pair_mem_submonoidLe_of_lt` (line 206) both re-prove that a function supported in `{1}` equals `single 1 (p.coeff 1)`.",
+   "line": 194
+  },
+  {
+   "evidence": "Both `pair_mem_*` proofs use the same `s`, `letters`, `max'`, `hpull` and nil-case steps. The `NoZeroDivisors` proofs match line for line apart from the embedding, as do the `hs'0` / `oreCondition` / `hu'0` blocks.",
+   "file": "TauCeti/Algebra/OreExtension/OrderedSkewMonoid/MonoidAlgebra.lean",
+   "fix": "Prove one lemma for a monoid `N` with injective homs `\u03c6 c : submonoidLe \u03b1 c \u2192* N`, assuming every finite subset of `N` lies in the range of some `\u03c6 c` or in `{1}`. It should conclude `NoZeroDivisors` and `Nonempty (OreSet _)` for `MonoidAlgebra R N`. Apply it to `submonoidLt \u03b1 b` (via `Submonoid.inclusion`) and to `OrderedSkewMonoid \u03b1` (via `Submonoid.subtype`).",
+   "issue": "The directed-union argument is written twice. `pair_mem_submonoidLe_or_const` is a near-clone of `pair_mem_submonoidLe_of_lt` (line 206). The proofs of `noZeroDivisors_monoidAlgebra` and `oreSetNonZeroDivisors_monoidAlgebra` repeat, case by case, the two halves of `noZeroDivisors_and_oreSet_of_submonoidLt`: pull back to `submonoidLe \u03b1 c`, apply `oreCondition`, push forward, then handle the constant case.",
+   "line": 324
+  },
+  {
+   "evidence": "All three are `universalAlgHom ((numeratorAlgHom ..).comp f) ((numeratorUnitHom T).comp _)`; see TauCeti/RingTheory/OreLocalization/Ring.lean:170-180, whose `mapOfLEAlgHom_apply` proof uses the same simp set (`numeratorUnitHom_apply, coe_inv_numeratorUnit, ..., mul_div_one, one_mul`).",
+   "file": "TauCeti/Algebra/OreExtension/OreSet.lean",
+   "fix": "Add one general map to `TauCeti/RingTheory/OreLocalization/Ring.lean`, for `f : R \u2192\u2090[R\u2080] R'` with `\u2200 s \u2208 S, f s \u2208 T`, together with its `oreDiv`, `numeratorHom` and injectivity lemmas. Define `oreLocalizationMap`, `oreCoeffMap` and `mapOfLEAlgHom` as instances of it.",
+   "issue": "`oreCoeffMap` and `oreLocalizationMap` (line 129) are the same construction: functoriality of Ore localization along an algebra map sending `M` into the target Ore set, with `f = C` and `f = \u03c3`. Their `_oreDiv` lemmas (lines 144, 210) and `_numeratorHom` lemmas (lines 138, 219) are proved twice by the same script. The existing `OreLocalization.mapOfLEAlgHom` is the case `f = id`.",
+   "line": 197
+  },
+  {
+   "evidence": "Mathlib/GroupTheory/OreLocalization/Basic.lean:432 `mul_cancel : ((s : R) /\u2092 t) * (r /\u2092 s) = r /\u2092 t`; Basic.lean:476 `numerator_isUnit`; Mathlib/Algebra/Group/Units/Hom.lean:245 `IsUnit.liftRight (f : M \u2192* N) (hf : \u2200 x, IsUnit (f x)) : M \u2192* N\u02e3`.",
+   "file": "TauCeti/Algebra/OreExtension/OreSet.lean",
+   "fix": "Replace `hcancel` with `by simp only [numeratorHom_apply, OreLocalization.mul_cancel]`. Prove `hf` from `(numerator_isUnit \u27e8a, ha\u27e9).map CRingHom`, and build the hom with `IsUnit.liftRight`.",
+   "issue": "The inline `hcancel` in `fromOreExtensionMapC` re-derives `numeratorHom t * (a /\u2092 t) = numeratorHom a`, which is Mathlib's simp lemma `OreLocalization.mul_cancel` at denominator `1`. In `toOreExtensionMapC` (line 164), `hf` builds the unit `C (numeratorHom a)` by hand, and the monoid hom to units is also assembled by hand.",
+   "line": 226
+  },
+  {
+   "evidence": "TauCeti/Algebra/OreExtension/Degree.lean:346 `sub_eq_zero_or_natDegree_sub_lt`, :281 `natDegree_C_mul (ha : a \u2260 0) : (C a * p).natDegree = p.natDegree`, :293 `leadingCoeff_C_mul`. The first is already used this way at PrincipalIdeal.lean:141.",
+   "file": "TauCeti/Algebra/OreExtension/PrincipalIdeal.lean",
+   "fix": "In the first, for `r \u2260 0` (true at the only call site), get `c \u2260 0`, then apply `sub_eq_zero_or_natDegree_sub_lt` using `natDegree_C_mul` and `leadingCoeff_C_mul`. In `smul_mem'`, take `hdeg := (natDegree_C_mul hc0).trans hd` and get `C c * g \u2260 0` from `leadingCoeff_C_mul` and `leadingCoeff_eq_zero`.",
+   "issue": "`eq_C_mul_of_natDegree_eq_min` re-proves by coefficient comparison that the difference of two Ore polynomials with equal degree and leading coefficient is zero or drops in degree. The `smul_mem'` field of `leadingCoeffIdeal` (line 152) likewise re-proves that `C c * g` has the degree of `g` when `c \u2260 0`.",
+   "line": 191
+  },
+  {
+   "evidence": "Mathlib/Algebra/Group/Units/Defs.lean:400 `IsUnit.of_mul_eq_one_right [IsDedekindFiniteMonoid M] (a : M) (h : a * b = 1) : IsUnit b`. The instance follows from Mathlib/Algebra/Ring/Basic.lean:206 (`NoZeroDivisors.to_isCancelMulZero`) and Mathlib/Algebra/GroupWithZero/Basic.lean:333.",
+   "file": "TauCeti/Algebra/OreExtension/PrincipalIdeal.lean",
+   "fix": "Drop `hright` and finish with `exact IsUnit.of_mul_eq_one_right _ hleft`.",
+   "issue": "The end of `isUnit_map_of_isPrincipalIdealRing` proves by hand (`hright` and the explicit unit) that a left inverse in a ring without zero divisors is two-sided.",
+   "line": 274
+  },
+  {
+   "evidence": "Grep finds `foldr_insertList_le` only at its definition (Basic.lean:284). Both inductions do the same `mem_insertList_imp` case split.",
+   "file": "TauCeti/Algebra/OreExtension/OrderedSkewMonoid/Basic.lean",
+   "fix": "Delete `foldr_insertList_le`, and give the `Mul` instance's sortedness field as `foldr_insertList_pairwise _ _ m\u2082.sorted`.",
+   "issue": "`foldr_insertList_le` is unused, and it is the case `S = {c | c \u2264 b}` of the `hfold` induction written inline in `submonoidOfClosed`'s `mul_mem'`, with the same proof. The `Mul` instance also re-proves `foldr_insertList_pairwise` (line 272) inline.",
+   "line": 284
+  },
+  {
+   "evidence": "`Pairwise.pmap` is used at Mathlib/GroupTheory/Perm/Cycle/PossibleTypes.lean:65, and `attachWith_map_subtype_val h` at Mathlib/Data/List/Nodup.lean:231.",
+   "file": "TauCeti/Algebra/OreExtension/OrderedSkewMonoid/Basic.lean",
+   "fix": "Use `hl.pmap hm fun _ _ _ _ h \u21a6 h` for sortedness and `List.attachWith_map_subtype_val` for `right_inv` (`attachWith` is this `pmap`). Get `left_inv` from the same lemma and injectivity of `List.map Subtype.val`.",
+   "issue": "`pairwise_pmap_subtype` re-proves `List.Pairwise.pmap` by induction. The two `hinv` inductions in `mulEquivSubmonoidOfClosed` (`left_inv`, `right_inv`) re-prove that attaching membership proofs and then mapping `Subtype.val` gives back the list.",
+   "line": 542
+  }
+ ],
+ "head_sha": "b790fc7d8df4490a8ae5077f94411728c5df1820",
+ "merge_base_sha": "454fb9bf9e66b47ee768e8cc4761c5f3cf6741db",
+ "mode": "commit",
+ "model": "claude-opus-5-6",
+ "pr": 76285,
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "32b06b9226aca65d80710f583b12d113aefb69ca5e5794d26315d884b33d882a",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "requested_effort": "high",
+ "round": 1,
+ "rubric": "reuse",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "02487018094168dbeefb5cc1a1cdaa1fb68b3438",
+ "rubrics_version": "ac4e934b5e7547bd",
+ "run_id": "r-20261231T100758Z-76285-reuse-2e3cee",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-31T10:07:58Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "`monoidAlgebra_sum_single` and `coeff_finset_sum_apply` restate existing Mathlib lemmas, and the support-pullback arguments re-derive `MonoidAlgebra.mapDomain_comapDomain`. The PR also repeats its own constructions (Ore-localization functoriality, the directed-union argument, fold closure) and leaves two private lemmas unused.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/MonoidAlgebra",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/MonoidAlgebra",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "tool": "Glob"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/OreLocalization/Ring.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/OreLocalization/OreSet.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/GroupTheory/OreLocalization/OreSet.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/GroupTheory/OreLocalization/Basic.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/OreExtension/LeftIdeal.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/OreExtension",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/MonoidAlgebra/Twisted/Ore.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/OreExtension/Basic.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/OreExtension",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/OreExtension/OreSet.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/OreExtension/PrincipalIdeal.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/MonoidAlgebra/MapDomain.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/OreLocalization/OreSet.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/OreExtension",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/OreExtension/Degree.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/GroupTheory/OreLocalization/Basic.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib",
+   "tool": "Grep"
+  },
+  {
+   "ok": false,
+   "target": "<outside-workspace>",
+   "tool": "Glob"
+  },
+  {
+   "ok": true,
+   "tool": "Glob"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Order/Monotone",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/MonoidAlgebra/Defs.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Data/Set/Function.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Order",
+   "tool": "Grep"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 37,
+  "successful_calls": 36,
+  "total_calls": 37,
+  "trace_truncated": false
+ },
+ "transcript_blob": "40ae64fc3277dd1a1754b2bdca644506940bd13e5b9258667815bec07d85f5a4",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 129129
+  },
+  "cache_creation_input_tokens": 129129,
+  "cache_read_input_tokens": 636745,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 18,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 27232
+    },
+    "cache_creation_input_tokens": 27232,
+    "cache_read_input_tokens": 156972,
+    "input_tokens": 2,
+    "output_tokens": 5564,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 15377,
+  "output_tokens_details": {
+   "thinking_tokens": 5346
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "block"
+}
