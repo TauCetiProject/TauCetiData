@@ -1,0 +1,277 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.9236570000000001,
+   "model": "claude-opus-5-6",
+   "returncode": 0,
+   "secs": 76.3,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 127522
+    },
+    "cache_creation_input_tokens": 127522,
+    "cache_read_input_tokens": 457575,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 18,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 6963
+      },
+      "cache_creation_input_tokens": 6963,
+      "cache_read_input_tokens": 144887,
+      "input_tokens": 2,
+      "output_tokens": 2656,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 9723,
+    "output_tokens_details": {
+     "thinking_tokens": 3426
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "api",
+ "base_ref_oid": "454fb9bf9e66b47ee768e8cc4761c5f3cf6741db",
+ "cli_dirty": false,
+ "cli_sha": "02487018094168dbeefb5cc1a1cdaa1fb68b3438",
+ "cost_usd": 0.923657,
+ "dedupe_key": "TauCetiProject/TauCeti|70636|c4489bd8d217eea1caa208382709640968be1855|reuse|claude-opus-5-6|ac4e934b5e7547bd|production|1",
+ "diff_blob": "76eb09e086df64e5176e1aa9e53a11330075db361b4c5d0d7f60d247fe5c25cb",
+ "diff_sha256": "76eb09e086df64e5176e1aa9e53a11330075db361b4c5d0d7f60d247fe5c25cb",
+ "duration_s": 76.3,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "Limits.lean:362 `theorem pullback_snd_of_comp_eq (f) (k) (e) {a} [HasPullback f k] [HasPullback f a] (hfac : e \u226b k = a) (h : P (pullback.snd f k)) : P (pullback.snd f a)`. `hcomp` has hypothesis `he : e \u226b D.map a = v` and conclusion `R (pullback.snd q v)`, proved by `subst` and `(IsPullback.of_hasPullback q (e \u226b D.map a)).of_right' (IsPullback.of_hasPullback q (D.map a))`, as in lines 348 and 365.",
+   "file": "TauCeti/CategoryTheory/MorphismProperty/Limits.lean",
+   "fix": "State the `[P.IsStableUnderBaseChangeAlong e]` version once as a public lemma. Either weaken `pullback_snd_comp` and `pullback_snd_of_comp_eq`, or add the general form and derive those two from it. Then `hstage` becomes `have := hRbc b; exact pullback_snd_of_comp_eq q (D.map a) (D.map b) (D.map_comp b a).symm hR`, and Source.lean:59 can use the same lemma.",
+   "issue": "Inside `exists_inf_pullback_snd_of_cofiltered`, the local `hcomp` re-proves `pullback_snd_of_comp_eq` (line 362 of the same file), and its core step is `pullback_snd_comp` (line 346). The statement and the `of_right'` proof are the same. The only difference is that stability is assumed along `e` instead of globally. This leaves two copies of one lemma in one file, with the more general copy hidden in a `have`. `TauCeti/AlgebraicGeometry/Limits/SpreadOut/Source.lean:59` inlines the same step for the same reason.",
+   "line": 494
+  },
+  {
+   "evidence": "TauCeti/CategoryTheory/Limits/Shapes/Pullback/Cofiltered.lean:292-298 has the same two-line proof: `have H' : IsPullback g f p (c.\u03c0.app j \u226b D.map hji) := by rwa [c.w]`, then `H'.of_right' (.of_hasPullback p (D.map hji))`. It is already used this way at Limits/MorphismProperty.lean:325 and Limits/Noetherian/Model.lean:102.",
+   "file": "TauCeti/AlgebraicGeometry/Limits/Descent.lean",
+   "fix": "Replace `hbase` with `obtain \u27e8a', H', -\u27e9 := c.exists_isPullback_pullback_snd t H` and finish with `\u27e8j, t \u226b ii\u2080, _, _, inferInstance, inferInstance, inferInstance, hp, a', H'\u27e9`. Import `TauCeti.CategoryTheory.Limits.Shapes.Pullback.Cofiltered` if it is not already in scope.",
+   "issue": "The last step of `exists_isPullback_of_property` (`hbase` followed by `hbase.of_right' (IsPullback.of_hasPullback p (D.map t))`) re-derives `CategoryTheory.Limits.Cone.exists_isPullback_pullback_snd`. That lemma says a model at one stage base changes to a model at any later stage.",
+   "line": 495
+  },
+  {
+   "evidence": "Basic.lean:277-298 calls `hc.exists_isPullback_of_finitePresentation`, rewrites with `\u2190 h\u2080.isoPullback_inv_snd`, calls `exists_smooth_pullback_snd`, uses `of_right'`, then repeats this with `exists_isSeparated_pullback_snd`. MorphismProperty.lean:314 and Polarised.lean:104 both use `IsCofiltered.cospan a\u2081 a\u2082` and then transfer each property along `t\u2081` and `t\u2082`. MorphismProperty.lean already imports both `Limits.Descent` and `CategoryTheory.MorphismProperty.Limits`.",
+   "file": "TauCeti/AlgebraicGeometry/Limits/SpreadingOut/Basic.lean",
+   "fix": "In the first three, call `hc.exists_isPullback_of_property i\u2080 (P \u2293 Q) (fun r \u2026 \u21a6 MorphismProperty.exists_inf_pullback_snd_of_cofiltered r _ _ (\u2026) (\u2026)) f \u27e8\u2039_\u203a, \u2039_\u203a\u27e9`, with `P \u2293 Q` equal to `@Smooth \u2293 @IsSeparated`, `@Flat \u2293 @Surjective` and `@IsProper \u2293 @Smooth` respectively. Supply the two stage arguments from the existing `exists_smooth_pullback_snd`, `exists_isSeparated_pullback_snd`, `exists_flat_pullback_snd`, `exists_surjective_pullback_snd` and `exists_isProper_pullback_snd`. In Polarised.lean, replace lines 104-110 with `exists_inf_pullback_snd_of_cofiltered p _ _ \u27e8j\u2081, a\u2081, h\u2081\u27e9 \u27e8j\u2082, a\u2082, h\u2082\u27e9`.",
+   "issue": "The PR adds the general lemmas `IsLimit.exists_isPullback_of_property` and `MorphismProperty.exists_inf_pullback_snd_of_cofiltered`, but converts only `Limits/Proper.lean` to use them. These proofs still carry out the same argument by hand (descend a finitely presented model, transfer the properties to the limit, refine to later stages, rebuild the square):\n- `exists_smooth_isPullback_fromSpecStalk`, Basic.lean:277-298, in a file this PR moves and edits: smooth, then separated.\n- `exists_flat_surjective_isPullback_allStages`, Limits/MorphismProperty.lean:299-327: flat and surjective. Lines 312-324 are the proof of `exists_inf_pullback_snd_of_cofiltered`.\n- `exists_isPullback_over_noetherian_of_isProper_of_smooth`, Limits/Noetherian/Model.lean:96-102: proper, then smooth.\n- `exists_isPullback_isRelativelyAmple_of_isProper_of_smoothOfRelativeDimension`, LineBundle/Limit/Polarised.lean:102-110: only the common-stage step for proper and smooth of relative dimension `n`.",
+   "line": 277
+  }
+ ],
+ "head_sha": "c4489bd8d217eea1caa208382709640968be1855",
+ "merge_base_sha": "454fb9bf9e66b47ee768e8cc4761c5f3cf6741db",
+ "mode": "commit",
+ "model": "claude-opus-5-6",
+ "pr": 70636,
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "6d3e5a594e0533e4738b5764d79a7b331430ad1859677b3cfd722793f7fc5ac3",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "requested_effort": "high",
+ "round": 1,
+ "rubric": "reuse",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "02487018094168dbeefb5cc1a1cdaa1fb68b3438",
+ "rubrics_version": "ac4e934b5e7547bd",
+ "run_id": "r-20261231T102632Z-70636-reuse-395e42",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-31T10:26:32Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "No new declaration is directly replaced by an existing one, but two proofs re-derive located Tau Ceti lemmas. Several existing proofs also remain hand-written copies of the two new general lemmas.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Limits/MorphismProperty.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Limits/MorphismProperty.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/AbelianScheme/SpreadingOut.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Limits/SpreadingOut/Basic.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Limits/Noetherian/Model.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Limits/ModObj.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Limits/BaseChange.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Limits",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Filtered/Basic.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/MorphismProperty/Limits.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/LineBundle/Limit/Polarised.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Limits/Shapes/Pullback/Cofiltered.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory/MorphismProperty/Limits.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Limits/SpreadOut/Source.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Limits/Separated.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Limits",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry/Limits/RelativeDimension.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicGeometry",
+   "tool": "Grep"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 26,
+  "successful_calls": 26,
+  "total_calls": 26,
+  "trace_truncated": false
+ },
+ "transcript_blob": "e2a619f30f80d3f2634a347d97587a10adda53e6658e8612247e32ec702280fd",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 127522
+  },
+  "cache_creation_input_tokens": 127522,
+  "cache_read_input_tokens": 457575,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 18,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 6963
+    },
+    "cache_creation_input_tokens": 6963,
+    "cache_read_input_tokens": 144887,
+    "input_tokens": 2,
+    "output_tokens": 2656,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 9723,
+  "output_tokens_details": {
+   "thinking_tokens": 3426
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
