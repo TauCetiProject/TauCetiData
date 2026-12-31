@@ -1,0 +1,264 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.6945958,
+   "model": "claude-opus-5-6",
+   "returncode": 0,
+   "secs": 81.4,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 85720
+    },
+    "cache_creation_input_tokens": 85720,
+    "cache_read_input_tokens": 367479,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 20,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 8178
+      },
+      "cache_creation_input_tokens": 8178,
+      "cache_read_input_tokens": 80851,
+      "input_tokens": 4,
+      "output_tokens": 1887,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 9621,
+    "output_tokens_details": {
+     "thinking_tokens": 4306
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "api",
+ "base_ref_oid": "5913d8b60a940c8c57897a33cf1351bfc45298aa",
+ "cli_dirty": false,
+ "cli_sha": "02487018094168dbeefb5cc1a1cdaa1fb68b3438",
+ "cost_usd": 0.694596,
+ "dedupe_key": "TauCetiProject/TauCeti|74598|c23b73142e47dfb04b3ff8e6c2ebd6d7d32fe955|api-design|claude-opus-5-6|ac4e934b5e7547bd|production|1",
+ "diff_blob": "c294aceb4d13771347f7ad2f91f0daa4b297a63f8841d5f2d97436a834edb2c5",
+ "diff_sha256": "c294aceb4d13771347f7ad2f91f0daa4b297a63f8841d5f2d97436a834edb2c5",
+ "duration_s": 81.4,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "The only evaluation lemmas for `lift` are `lift_x` (Basic.lean:139) and `lift_mkAlgHom` (Basic.lean:147). `map_orderedProd` is `@[simp]` at OrderedProd.lean:107 but needs a literal `orderedProd`. Roadmap \u00a71.2 next needs `K_(\u03b5\u2c7c*) x\u1d62 = q^(\u03b4\u1d62\u2c7c) x\u1d62` extended to the `x_S`.",
+   "file": "TauCeti/QuantumGroups/QuantumExteriorAlgebra/Basic.lean",
+   "fix": "Add `@[simp] theorem lift_monomial : lift f hsq hswap (monomial q S) = orderedProd f S`, proved from `monomial_def`, `map_orderedProd` and `lift_x`.",
+   "issue": "No lemma evaluates `lift` on `monomial q S`. `monomial` is an unexposed def and `monomial_def` is not simp, so `map_orderedProd` cannot fire and `lift f hsq hswap (monomial q S)` is stuck under `simp`, although the monomials are the basis on which maps out of the algebra are computed.",
+   "line": 192
+  },
+  {
+   "evidence": "The file has only the `_x` (line 91) and `_symm_\u03b9` (line 98) lemmas, and a grep for `.ExteriorAlgebra ` in the PR directory finds no use of Mathlib's basis. Mathlib defines `Module.Basis.ExteriorAlgebra : Basis (Finset I) R (ExteriorAlgebra R M)` with `basis_apply` in LinearAlgebra/ExteriorAlgebra/Basis.lean:32-39.",
+   "file": "TauCeti/QuantumGroups/QuantumExteriorAlgebra/ExteriorAlgebra.lean",
+   "fix": "Add a simp lemma sending `monomial 1 S` to `b.ExteriorAlgebra S`, and a lemma that the image of `exteriorPower 1 \u03b9 k` under the equivalence is `\u22c0[R]^k M`. If the imports are a concern, put them in a file that imports `Grading`.",
+   "issue": "`quantumExteriorAlgebraEquivExteriorAlgebra` is characterized only on generators. Nothing says it carries the monomial basis to Mathlib's basis `b.ExteriorAlgebra`, or `exteriorPower 1 \u03b9 k` to `\u22c0[R]^k M`. Consumers cannot transfer coordinates or degrees across the `q = 1` comparison without redoing the ordered-product versus `\u03b9Multi_family` argument.",
+   "line": 91
+  },
+  {
+   "evidence": "A grep for `decompose` in the PR directory has no hits. The parallel APIs have these lemmas: `@[simp] decompose_basis` at QuantumPlane/Grading.lean:150 and `skewNilCoxeterBasis_repr_decompose` at NilCoxeter/Grading.lean:149.",
+   "file": "TauCeti/QuantumGroups/QuantumExteriorAlgebra/Grading.lean",
+   "fix": "Add `@[simp] decompose_monomial`, giving `DirectSum.of _ #S \u27e8monomial q S, monomial_mem_exteriorPower q S\u27e9`. Also add `basis_repr_decompose`: the `S`-coordinate of the degree-`k` component is `if #S = k then (basis q \u03b9).repr a S else 0`.",
+   "issue": "The `gradedAlgebra` instance is built opaquely from `IsInternal`, and no lemma computes its decomposition. `DirectSum.decompose (exteriorPower q \u03b9) (monomial q S)` does not simplify, and there is no coordinate formula for the degree-`k` component of an element.",
+   "line": 138
+  },
+  {
+   "evidence": "Mathlib's direct analogue is `@[simp] lemma finrank_eq [Nontrivial R] : finrank R (\u22c0[R]^n M) = (finrank R M).choose n` (LinearAlgebra/ExteriorPower/Basis.lean:174). Tau Ceti's `finrank_homogeneousSubmodule` (QuantumPlane/Grading.lean:110-111) is also `@[simp]`.",
+   "file": "TauCeti/QuantumGroups/QuantumExteriorAlgebra/Grading.lean",
+   "fix": "Tag both `finrank_eq` theorems `@[simp]`.",
+   "issue": "`exteriorPower.finrank_eq` is a closed-form normal-form lemma but is not `@[simp]`, so `simp` does not compute the rank of `\u039b^k`. The same applies to `QuantumExteriorAlgebra.finrank_eq` at Basis.lean:175.",
+   "line": 184
+  }
+ ],
+ "head_sha": "c23b73142e47dfb04b3ff8e6c2ebd6d7d32fe955",
+ "merge_base_sha": "5913d8b60a940c8c57897a33cf1351bfc45298aa",
+ "mode": "commit",
+ "model": "claude-opus-5-6",
+ "pr": 74598,
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "fa4bf8b059bcdc78098840e10ee6d92773ac7ba01c53c571fae7c2b5ac42461f",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "requested_effort": "high",
+ "round": 1,
+ "rubric": "api-design",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "02487018094168dbeefb5cc1a1cdaa1fb68b3438",
+ "rubrics_version": "ac4e934b5e7547bd",
+ "run_id": "r-20261231T190449Z-74598-api-design-14ad42",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-31T19:04:49Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "Bodies are hidden and the core API is sound, but `lift`, the `q = 1` equivalence and the grading have no evaluation lemmas on the monomial basis. The rank formulas also lack the `@[simp]` that their Mathlib and Tau Ceti analogues carry.",
+ "tool_trace": [
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/BigOperators/Finset/OrderedProd.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "roadmap",
+   "tool": "Glob"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/QuantumGroups/QuantumPlane/Grading.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "roadmap",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/SpidersAndWebs/README.md",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/SpidersAndWebs/Suggested.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/GroupTheory/Coxeter/NilCoxeter/Grading.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/QuantumGroups",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/ExteriorAlgebra/Basis.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/ExteriorPower/Basis.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/ExteriorAlgebra/Basic.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/QuantumGroups",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/QuantumGroups",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/DirectSum/Decomposition.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/QuantumGroups/QuantumExteriorAlgebra",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/QuantumGroups/QuantumExteriorAlgebra",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/QuantumGroups/QuantumPlane/Grading.lean",
+   "tool": "Read"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 22,
+  "successful_calls": 21,
+  "total_calls": 22,
+  "trace_truncated": false
+ },
+ "transcript_blob": "a6da3636f0a6084dc2a015f40a4400da5be90f200ef7608196e3bb8e57dc803b",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 85720
+  },
+  "cache_creation_input_tokens": 85720,
+  "cache_read_input_tokens": 367479,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 20,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 8178
+    },
+    "cache_creation_input_tokens": 8178,
+    "cache_read_input_tokens": 80851,
+    "input_tokens": 4,
+    "output_tokens": 1887,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 9621,
+  "output_tokens_details": {
+   "thinking_tokens": 4306
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
