@@ -1,0 +1,268 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.9465674,
+   "model": "claude-opus-5-6",
+   "returncode": 0,
+   "secs": 82.7,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 114351
+    },
+    "cache_creation_input_tokens": 114351,
+    "cache_read_input_tokens": 854502,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 18,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 5658
+      },
+      "cache_creation_input_tokens": 5658,
+      "cache_read_input_tokens": 192106,
+      "input_tokens": 2,
+      "output_tokens": 3415,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 10192,
+    "output_tokens_details": {
+     "thinking_tokens": 3886
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "api",
+ "base_ref_oid": "571c0ae0966a4886be692407840c9d911769ec27",
+ "cli_dirty": false,
+ "cli_sha": "02487018094168dbeefb5cc1a1cdaa1fb68b3438",
+ "cost_usd": 0.946567,
+ "dedupe_key": "TauCetiProject/TauCeti|75278|7abcfa68bb9afb8ada1d974e34c2900611b9a423|naming|claude-opus-5-6|ac4e934b5e7547bd|production|1",
+ "diff_blob": "63333e92d1fc445354177796f7946e778354e1368863eb09ce59280de3d8e241",
+ "diff_prompt_sha256": "694a5f28665f7206e9f3eb643dacac1f81c69123f46a527bab6886457474514f",
+ "diff_prompt_truncated": true,
+ "diff_sha256": "63333e92d1fc445354177796f7946e778354e1368863eb09ce59280de3d8e241",
+ "duration_s": 82.7,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`TauCeti/Analysis/PositiveDefinite/Kernel/Gaussian.lean` has `public section` (104), `namespace TauCeti` (106), `def laplaceKernel` (311), `theorem laplaceKernel_def` (315) and `theorem continuous_laplaceKernel` (339). `CompletelyMonotone/Laplace/Kernel.lean:61,68` has `laplaceKernelBoundedContinuous hx p = Real.exp (-(x * p))`. CI stays green only because no current module imports both files.",
+   "file": "TauCeti/Analysis/SpecialFunctions/Exp/LaplaceKernel.lean",
+   "fix": "Rename the definition to say what it is, e.g. `compensatedLaplaceIntegrand` (parallel to the existing `levyLaplaceIntegrand`) or `expNegTaylorRemainder`. Rename every derived lemma, both `LaplaceKernel.lean` files and the docstrings to match.",
+   "issue": "`TauCeti.laplaceKernel y r = exp (-y r) - 1 + y r` has the same fully qualified name as the existing public `TauCeti.laplaceKernel \u03c3 x y = exp (-\u2016x - y\u2016 / \u03c3)`. `TauCeti.laplaceKernel_def` and `TauCeti.continuous_laplaceKernel` collide too, so no module can import both files. The term is also wrong here: elsewhere in Tau Ceti \"Laplace kernel\" means `exp (-t p)` or the RBF kernel, not a second-order Taylor remainder. The name recurs in `Exp/LaplaceKernel.lean` (all lemmas), `Probability/Moments/LaplaceKernel.lean` (`Integrable.laplaceKernel_comp`), `StableTriplet.lean` (`integrable_laplaceKernel_stableTriplet`, `integral_laplaceKernel_stableTriplet_eq`) and `DomainOfAttraction/Laplace.lean` (`tendsto_natCast_mul_integral_laplaceKernel` and the private `laplaceKernel_*` lemmas).",
+   "line": 23
+  },
+  {
+   "evidence": "Transformations of a `TendstoInDistribution` hypothesis in the same file use the namespace: `TendstoInDistribution.comp_tendsto` (118), `.mono_left` (140), `.congr_map` (163), `.continuous_comp_of_measurable` (372).",
+   "file": "TauCeti/MeasureTheory/Function/TendstoInDistribution.lean",
+   "fix": "Rename it to `TendstoInDistribution.div_const_mul` (conclusion `Y i \u03c9 / (c * B i)`) and use dot notation at the two call sites in `DomainOfAttraction/Laplace.lean`.",
+   "issue": "`MeasureTheory.tendstoInDistribution_div_mul` takes `hconv : TendstoInDistribution \u2026` as its first explicit argument but is not in that type's namespace, so `hconv.div_mul` does not elaborate. The name also gives no hint that the lemma transforms an existing convergence by rescaling the norming.",
+   "line": 560
+  },
+  {
+   "evidence": "`InfinitelyDivisible/Affine.lean:162-179` has `LevyTriplet.mapAffine_drift`, `mapAffine_gaussVar` and `mapAffine_levyMeasure`. `Existence.lean:79` has `LevyTriplet.tendsto_integral_restrict_levyMeasure`. `SmallJump/Basic.lean:253` has `tendsto_integral_sq_stableLevyMeasure_ball_zero`, which names its measure.",
+   "file": "TauCeti/Probability/Distributions/Stable/LevyMeasure/StableTriplet.lean",
+   "fix": "Rename them to `TauCeti.LevyTriplet.tendsto_integral_sq_levyMeasure_Icc_zero` and `TauCeti.LevyTriplet.mapAffine_truncVar`. Rename `truncVar_mapAffine_stableTriplet` (line 324) consistently.",
+   "issue": "`TauCeti.Probability.tendsto_integral_sq_Icc_zero (T : LevyTriplet)` reads as a fact about an arbitrary measure; nothing in the name says the integral is against `T.levyMeasure`. It and `truncVar_mapAffine (T : LevyTriplet)` (line 304) are general `LevyTriplet` facts outside the `LevyTriplet` namespace, so `T.truncVar_mapAffine hc` fails. `truncVar_mapAffine` also reverses the word order of the sibling projection lemmas.",
+   "line": 251
+  },
+  {
+   "evidence": "`LevyMeasure/Triplet.lean:97` has `def stableLevyTriplet (\u03b1 \u03b2 : \u211d) : LevyTriplet`, with `stableLevyTriplet_gaussVar` and `stableLevyTriplet_levyMeasure` beside the new `stableTriplet_gaussVar` and `stableTriplet_levyMeasure`. The new definition is `(stableLevyTriplet \u03b1 1).mapAffine \u2026`.",
+   "file": "TauCeti/Probability/Distributions/Stable/LevyMeasure/StableTriplet.lean",
+   "fix": "Rename it to `spectrallyPositiveStableTriplet` (or `normalizedStableLevyTriplet`), and rename the derived lemmas and the file to match.",
+   "issue": "`stableTriplet \u03b1 h\u03b1` is nearly indistinguishable from the existing `stableLevyTriplet \u03b1 \u03b2` in the same namespace, though they are different triplets. The new one is the affine image normalised to the spectrally positive law `S\u2080(\u03b1, 1, s_\u03b1, m_\u03b1)`; the old one is the standard triplet for general `\u03b2`. The name mentions neither the positivity nor the normalisation, and every `*_stableTriplet*` lemma inherits the ambiguity.",
+   "line": 30
+  },
+  {
+   "evidence": "The new module docstring bullet says \"`B` need not be a norming of some regularly varying `U`\". The conclusion is `\u2203 nidx, Tendsto nidx atTop atTop \u2227 (\u2200 j, 1 \u2264 B (nidx j) * u j) \u2227 Tendsto (fun j => B (nidx j) * u j) atTop (\ud835\udcdd 1)`. The naming guide uses `mul_one` for multiplication by `1`.",
+   "file": "TauCeti/Analysis/Asymptotics/RegularVariation/Norming.lean",
+   "fix": "Rename it from the conclusion, e.g. `exists_tendsto_atTop_tendsto_mul_nhds_one`, and update the module docstring and the use in `GaltonWatson/Survival/Stable.lean`.",
+   "issue": "`exists_tendsto_norming_mul_one` does not describe its conclusion. `mul_one` is the standard token for `_ * 1`, but the statement is `B (nidx j) * u j \u2192 1` along some `nidx \u2192 \u221e`. `norming` names a role that `B` need not have, as the module docstring itself says.",
+   "line": 284
+  }
+ ],
+ "head_sha": "7abcfa68bb9afb8ada1d974e34c2900611b9a423",
+ "merge_base_sha": "571c0ae0966a4886be692407840c9d911769ec27",
+ "mode": "commit",
+ "model": "claude-opus-5-6",
+ "pr": 75278,
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "4b4a17be806322a94c492f30f911e981fa491aac113123440d76ad217b973167",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "requested_effort": "high",
+ "round": 1,
+ "rubric": "naming",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "02487018094168dbeefb5cc1a1cdaa1fb68b3438",
+ "rubrics_version": "ac4e934b5e7547bd",
+ "run_id": "r-20261231T051150Z-75278-naming-d7106a",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-31T05:11:50Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "`TauCeti.laplaceKernel` reuses the fully qualified name of an existing, different definition, and it is not the standard meaning of \"Laplace kernel\". Four other names sit in the wrong namespace, omit their subject, or are easily confused with existing API.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "diff.txt",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "diff.txt",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "diff.txt",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "diff.txt",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "roadmap",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/InfinitelyDivisible",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/Distributions/Stable",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/MeasureTheory/Function/TendstoInDistribution.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": ".",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/MeasureTheory/Function/ConvergenceInDistribution.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Asymptotics",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": ".",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "replies.json",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": ".",
+   "tool": "Glob"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/InfinitelyDivisible/Affine.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/PositiveDefinite/Kernel/Gaussian.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "pr_desc.txt",
+   "tool": "Grep"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 21,
+  "successful_calls": 21,
+  "total_calls": 21,
+  "trace_truncated": false
+ },
+ "transcript_blob": "0a3c89ba298858140c81b0528c5c8e3d56e1978687f1346212febba55c59580a",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 114351
+  },
+  "cache_creation_input_tokens": 114351,
+  "cache_read_input_tokens": 854502,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 18,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 5658
+    },
+    "cache_creation_input_tokens": 5658,
+    "cache_read_input_tokens": 192106,
+    "input_tokens": 2,
+    "output_tokens": 3415,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 10192,
+  "output_tokens_details": {
+   "thinking_tokens": 3886
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}

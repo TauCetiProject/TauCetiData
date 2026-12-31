@@ -1,0 +1,266 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.8367714,
+   "model": "claude-opus-5-6",
+   "returncode": 0,
+   "secs": 77.7,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 97289
+    },
+    "cache_creation_input_tokens": 97289,
+    "cache_read_input_tokens": 857472,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 18,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 11853
+      },
+      "cache_creation_input_tokens": 11853,
+      "cache_read_input_tokens": 168849,
+      "input_tokens": 2,
+      "output_tokens": 2295,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 8938,
+    "output_tokens_details": {
+     "thinking_tokens": 3674
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "api",
+ "base_ref_oid": "571c0ae0966a4886be692407840c9d911769ec27",
+ "cli_dirty": false,
+ "cli_sha": "02487018094168dbeefb5cc1a1cdaa1fb68b3438",
+ "cost_usd": 0.836771,
+ "dedupe_key": "TauCetiProject/TauCeti|75278|7abcfa68bb9afb8ada1d974e34c2900611b9a423|api-design|claude-opus-5-6|ac4e934b5e7547bd|production|1",
+ "diff_blob": "63333e92d1fc445354177796f7946e778354e1368863eb09ce59280de3d8e241",
+ "diff_prompt_sha256": "694a5f28665f7206e9f3eb643dacac1f81c69123f46a527bab6886457474514f",
+ "diff_prompt_truncated": true,
+ "diff_sha256": "63333e92d1fc445354177796f7946e778354e1368863eb09ce59280de3d8e241",
+ "duration_s": 77.7,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "Gaussian.lean has `public section` (line 104), `namespace TauCeti` (line 106) and `noncomputable def laplaceKernel (\u03c3 : \u211d) (x y : EuclideanSpace \u211d (Fin d)) : \u211d` (line 311). The new file has `namespace TauCeti` and `def laplaceKernel (y r : \u211d) : \u211d`. `TauCeti.lean` says build scope comes from the lakefile globs, so a green build does not show that the two modules can be imported together.",
+   "file": "TauCeti/Analysis/SpecialFunctions/Exp/LaplaceKernel.lean",
+   "fix": "Rename the new definition and its whole lemma family to a distinct name that describes it, e.g. `expNegRemainder` or `laplaceRemainder`. Include `Integrable.laplaceKernel_comp`, `integrable_laplaceKernel_stableTriplet`, `integral_laplaceKernel_stableTriplet_eq` and `tendsto_natCast_mul_integral_laplaceKernel`. Leave no alias behind.",
+   "issue": "`TauCeti.laplaceKernel`, `TauCeti.laplaceKernel_def` (line 25) and `TauCeti.continuous_laplaceKernel` (line 54) already exist as public declarations in `TauCeti/Analysis/PositiveDefinite/Kernel/Gaussian.lean` (lines 311, 315, 339), where they denote the kernel `exp (-\u2016x - y\u2016 / \u03c3)`. No file can import both modules, so the new API and everything downstream of it (`Defect`, `StableTriplet`, `DomainOfAttraction/Laplace`, `Survival/Stable`) is incompatible with the positive-definite-kernel library. The new function is a Taylor remainder, not the Laplace kernel, so the name also misleads.",
+   "line": 23
+  },
+  {
+   "evidence": "`DomainOfAttraction/Laplace.lean:473-476` already has to rederive integrability on `Ioi M` from the `Ioi 1` lemma with `mono_set`.",
+   "file": "TauCeti/Probability/Distributions/Stable/LevyMeasure/StableTriplet.lean",
+   "fix": "Make the `c > 0` statement the public theorem and use it in place of the `Ioi 1` version at call sites. The step from `Ioi 1` to `Ioi c` uses only `T.integrable_min_one_sq`, so preferably state that step publicly for an arbitrary `LevyTriplet`.",
+   "issue": "The general tail-integrability result `integrableOn_id_stableTriplet_Ioi_of_pos` (every cutoff `c > 0`) is `private`, while only its `c = 1` case `integrableOn_id_stableTriplet_Ioi_one` (line 75) is public. The public theorem `mul_mapAffine_drift_stableTriplet` is stated with `\u222b r in Ioi c, r` for every `c > 0`, but a consumer cannot obtain integrability of that integrand from the public API.",
+   "line": 328
+  },
+  {
+   "evidence": "Grepping `./code` for `truncVar_mapAffine_stableTriplet` finds only its declaration. `tendsto_integral_sq_stableTriplet_Icc_zero` has one use, at `Laplace.lean:556`.",
+   "file": "TauCeti/Probability/Distributions/Stable/LevyMeasure/StableTriplet.lean",
+   "fix": "Delete both. At `DomainOfAttraction/Laplace.lean:556`, use `tendsto_integral_sq_Icc_zero (stableTriplet \u03b1 h\u03b1)`.",
+   "issue": "Two public theorems only specialize general theorems that this PR also exports. `tendsto_integral_sq_stableTriplet_Icc_zero` (line 298) is literally `tendsto_integral_sq_Icc_zero (stableTriplet \u03b1 h\u03b1)`. `truncVar_mapAffine_stableTriplet` (line 324) is `truncVar_mapAffine` followed by the simp lemma `stableTriplet_gaussVar`, and nothing uses it.",
+   "line": 298
+  },
+  {
+   "evidence": "The hypotheses of `pgfDefect_iterate_asymptotic` are only `1 < \u03b1`, `hcrit`, `h1`, `hDvar` and `hDratio`; `B` and the stable law do not appear. Roadmap `StableLevyTrees/README.md:623`: \"`D` is regularly varying at `0` with index `\u03b1`\".",
+   "file": "TauCeti/Probability/GaltonWatson/Survival/Stable.lean",
+   "fix": "Export both, stating the survival estimate with `1 - (pgf id \u03bd)^[j] 0` instead of `pgfIterateSurvival`. Place them next to the defect or survival API, e.g. in a `GaltonWatson/Survival` file on regularly varying defects. Keep the `pgfDefectU` and `pgfDefectExt` helpers private.",
+   "issue": "`pgfDefect_iterate_asymptotic` is `private`, although its docstring presents it as Slack's classical survival estimate. It holds for any critical law whose defect is regularly varying at `0`, with no stable-limit or norming hypothesis, so it stands on its own. Its statement goes through the private `pgfIterateSurvival`, so it cannot be reused as written. The regular variation of the defect, `pgfDefect_tendsto_div_zero` (line 126), is hidden in the same way, though roadmap \u00a72.2 step 3 states it as a separate result.",
+   "line": 364
+  }
+ ],
+ "head_sha": "7abcfa68bb9afb8ada1d974e34c2900611b9a423",
+ "merge_base_sha": "571c0ae0966a4886be692407840c9d911769ec27",
+ "mode": "commit",
+ "model": "claude-opus-5-6",
+ "pr": 75278,
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "b4327baf3762582aa3f1d45a99e277b09f122d90db9b98b43b8a076e03906e97",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "requested_effort": "high",
+ "round": 1,
+ "rubric": "api-design",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "02487018094168dbeefb5cc1a1cdaa1fb68b3438",
+ "rubrics_version": "ac4e934b5e7547bd",
+ "run_id": "r-20261231T050730Z-75278-api-design-fb4303",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-31T05:07:30Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "The new public `TauCeti.laplaceKernel` reuses the fully qualified name of an existing, unrelated definition, so the two modules cannot be imported together. The surface also hides reusable general results as `private` while exporting redundant stable-triplet specializations.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "diff.txt",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/InfinitelyDivisible/DomainOfAttraction/Laplace.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code",
+   "tool": "Grep"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/Moments/LaplaceKernel.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/InfinitelyDivisible",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/PositiveDefinite/Kernel/Gaussian.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/PositiveDefinite/Kernel/Gaussian.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "roadmap",
+   "tool": "Glob"
+  },
+  {
+   "ok": true,
+   "target": "code",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "diff.txt",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/Distributions/Stable/LevyMeasure/Triplet.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/StableLevyTrees/README.md",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/CompletelyMonotone/Laplace/Kernel.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code",
+   "tool": "Glob"
+  },
+  {
+   "ok": true,
+   "target": "code",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/InfinitelyDivisible",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/StableLevyTrees/README.md",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap",
+   "tool": "Grep"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 22,
+  "successful_calls": 21,
+  "total_calls": 22,
+  "trace_truncated": false
+ },
+ "transcript_blob": "39d84272d00e2090139ff77981b94c3c318a10bc5ed2acb26970a37e1982d851",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 97289
+  },
+  "cache_creation_input_tokens": 97289,
+  "cache_read_input_tokens": 857472,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 18,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 11853
+    },
+    "cache_creation_input_tokens": 11853,
+    "cache_read_input_tokens": 168849,
+    "input_tokens": 2,
+    "output_tokens": 2295,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 8938,
+  "output_tokens_details": {
+   "thinking_tokens": 3674
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}

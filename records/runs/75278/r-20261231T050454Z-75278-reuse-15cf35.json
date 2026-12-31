@@ -1,0 +1,368 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 2.1431998,
+   "model": "claude-opus-5-6",
+   "returncode": 0,
+   "secs": 132.1,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 294971
+    },
+    "cache_creation_input_tokens": 294971,
+    "cache_read_input_tokens": 1666344,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 24,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 11738
+      },
+      "cache_creation_input_tokens": 11738,
+      "cache_read_input_tokens": 286542,
+      "input_tokens": 2,
+      "output_tokens": 3242,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 16749,
+    "output_tokens_details": {
+     "thinking_tokens": 6350
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "api",
+ "base_ref_oid": "571c0ae0966a4886be692407840c9d911769ec27",
+ "cli_dirty": false,
+ "cli_sha": "02487018094168dbeefb5cc1a1cdaa1fb68b3438",
+ "cost_usd": 2.1432,
+ "dedupe_key": "TauCetiProject/TauCeti|75278|7abcfa68bb9afb8ada1d974e34c2900611b9a423|reuse|claude-opus-5-6|ac4e934b5e7547bd|production|1",
+ "diff_blob": "63333e92d1fc445354177796f7946e778354e1368863eb09ce59280de3d8e241",
+ "diff_prompt_sha256": "694a5f28665f7206e9f3eb643dacac1f81c69123f46a527bab6886457474514f",
+ "diff_prompt_truncated": true,
+ "diff_sha256": "63333e92d1fc445354177796f7946e778354e1368863eb09ce59280de3d8e241",
+ "duration_s": 132.1,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`TauCeti/Analysis/PositiveDefinite/Kernel/Gaussian.lean` opens `namespace TauCeti` at line 106 and declares `laplaceKernel` (311), `laplaceKernel_def` (315) and `continuous_laplaceKernel` (339).",
+   "file": "TauCeti/Analysis/SpecialFunctions/Exp/LaplaceKernel.lean",
+   "fix": "Rename the new function and its lemmas, e.g. `expNegRemainder`, since it is the second-order remainder `exp (-y r) - 1 + y r`. Update the uses in `Moments/LaplaceKernel.lean`, `StableTriplet.lean`, `Defect.lean`, `ExtinctionDefect.lean` and `DomainOfAttraction/Laplace.lean`.",
+   "issue": "`TauCeti.laplaceKernel`, `TauCeti.laplaceKernel_def` (line 25) and `TauCeti.continuous_laplaceKernel` duplicate the full names of existing public declarations for a different object, the positive-definite kernel `exp (-\u2016x - y\u2016 / \u03c3)`. No module can import both files.",
+   "line": 23
+  },
+  {
+   "evidence": "`stableLevyMeasure_restrict_Ioi` (Stable/LevyMeasure/Basic.lean:175) takes any `h\u03b5 : 0 < \u03b5` and returns a multiple of `paretoMeasure \u03b5 \u03b1`. `integrable_id_paretoMeasure_iff` (Pareto/Basic.lean:212) takes any `0 < t`.",
+   "file": "TauCeti/Probability/Distributions/Stable/LevyMeasure/StableTriplet.lean",
+   "fix": "Keep one public lemma `integrableOn_id_stableTriplet_Ioi (h\u03b1) (hc : 0 < c)`. Use the line 75 proof with `paretoMeasure c \u03b1`, `integrable_id_paretoMeasure_iff hc _` and `stableLevyMeasure_restrict_Ioi h\u03b10 (by simp) hc`. Delete both current versions and pass `one_pos` where `c = 1`.",
+   "issue": "The private `integrableOn_id_stableTriplet_Ioi_of_pos` spends about 45 lines gluing `(c, 1]` to `(1, \u221e)`. The proof of `integrableOn_id_stableTriplet_Ioi_one` (line 75) already works for every `c > 0`, and that public lemma is just the case `c = 1`.",
+   "line": 328
+  },
+  {
+   "evidence": "TauCeti/Data/Real/Truncation.lean:90 `truncate_eq_indicator_Ioc_of_nonneg (c) (hx : 0 \u2264 x)` and :119 `truncate_sub_truncate (c d x)`. `Affine.lean:102` and `Stable/LevyMeasure/Triplet.lean:276` already use the latter for this same drift integrand.",
+   "file": "TauCeti/Probability/Distributions/Stable/LevyMeasure/StableTriplet.lean",
+   "fix": "Prove that identity once, from `Real.truncate_eq_indicator_Ioc_of_nonneg`, and use it in all three places. For `hae`, first rewrite the left side with `\u2190 Real.truncate_sub_truncate c 1 x`, then apply the identity at `c` and at `1`.",
+   "issue": "The identity `truncate c x + (Ioi c).indicator id x = x` for `0 \u2264 x` is re-proved by hand three times. It appears as the four-way case split `hae` (lines 398-433), as `hf_eq` in `tendsto_levyLaplaceIntegrand_div_of_nonneg` (lines 146-156), and as the case split in `laplaceKernel_ae_eq_levyLaplaceIntegrand` (lines 446-456).",
+   "line": 398
+  },
+  {
+   "evidence": "Both proofs apply `iIndepFun.tendsto_norming_atTop` with `b = 0` and `not_isDegenerate_stableMeasure`. Both integrability proofs apply `iIndepFun.memLp_of_tendstoInDistribution ... h\u03b1.1 0`, then `memLp_one_iff_integrable`.",
+   "file": "TauCeti/Probability/GaltonWatson/OffspringSum/Stable.lean",
+   "fix": "Make the general lemma public, preferably as separate statements. Apply it to `isIndependentIdenticallyDistributed_centered_infinitePi` and `tendstoInDistribution_sum_centered_infinitePi` in `ExtinctionDefect.lean` and `Survival/Stable.lean`, and delete `tendsto_norming_atTop_of_centered_infinitePi`.",
+   "issue": "`tendsto_norming_atTop_of_centered_infinitePi` is the infinite-product special case of the first conclusion of `tendsto_norming_and_integrable_mean_of_tendsto_stableMeasure`, which this PR proves for any i.i.d. sequence but keeps private (DomainOfAttraction/Laplace.lean:598). `tendsto_norming_and_ratio_and_natCast_div` (Survival/Stable.lean, `hBtop` at 513 and `hintX` at 536) derives the same divergence and integrability again.",
+   "line": 73
+  },
+  {
+   "evidence": "Lines 54-69 and 97-112 are the same `let`/`have` block. `hlim` (73-77) and `hmean` (115-121) are the same limit with the same proof through `tendsto_natCast_mul_integral_truncate_sub_div`.",
+   "file": "TauCeti/Probability/InfinitelyDivisible/DomainOfAttraction/Laplace.lean",
+   "fix": "Move the rescaling step into one private lemma giving `IsStableLaw \u03bdc`, `HasLevyTriplet \u03bdc Tc` and the convergence along `c * B n`, and use it in both theorems. Obtain the vanishing squared-mean term from the first theorem instead of re-deriving `hmean`.",
+   "issue": "`tendsto_natCast_mul_integral_truncate_div_sq` copies the setup of `tendsto_natCast_mul_integral_truncate_div` almost verbatim: `\u03bdc`, `Tc`, `h\u03bdc`, `hTc`, `hconv_c`, `hconv_c'` and the mean limit (lines 97-121 against 54-77).",
+   "line": 97
+  },
+  {
+   "evidence": "Mathlib/Analysis/SpecialFunctions/Complex/LogBounds.lean:399 states `Tendsto (fun x => x * log (1 + t / x)) atTop (\ud835\udcdd t)`. With `t = -y`, its negation along `B` is `z n = -B n * log (1 - y / B n) \u2192 y`. `hratio` is used only in `hzlim`.",
+   "file": "TauCeti/Probability/GaltonWatson/Survival/ExtinctionDefect.lean",
+   "fix": "Delete `hratio` and prove `hzlim` directly from `((Real.tendsto_mul_log_one_add_div_atTop (-y)).comp hBtop).neg`, rewriting `1 + -y / B n` as `1 - y / B n`.",
+   "issue": "`hratio` takes Mathlib's limit of `x * log (1 + t / x)`, divides it by `y` and rearranges. `hzlim` (line 115) then multiplies by `y` again to recover the limit Mathlib already stated.",
+   "line": 105
+  }
+ ],
+ "head_sha": "7abcfa68bb9afb8ada1d974e34c2900611b9a423",
+ "merge_base_sha": "571c0ae0966a4886be692407840c9d911769ec27",
+ "mode": "commit",
+ "model": "claude-opus-5-6",
+ "pr": 75278,
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "85e3401d7ef20fb181fcec3e3a304462af7131000a0784d6cb3cdf4ea3a986b4",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "requested_effort": "high",
+ "round": 1,
+ "rubric": "reuse",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "02487018094168dbeefb5cc1a1cdaa1fb68b3438",
+ "rubrics_version": "ac4e934b5e7547bd",
+ "run_id": "r-20261231T050454Z-75278-reuse-15cf35",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-31T05:04:54Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "The main results are new, but `TauCeti.laplaceKernel` reuses the full name of an existing declaration. Several helpers and proof blocks also re-derive what located lemmas, or other declarations in this diff, already give.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "diff.txt",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/InfinitelyDivisible/DomainOfAttraction/Laplace.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "tool": "Glob"
+  },
+  {
+   "ok": true,
+   "tool": "Glob"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/PositiveDefinite/Kernel/Gaussian.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/Distributions/Stable",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/InfinitelyDivisible",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/Moments/LaplaceKernel.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "<outside-workspace>",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "<outside-workspace>",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "<outside-workspace>",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/InfinitelyDivisible/Moments.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Asymptotics/RegularVariation",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/InfinitelyDivisible/LogLaplace/Basic.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/Distributions/Stable/LevyMeasure/Triplet.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/MeasureTheory/Function/TendstoInDistribution.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "<outside-workspace>",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/SpecificLimits",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/MeasureTheory/Function/LpSeminorm/Truncation.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/InfinitelyDivisible/Affine.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib",
+   "tool": "Grep"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 44,
+  "successful_calls": 40,
+  "total_calls": 44,
+  "trace_truncated": true
+ },
+ "transcript_blob": "ff8f895121c6437a034e424ef7c234d6405c18baf0a8f96f35f78d6b9a459faf",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 294971
+  },
+  "cache_creation_input_tokens": 294971,
+  "cache_read_input_tokens": 1666344,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 24,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 11738
+    },
+    "cache_creation_input_tokens": 11738,
+    "cache_read_input_tokens": 286542,
+    "input_tokens": 2,
+    "output_tokens": 3242,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 16749,
+  "output_tokens_details": {
+   "thinking_tokens": 6350
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}

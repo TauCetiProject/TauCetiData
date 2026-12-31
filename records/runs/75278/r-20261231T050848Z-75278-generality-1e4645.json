@@ -1,0 +1,267 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.8734256,
+   "model": "claude-opus-5-6",
+   "returncode": 0,
+   "secs": 97.9,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 94895
+    },
+    "cache_creation_input_tokens": 94895,
+    "cache_read_input_tokens": 845993,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 18,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 6771
+      },
+      "cache_creation_input_tokens": 6771,
+      "cache_read_input_tokens": 171537,
+      "input_tokens": 2,
+      "output_tokens": 4177,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 11484,
+    "output_tokens_details": {
+     "thinking_tokens": 4498
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "api",
+ "base_ref_oid": "571c0ae0966a4886be692407840c9d911769ec27",
+ "cli_dirty": false,
+ "cli_sha": "02487018094168dbeefb5cc1a1cdaa1fb68b3438",
+ "cost_usd": 0.873426,
+ "dedupe_key": "TauCetiProject/TauCeti|75278|7abcfa68bb9afb8ada1d974e34c2900611b9a423|generality|claude-opus-5-6|ac4e934b5e7547bd|production|1",
+ "diff_blob": "63333e92d1fc445354177796f7946e778354e1368863eb09ce59280de3d8e241",
+ "diff_prompt_sha256": "694a5f28665f7206e9f3eb643dacac1f81c69123f46a527bab6886457474514f",
+ "diff_prompt_truncated": true,
+ "diff_sha256": "63333e92d1fc445354177796f7946e778354e1368863eb09ce59280de3d8e241",
+ "duration_s": 97.9,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "DomainOfAttraction/Laplace.lean:598-605 concludes `Tendsto B atTop atTop \u2227 Integrable (X 0) P \u2227 \u222b \u03c9, X 0 \u03c9 \u2202P = 0` from `hindep`, `hident`, `h\u03b1`, `hB` and `hconv`. For `X 0 = \u03c9 0 - 1` this gives `\u222b k, (k : \u211d) \u2202\u03bd = 1`, and `integral_natCast_eq_toReal_lintegral` turns that into `offspringMean = 1`.",
+   "file": "TauCeti/Probability/GaltonWatson/Survival/Stable.lean",
+   "fix": "Make `tendsto_norming_and_integrable_mean_of_tendsto_stableMeasure` non-private and apply it to `X i \u03c9 = \u03c9 i - 1`. Add a lemma `offspringMean_eq_one_of_tendsto_stableMeasure (h\u03b1) (hB) (hconv) : \u03bd.offspringMean = 1`, and drop `hcrit` from both public theorems.",
+   "issue": "`hcrit : \u03bd.offspringMean = 1` is redundant in `tendsto_mul_one_sub_pgf_iterate`: it follows from `h\u03b1`, `hB` and `hconv`. The same redundant hypothesis is in `tendsto_natCast_mul_pgfDefect_div` (Survival/ExtinctionDefect.lean:38). The PR description says deriving it needs a separate centering argument, but this PR already proves that argument.",
+   "line": 687
+  },
+  {
+   "evidence": "In both later proofs the stable law enters only through `hQprob` and `hndegQ`. The lemmas they call, `iIndepFun.tendsto_norming_atTop` (DomainOfAttraction/Norming.lean:280) and `not_isDegenerate_map`, are given only `hndegQ` about the limit.",
+   "file": "TauCeti/Probability/GaltonWatson/OffspringSum/Stable.lean",
+   "fix": "State all three for `{Q : Measure \u211d} [IsProbabilityMeasure Q]`, with `hconv` targeting `\u222b y, F y \u2202Q`. Add `(hQ : \u00ac IsDegenerate Q)` to the last two, drop `\u03b1`/`h\u03b1`, and rename the third accordingly. Discharge `hQ` at the call sites with `not_isDegenerate_stableMeasure`.",
+   "issue": "Three public lemmas are stated only for the limit `stableMeasure \u03b1 1 (stableScale \u03b1) (stableLocation \u03b1)` with `\u03b1 \u2208 Ioo 1 2`, but their proofs do not use stability. `tendstoInDistribution_sum_centered_infinitePi` (line 46) uses `h\u03b1` only to show the limit is a probability measure. `tendsto_norming_atTop_of_centered_infinitePi` (line 73) and `measure_singleton_one_ne_one_of_tendsto_stableMeasure` (line 99) otherwise use only that the limit is nondegenerate. As stated they exclude Gaussian and all other nondegenerate limits.",
+   "line": 46
+  },
+  {
+   "evidence": "The same file already states `tendsto_tripletLogLaplace_div` (166) for general `T` with exactly `h\u03bd` and `hint`. The listed proofs open with `let T := stableTriplet \u03b1 h\u03b1` or filter on `ae_nonneg_levyMeasure_stableTriplet`, and use `integrableOn_id_stableTriplet_Ioi_one` for the tail.",
+   "file": "TauCeti/Probability/Distributions/Stable/LevyMeasure/StableTriplet.lean",
+   "fix": "Prove them for `(T : LevyTriplet) (h\u03bd : \u2200\u1d50 r \u2202T.levyMeasure, 0 \u2264 r) (hint : IntegrableOn (fun r => r) (Ioi 1) T.levyMeasure)`. The general formulas are `c * (T.mapAffine _ 0).drift = T.drift + \u222b r in Ioi 1, r \u2202T.levyMeasure - \u222b r in Ioi c, r \u2202T.levyMeasure` and `\u222b laplaceKernel y = tripletLogLaplace T y + (T.drift + \u222b r in Ioi 1, r \u2202T.levyMeasure) * y - T.gaussVar * y ^ 2 / 2`. Then derive the stable cases from `stableTriplet_drift_eq`, `stableTriplet_gaussVar` and `tripletLogLaplace_stableTriplet`.",
+   "issue": "Results about general L\u00e9vy triplets are proved only for `stableTriplet \u03b1 h\u03b1`: `mul_mapAffine_drift_stableTriplet` (379), its helper `integrableOn_id_stableTriplet_Ioi_of_pos` (328), `laplaceKernel_ae_eq_levyLaplaceIntegrand` (441), `integrable_laplaceKernel_stableTriplet` (458) and `integral_laplaceKernel_stableTriplet_eq` (468). Apart from the final substitution of the stable drift, Gaussian variance and exponent, the arguments use only a L\u00e9vy measure carried by `[0, \u221e)` and integrability of `r` on `(1, \u221e)`.",
+   "line": 379
+  },
+  {
+   "evidence": "Grep over `TauCeti/` finds `truncVar_mapAffine_stableTriplet` only at its own declaration. `tendsto_integral_sq_stableTriplet_Icc_zero` has one use, at Laplace.lean:556.",
+   "file": "TauCeti/Probability/Distributions/Stable/LevyMeasure/StableTriplet.lean",
+   "fix": "Delete both, and use `tendsto_integral_sq_Icc_zero (stableTriplet \u03b1 h\u03b1)` at DomainOfAttraction/Laplace.lean:556.",
+   "issue": "Two public theorems only restate a general theorem of this PR for the stable triplet. `tendsto_integral_sq_stableTriplet_Icc_zero` (298) is literally `tendsto_integral_sq_Icc_zero (stableTriplet \u03b1 h\u03b1)`. `truncVar_mapAffine_stableTriplet` (324) is `truncVar_mapAffine` with `gaussVar = 0` and is not used anywhere.",
+   "line": 298
+  },
+  {
+   "evidence": "`pgfDefect_tendsto_div_zero` (Survival/Stable.lean:126) passes to sequences and replaces `t` by `u j = if 0 < t j then t j else 1` only to meet `hu_pos`. The sole caller, `pgfDefect_ratio_tendsto_of_ratio`, discards the bound as `_hspec`.",
+   "file": "TauCeti/Analysis/Asymptotics/RegularVariation/Norming.lean",
+   "fix": "State it as `{\u03b9 : Type*} {l : Filter \u03b9} {u : \u03b9 \u2192 \u211d} (hu : Tendsto u l (\ud835\udcdd[>] 0)) : \u2203 nidx : \u03b9 \u2192 \u2115, Tendsto nidx l atTop \u2227 Tendsto (fun j => B (nidx j) * u j) l (\ud835\udcdd 1)`, adding `\u2200\u1da0 j in l, 1 \u2264 B (nidx j) * u j` only if it is wanted. Generalize the private consumers in Survival/Stable.lean the same way.",
+   "issue": "`exists_tendsto_norming_mul_one` is restricted to sequences `u : \u2115 \u2192 \u211d` that are positive at every index. The `Nat.find` argument needs only eventual positivity and works along any filter. The restriction forces a workaround in its own application, and the extra conclusion `\u2200 j, 1 \u2264 B (nidx j) * u j` is never used.",
+   "line": 284
+  },
+  {
+   "evidence": "The section variables at line 111 are `{\u03a9 : \u03b9 \u2192 Type*}`, `{\u03bc : (i : \u03b9) \u2192 Measure (\u03a9 i)}` and `{\u03bc' : Measure \u03a9'}`. The proof uses only `continuous_comp` and `congr_map`, and `congr_map` is already stated for varying spaces. `IsInDomainOfAttraction` (DomainOfAttraction/Basic.lean:93) uses the varying spaces `Fin n \u2192 \u211d`.",
+   "file": "TauCeti/MeasureTheory/Function/TendstoInDistribution.lean",
+   "fix": "Use the file's section variables: `{Y : (i : \u03b9) \u2192 \u03a9 i \u2192 \u211d} {Z : \u03a9' \u2192 \u211d} (h : TendstoInDistribution (fun i \u03c9 => Y i \u03c9 / B i) l Z \u03bc \u03bc') : TendstoInDistribution (fun i \u03c9 => Y i \u03c9 / (c * B i)) l (fun \u03c9 => c\u207b\u00b9 * Z \u03c9) \u03bc \u03bc'`. Derive the `Q.map` form with `congr_map` where it is needed.",
+   "issue": "`tendstoInDistribution_div_mul` fixes one probability space `(\u03a9, P)` for all indices and requires the limit variable to be `id` on `\u211d`. The rest of the file allows index-dependent spaces `\u03a9 i`, `\u03bc i` and an arbitrary limit `Z : \u03a9' \u2192 E`. This version therefore does not apply to triangular arrays or to sums on `Fin n \u2192 \u211d`.",
+   "line": 560
+  },
+  {
+   "evidence": "The proof first forms `hXdiv := hXint.div_const _` and `hdivlower : b / Bpos \u2264 X \u03c9 / Bpos`. After that it uses only the variable `X / Bpos`, and `hBpos` appears only in `hdivlower`.",
+   "file": "TauCeti/Probability/Moments/LaplaceKernel.lean",
+   "fix": "State it as `(hX : Integrable X P) (hlower : \u2200\u1d50 \u03c9 \u2202P, b \u2264 X \u03c9) (hy : 0 \u2264 y) : Integrable (fun \u03c9 => laplaceKernel y (X \u03c9)) P`. Callers can apply it to `hX.div_const (B n)` with the lower bound `b / B n`.",
+   "issue": "`Integrable.laplaceKernel_comp` includes a scale `Bpos` with `0 < Bpos` that adds no generality. The natural statement is about `laplaceKernel y (X \u03c9)`, and the scaled form is that statement applied to `X / B`. A user with an unscaled variable must now take `Bpos = 1` and rewrite `/ 1`.",
+   "line": 24
+  }
+ ],
+ "head_sha": "7abcfa68bb9afb8ada1d974e34c2900611b9a423",
+ "merge_base_sha": "571c0ae0966a4886be692407840c9d911769ec27",
+ "mode": "commit",
+ "model": "claude-opus-5-6",
+ "pr": 75278,
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "1786c56a7f648c3eedc75e1951a141955391cb64f0789f93416472be5b9109d6",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "requested_effort": "high",
+ "round": 1,
+ "rubric": "generality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "02487018094168dbeefb5cc1a1cdaa1fb68b3438",
+ "rubrics_version": "ac4e934b5e7547bd",
+ "run_id": "r-20261231T050848Z-75278-generality-1e4645",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2026-12-31T05:08:48Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "The two headline theorems assume criticality, which this PR's own private lemma derives from `hconv` and `hB`. Several public helpers are also tied to the stable law, a fixed probability space, or sequences, although their proofs work more generally.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "diff.txt",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/InfinitelyDivisible/DomainOfAttraction/Laplace.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "roadmap",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "roadmap",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/Moments/LaplaceKernel.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/MeasureTheory/Function/TendstoInDistribution.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/InfinitelyDivisible/DomainOfAttraction",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/StableLevyTrees/Suggested.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/InfinitelyDivisible/DomainOfAttraction",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/InfinitelyDivisible",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/InfinitelyDivisible/DomainOfAttraction/TruncatedMoments.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/InfinitelyDivisible",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/MeasureTheory/Function/TendstoInDistribution.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/GaltonWatson",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/Distributions/Stable/LevyMeasure/StableTriplet.lean",
+   "tool": "Grep"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 18,
+  "successful_calls": 18,
+  "total_calls": 18,
+  "trace_truncated": false
+ },
+ "transcript_blob": "062c69b51b46eb8b4c5142445e4efab22664a8f48737b6fc21f3ff8c75c4d45c",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 94895
+  },
+  "cache_creation_input_tokens": 94895,
+  "cache_read_input_tokens": 845993,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 18,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 6771
+    },
+    "cache_creation_input_tokens": 6771,
+    "cache_read_input_tokens": 171537,
+    "input_tokens": 2,
+    "output_tokens": 4177,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 11484,
+  "output_tokens_details": {
+   "thinking_tokens": 4498
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
