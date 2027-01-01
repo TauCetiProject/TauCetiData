@@ -1,0 +1,256 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.6272358,
+   "model": "claude-opus-5-6",
+   "returncode": 0,
+   "secs": 84.4,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 68997
+    },
+    "cache_creation_input_tokens": 68997,
+    "cache_read_input_tokens": 357734,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 16,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 11095
+      },
+      "cache_creation_input_tokens": 11095,
+      "cache_read_input_tokens": 96794,
+      "input_tokens": 2,
+      "output_tokens": 4285,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 10532,
+    "output_tokens_details": {
+     "thinking_tokens": 4688
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "api",
+ "base_ref_oid": "aa5dd2c1ea44a2807f18a11e6cd3bf0d4290318c",
+ "cli_dirty": false,
+ "cli_sha": "02487018094168dbeefb5cc1a1cdaa1fb68b3438",
+ "cost_usd": 0.627236,
+ "dedupe_key": "TauCetiProject/TauCeti|74123|450e8b008a6dd9bfdecaa831cfef49f54fa8eb1a|api-design|claude-opus-5-6|ac4e934b5e7547bd|production|1",
+ "diff_blob": "a01af911de00e73a22cbfc5978690f0011f013815f568337d92b7c52bef33a67",
+ "diff_sha256": "a01af911de00e73a22cbfc5978690f0011f013815f568337d92b7c52bef33a67",
+ "duration_s": 84.4,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "Grepping `mode_translation_right|translation_right` in code/TauCeti finds only `compatible_translation_right` (Hom.lean:112). Roadmap \u00a74.0c names sesquilinearity as a target, and \u00a74.0d says translation/Leibniz determine the derivative products. The file already develops both slots for scalars (`mode_one_left/right`, `mode_algebraMap_left/right`).",
+   "file": "TauCeti/Algebra/Vertex/Poisson/Basic.lean",
+   "fix": "Add `mode_zero_translation_right : P.mode 0 x (P.translation y) = P.translation (P.mode 0 x y)` and `mode_succ_translation_right : P.mode (n+1) x (P.translation y) = P.translation (P.mode (n+1) x y) + ((n+1 : \u2115) : R) \u2022 P.mode n x y`.",
+   "issue": "The `translation_mode` docstring says the field is equivalent to right sesquilinearity, but no lemma states right sesquilinearity. The left slot has `mode_zero_translation_left` and `mode_succ_translation_left`; the right slot has nothing, so every consumer computing `mode n x (T y)` must re-derive it.",
+   "line": 64
+  },
+  {
+   "evidence": "Both have a specific left side and a simpler right side (`0`, or a scalar multiple of a lower mode with the translation removed), so they terminate. The comparable vanishing lemmas `mode_one_left/right` and `mode_algebraMap_left/right` are `@[simp]`, while `compatible_translation_left` (Hom.lean:105,107) has to name both laws by hand.",
+   "file": "TauCeti/Algebra/Vertex/Poisson/Basic.lean",
+   "fix": "Add `attribute [simp] PoissonVertexAlgebra.mode_zero_translation_left PoissonVertexAlgebra.mode_succ_translation_left` after the structure.",
+   "issue": "The left translation laws `mode_zero_translation_left` (line 58) and `mode_succ_translation_left` (line 60) are the evaluation rules for modes at a translated first entry, but neither is `@[simp]`. Plain `simp` therefore cannot reduce `P.mode 0 (P.translation x) y` to `0`.",
+   "line": 58
+  },
+  {
+   "evidence": "The sibling TauCeti/Algebra/Vertex/Hom.lean provides all of these for formal vertex algebras: `comp_id` 166, `id_comp` 169, `comp_assoc` 171, `toHom_refl` 272, `refl_symm` 301, `toHom_comp_symm` 310, `symm_trans` 334, `toHom_trans` 338, `toHom_ofBijective` 361, `trans_refl` 393, `trans_assoc` 398. Here Examples.lean proves an instance of `comp_id` by hand (`polynomialQuotientProjection.comp (Hom.id _) = _`).",
+   "file": "TauCeti/Algebra/Vertex/Poisson/Hom.lean",
+   "fix": "Add `@[simp] Hom.comp_id`, `@[simp] Hom.id_comp` and `Hom.comp_assoc`. In Equiv.lean add `@[simp]` `refl_symm`, `trans_refl`, `refl_trans`, `symm_trans`, `toHom_refl`, `toHom_trans`, `toHom_ofBijective`, `toHom_comp_symm`, `symm_comp_toHom`, plus `trans_assoc`.",
+   "issue": "`Hom.id` and `Hom.comp` have only pointwise lemmas; the identity and associativity laws are missing. Equiv.lean has the same gap: no `refl_symm`, `trans_refl`, `refl_trans`, `trans_assoc` or `symm_trans`, and no lemma relating `Equiv.toHom` (line 108) to `refl`, `trans`, `symm` or `ofBijective`. Passing between equivalences and homomorphisms requires an `ext` proof each time.",
+   "line": 166
+  },
+  {
+   "evidence": "The only lemma about `transportEquiv` is `transportEquiv_apply`, and the only one about `ofBijective` is `ofBijective_apply`. The siblings have `toLinearEquiv_transportEquiv` (Vertex/Transport.lean:99), `ofBijective_symm_apply_apply` and `apply_ofBijective_symm_apply` (Vertex/Hom.lean:365,370).",
+   "file": "TauCeti/Algebra/Vertex/Poisson/Transport.lean",
+   "fix": "Add `@[simp] transportEquiv_symm_apply` and `transportEquiv_toAlgEquiv : (transportEquiv Q e T hT).toAlgEquiv = e`. Add `@[simp] Equiv.ofBijective_symm_apply_apply : (ofBijective f hf).symm (f x) = x` and `@[simp] Equiv.apply_ofBijective_symm_apply : f ((ofBijective f hf).symm y) = y`.",
+   "issue": "`transportEquiv` has a forward formula but none for its inverse. Its body is hidden, so `(transportEquiv Q e T hT).symm y = e.symm y` is not available by `rfl` downstream. `Equiv.ofBijective` (Equiv.lean:47) has the same gap, and there simp also gets stuck: `ofBijective_apply` rewrites `(ofBijective f hf).symm (ofBijective f hf x)` to `(ofBijective f hf).symm (f x)`, which `symm_apply_apply` no longer matches.",
+   "line": 96
+  },
+  {
+   "evidence": "Grep finds one use of each: Transport.lean:63 (`locality := transportedMode_locality Q e`) and Quotient.lean:150 (`skew := quotientMode_skew P I hT hL`). The remaining laws of `quotient` and `transport` have no separate public name.",
+   "file": "TauCeti/Algebra/Vertex/Poisson/Transport.lean",
+   "fix": "Make both `private`, or inline them into the structure fields as is already done for the other laws.",
+   "issue": "`transportedMode_locality` is a public helper used only to fill the `locality` field of `transport`, and afterwards it duplicates `(transport Q e T hT).locality`. `quotientMode_skew` (Quotient.lean:107) is the same: used only to fill the `skew` field of `quotient`, it duplicates `(quotient P I hT hL).skew`. Each leaves two public names for one law.",
+   "line": 52
+  },
+  {
+   "evidence": "Uses in the file must add `Ideal.Quotient.mk\u2090_eq_mk` to recover the input form, e.g. lines 116, 130, 137, 143, 149, 157, 173-176 and in `quotientLift`. `mk\u2090_eq_mk` is not a simp lemma (Mathlib Ideal/Quotient/Operations.lean:414); full `simp` recovers only by going through `coe_mk\u2090` and `mk_eq_mk`.",
+   "file": "TauCeti/Algebra/Vertex/Poisson/Quotient.lean",
+   "fix": "State both right sides with `Ideal.Quotient.mk I (\u2026)`, matching `quotientHom_apply` and `quotientLift_mk`, and drop the extra `mk\u2090_eq_mk` rewrites.",
+   "issue": "`quotientMode_mk` takes representatives as `Ideal.Quotient.mk I a` but returns `Ideal.Quotient.mk\u2090 R I (P.mode n a b)`. Its output does not match its own left side, so nested modes cannot be computed by repeated `rw` or `simp only` with the lemma. `quotientTranslation_mk` (line 99) has the same mismatch, which also blocks iterated translations and a following `quotientLift_mk`.",
+   "line": 78
+  }
+ ],
+ "head_sha": "450e8b008a6dd9bfdecaa831cfef49f54fa8eb1a",
+ "merge_base_sha": "aa5dd2c1ea44a2807f18a11e6cd3bf0d4290318c",
+ "mode": "commit",
+ "model": "claude-opus-5-6",
+ "pr": 74123,
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "reactivation",
+ "prompt_sha256": "35d403cb039ceb64fcc95afef4c4719c0620431e20b89dbb186304d6328e2ba5",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "requested_effort": "high",
+ "round": 1,
+ "rubric": "api-design",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "02487018094168dbeefb5cc1a1cdaa1fb68b3438",
+ "rubrics_version": "ac4e934b5e7547bd",
+ "run_id": "r-20270101T015023Z-74123-api-design-ec31fc",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2027-01-01T01:50:23Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "The structure is extensional and bodies are hidden, but the characteristic API is incomplete: right sesquilinearity, the Hom/Equiv composition and `toHom` laws, and the inverse formulas for hidden-body equivalences are missing. Two single-use helpers are over-exposed, and some rewrite lemmas lack `@[simp]` or return a different projection from the one they accept.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/VertexOperatorAlgebrasAndTensorCategories/README.md",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/Ideal/Quotient",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "tool": "Glob"
+  },
+  {
+   "ok": true,
+   "tool": "Glob"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/Ideal/Quotient/Operations.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Vertex/Poisson/Quotient.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Vertex",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/VertexOperatorAlgebrasAndTensorCategories/README.md",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Vertex/Hom.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Vertex/Quotient.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Vertex/Transport.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/Ideal/Quotient",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 18,
+  "successful_calls": 18,
+  "total_calls": 18,
+  "trace_truncated": false
+ },
+ "transcript_blob": "65ee8286d13bf6933b7a298a09e796ac1855e362af5d1360253a5906388ec8a9",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 68997
+  },
+  "cache_creation_input_tokens": 68997,
+  "cache_read_input_tokens": 357734,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 16,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 11095
+    },
+    "cache_creation_input_tokens": 11095,
+    "cache_read_input_tokens": 96794,
+    "input_tokens": 2,
+    "output_tokens": 4285,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 10532,
+  "output_tokens_details": {
+   "thinking_tokens": 4688
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
