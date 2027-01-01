@@ -1,0 +1,222 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.5025826,
+   "model": "claude-opus-5-6",
+   "returncode": 0,
+   "secs": 61.8,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 61222
+    },
+    "cache_creation_input_tokens": 61222,
+    "cache_read_input_tokens": 249583,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 14,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 25949
+      },
+      "cache_creation_input_tokens": 25949,
+      "cache_read_input_tokens": 76374,
+      "input_tokens": 2,
+      "output_tokens": 3215,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 7325,
+    "output_tokens_details": {
+     "thinking_tokens": 2636
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "api",
+ "base_ref_oid": "20ae8a5501ee5723520886dcce0052971b6901a7",
+ "cli_dirty": false,
+ "cli_sha": "41d154bc9b5fcb98bbb642ef997143563b92b8ef",
+ "cost_usd": 0.502583,
+ "dedupe_key": "TauCetiProject/TauCeti|77353|218a4054b34a80b80f1cfd50e105415a86f7e5ab|proof-quality|claude-opus-5-6|ac4e934b5e7547bd|production|1",
+ "diff_blob": "3970db0068d32d7263130bbb213acde449759fec025ac0373cb66e66b44d2f08",
+ "diff_sha256": "3970db0068d32d7263130bbb213acde449759fec025ac0373cb66e66b44d2f08",
+ "duration_s": 61.8,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "F1/Continuation.lean:75-102 and the new F2/Continuation.lean proof match step for step: `obtain \u27e8m, hm\u27e9 := exists_nat_gt (-a.re)` / `(-b.re)`, then `obtain \u27e8n, hn\u27e9 := exists_nat_gt (a.re - c.re)` / `(b.re - c.re)`. The first parameter of F\u2082 and `b, b'` of F\u2081 are only generalized and never enter the bounds.",
+   "file": "TauCeti/Analysis/SpecialFunctions/Appell/F2/Continuation.lean",
+   "fix": "Extract one helper for `Q : \u2102 \u2192 \u2102 \u2192 Prop`. Its hypotheses are: `Q b c` on `0 < re b < re c`; `re b \u2264 0 \u2192 Q (b+1) c \u2192 Q (b+1) (c+1) \u2192 Q b c`; and `0 < re b \u2192 re c \u2264 re b \u2192 Q b (c+1) \u2192 Q (b+1) (c+2) \u2192 Q b c`. Derive F\u2082 with `Q b c := \u2200 a, P a b b' c c'` and F\u2081 with `Q a c := \u2200 b b', P a b b' c`, and delete both copies of the induction.",
+   "issue": "The proof of `appellF2_shift_induction_on` is a second copy of the roughly 30-line nested induction in `appellF1_shift_induction_on` (`Appell/F1/Continuation.lean:65`). Both use the same `suffices pos`, the same two `exists_nat_gt` bounds, the same two inductions with case splits, and the same `linarith` bookkeeping. Only the names and the spectator parameters differ.",
+   "line": 47
+  },
+  {
+   "evidence": "`TauCeti/Analysis/Complex/SlitPlane.lean:326`: `theorem one_sub_inv_mem_slitPlane_iff {z : \u2102} : 1 - z\u207b\u00b9 \u2208 slitPlane \u2194 z \u2209 Complex.ofReal '' Set.Ioc 0 1`. Its proof (lines 330-336) contains the same real-part, imaginary-part and inverse argument. `PrincipalDomains.lean` already uses other lemmas from that file, such as `one_sub_mem_slitPlane_of_norm_lt_one`.",
+   "file": "TauCeti/Analysis/SpecialFunctions/Appell/PrincipalDomains.lean",
+   "fix": "Rewrite `y / (1 - x * u)` as `((1 - x * u) / y)\u207b\u00b9` with `\u2190 inv_div`, then apply `TauCeti.one_sub_inv_mem_slitPlane_iff`. From `\u27e8t, ht, hyt\u27e9` get `y \u2260 0` (since `t \u2260 0`) and `t * y = 1 - x * u`. This contradicts `slitPlane_ne_zero (mem_appellDomain2.1 h u hu t (Ioc_subset_Icc_self ht))` by `linear_combination`.",
+   "issue": "`one_sub_div_one_sub_mul_ofReal_mem_slitPlane` re-derives by hand, through `set r`, `hz`, `hr1`, `hr1'`, `hy` and the inverse bounds, that `1 - z\u207b\u00b9 \u2209 slitPlane` forces `z` to be a real number in `(0, 1]`. That is the existing `TauCeti.one_sub_inv_mem_slitPlane_iff`. The manual cast and inverse manipulation hides the one-line reason given in the docstring.",
+   "line": 161
+  },
+  {
+   "evidence": "Lines 317-319 and 324-328 contain seven associativity, commutativity or `mul_inv` rewrites, five of them with `_` patterns or no arguments, interleaved with two `\u2190 intervalIntegral.integral_const_mul` rewrites that need an exact product shape.",
+   "file": "TauCeti/Analysis/SpecialFunctions/Appell/F2/EulerIntegral.lean",
+   "fix": "State the factorizations and let `ring` do the rearranging. For the inner integral, prove on `Ioo 0 1` that the integrand equals `(u^(b-1) * (1-u)^(c-b-1) * (1-x*u)^(-a)) * (v^(b'-1) * (1-v)^(c'-b'-1) * (1 - y/(1-x*u)*v)^(-a))`, by `rw [one_sub_mul_sub_mul_cpow_of_mem_appellDomain2 ..]; ring`. Then use `integral_congr_Ioo_of_le`, `integral_const_mul` and `ring`. For the outer integral, show that the single-integral integrand is `(Gamma b' * Gamma (c' - b'))\u207b\u00b9 * \u222b v, \u2026` and finish the same way.",
+   "issue": "`appellF2EulerIntegral_eq_gaussIntegral` moves constants through two integrals by position-dependent rewrites with wildcard patterns. The first `rw` (lines 317-319) uses `mul_right_comm (Gamma b)`, `mul_assoc (_ * _)`, `mul_inv`, `mul_assoc`. The second (from line 324) uses `mul_left_comm (_ ^ (-a))`, `mul_left_comm _ (Gamma b' * Gamma (c' - b'))\u207b\u00b9`, `\u2190 mul_assoc _ (_ ^ (-a))`. Each step depends on which subterm matches first, so a small change in the bracketing of a definition or of `eulerIntegral_def` breaks the proof, and the intended factorization is never stated.",
+   "line": 317
+  }
+ ],
+ "head_sha": "218a4054b34a80b80f1cfd50e105415a86f7e5ab",
+ "merge_base_sha": "addc90d241877d5c6b91cbe09b4d502bc85bd91c",
+ "mode": "commit",
+ "model": "claude-opus-5-6",
+ "pr": 77353,
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "34a542f88af0bf81b08392e565d00b52bcb2d91f310acf43e475237203fd729f",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "requested_effort": "high",
+ "round": 1,
+ "rubric": "proof-quality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "41d154bc9b5fcb98bbb642ef997143563b92b8ef",
+ "rubrics_version": "ac4e934b5e7547bd",
+ "run_id": "r-20270101T130626Z-77353-proof-quality-ebcc11",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2027-01-01T13:06:26Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "Two substantial arguments are repeated instead of shared: the nested shift induction from F\u2081, and the cut-plane criterion for `1 - z\u207b\u00b9`. The reduction of the double integral to the single integral also rests on a long, order-sensitive chain of associativity/commutativity rewrites.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/SpecialFunctions/Appell",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code",
+   "tool": "Glob"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/SpecialFunctions",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/SpecialFunctions/Appell/F1/Continuation.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/SpecialFunctions/Appell/F1/EulerIntegral.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Complex/SlitPlane.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/SpecialFunctions",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/SpecialFunctions/Hypergeometric/EulerIntegral/Basic.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Complex/SlitPlane.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Complex/SlitPlane.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/SpecialFunctions/Appell/PrincipalDomains.lean",
+   "tool": "Read"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 15,
+  "successful_calls": 15,
+  "total_calls": 15,
+  "trace_truncated": false
+ },
+ "transcript_blob": "28625abdf0c3463cf49e8b438b00b240ce1ec37c758c0a4d9377454de63e2f2a",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 61222
+  },
+  "cache_creation_input_tokens": 61222,
+  "cache_read_input_tokens": 249583,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 14,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 25949
+    },
+    "cache_creation_input_tokens": 25949,
+    "cache_read_input_tokens": 76374,
+    "input_tokens": 2,
+    "output_tokens": 3215,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 7325,
+  "output_tokens_details": {
+   "thinking_tokens": 2636
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}

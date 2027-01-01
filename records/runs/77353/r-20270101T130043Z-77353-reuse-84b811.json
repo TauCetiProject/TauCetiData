@@ -1,0 +1,345 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 1.1816094,
+   "model": "claude-opus-5-6",
+   "returncode": 0,
+   "secs": 93.7,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 152571
+    },
+    "cache_creation_input_tokens": 152571,
+    "cache_read_input_tokens": 931232,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 22,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 3600
+      },
+      "cache_creation_input_tokens": 3600,
+      "cache_read_input_tokens": 190072,
+      "input_tokens": 2,
+      "output_tokens": 3187,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 11621,
+    "output_tokens_details": {
+     "thinking_tokens": 3361
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "api",
+ "base_ref_oid": "20ae8a5501ee5723520886dcce0052971b6901a7",
+ "cli_dirty": false,
+ "cli_sha": "41d154bc9b5fcb98bbb642ef997143563b92b8ef",
+ "cost_usd": 1.181609,
+ "dedupe_key": "TauCetiProject/TauCeti|77353|218a4054b34a80b80f1cfd50e105415a86f7e5ab|reuse|claude-opus-5-6|ac4e934b5e7547bd|production|1",
+ "diff_blob": "3970db0068d32d7263130bbb213acde449759fec025ac0373cb66e66b44d2f08",
+ "diff_sha256": "3970db0068d32d7263130bbb213acde449759fec025ac0373cb66e66b44d2f08",
+ "duration_s": 93.7,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`Appell/F1/Continuation.lean:65-102`: `shift_a` takes `P (a+1) b b' c`, `P (a+1) (b+1) b' (c+1)`, `P (a+1) b (b'+1) (c+1)`; `shift_c_sub_a` takes `P a b b' (c+1)`, `P (a+1) (b+1) b' (c+2)`, `P (a+1) b (b'+1) (c+2)`. Under the substitution the first two premises of each are exactly the F2 premises. Both proofs share the same `suffices pos`, `exists_nat_gt (-\u00b7.re)` and `exists_nat_gt (\u00b7.re - c.re)` structure.",
+   "file": "TauCeti/Analysis/SpecialFunctions/Appell/F2/Continuation.lean",
+   "fix": "Replace the proof by the specialization: `appellF1_shift_induction_on (P := fun b a _ c => P a b b' c c') b a 0 c (fun b a _ c => strip a b c) (fun b a _ c hb h\u2080 h\u2081 _ => shift_b a b c hb h\u2080 h\u2081) (fun b a _ c hb hbc h\u2080 h\u2081 _ => shift_c_sub_b a b c hb hbc h\u2080 h\u2081)`, importing `Appell.F1.Continuation`. Alternatively, move one shared shift induction to a common Appell module and derive both principles from it.",
+   "issue": "`appellF2_shift_induction_on` is a specialization of the existing public `Complex.appellF1_shift_induction_on`, yet its roughly 30-line double induction is a near-verbatim copy of that proof. Put F2's `b` in the slot of F1's `a`, F2's `a` in the slot of F1's `b`, and ignore F1's `b'`. The strip, `shift_b` and `shift_c_sub_b` hypotheses then become F1's hypotheses, with the third inductive premise unused.",
+   "line": 47
+  },
+  {
+   "evidence": "`TauCeti/Analysis/Complex/SlitPlane.lean:326`: `theorem one_sub_inv_mem_slitPlane_iff {z : \u2102} : 1 - z\u207b\u00b9 \u2208 slitPlane \u2194 z \u2209 Complex.ofReal '' Set.Ioc 0 1`. `PrincipalDomains.lean:14` has `import TauCeti.Analysis.Complex.SlitPlane`. The same lemma is used this way at `SlitPlane.lean:649` and `Polylogarithm/SingleValued.lean:545`.",
+   "file": "TauCeti/Analysis/SpecialFunctions/Appell/PrincipalDomains.lean",
+   "fix": "Apply it with `z = (1 - x * u) / y`: `rw [\u2190 inv_div, TauCeti.one_sub_inv_mem_slitPlane_iff]; rintro \u27e8v, hv, hvy\u27e9`. Here `hvy : (v : \u2102) = (1 - x * u) / y` with `v \u2208 Ioc 0 1` forces `y \u2260 0` and `v * y = 1 - x * u`, so `mem_appellDomain2.1 h u hu v \u27e8hv.1.le, hv.2\u27e9` puts `0` in `slitPlane`, contradicting `zero_notMem_slitPlane`.",
+   "issue": "The proof of `one_sub_div_one_sub_mul_ofReal_mem_slitPlane` re-derives by hand (real part `r`, `hz`, `hr1`, `hr1'`, `hy`, the bounds on `(1 - r)\u207b\u00b9`) the existing criterion that `1 - z\u207b\u00b9` leaves the slit plane only when `z` is a real number in `(0, 1]`. That is `TauCeti.one_sub_inv_mem_slitPlane_iff`, in a module this file already imports.",
+   "line": 161
+  },
+  {
+   "evidence": "`TauCeti/Basic/Complex/Basic.lean:146`: `theorem subsingleton_one_sub_ofReal_mul_eq_zero (z : \u2102) : {t : \u211d | 1 - (t : \u2102) * z = 0}.Subsingleton`. `Polylogarithm/RadialIntegrand.lean:187-190` proves `\u2200\u1d50 t : \u211d \u2202\u03bc, 1 - (t : \u2102) * z \u2260 0` from it with `rw [ae_iff]; simpa [not_not] using (...).measure_zero \u03bc`.",
+   "file": "TauCeti/Analysis/SpecialFunctions/Hypergeometric/EulerIntegral/Basic.lean",
+   "fix": "Import `TauCeti.Basic.Complex.Basic` and replace the block by `rw [ae_iff]; simpa [mul_comm z] using (subsingleton_one_sub_ofReal_mul_eq_zero z).measure_zero volume`. Alternatively, move `ae_one_sub_ofReal_mul_ne_zero` out of the Polylog namespace to a shared module and use it in both places.",
+   "issue": "In `eulerIntegral_add_natCast_left`, the step `h0 : \u2200\u1d50 t : \u211d, 1 - z * t \u2260 0` reproves that `1 - t z` has at most one real zero. This is the public lemma `Complex.subsingleton_one_sub_ofReal_mul_eq_zero`. The a.e. statement itself also exists, up to `mul_comm`, as `TauCeti.Polylog.ae_one_sub_ofReal_mul_ne_zero`.",
+   "line": 116
+  }
+ ],
+ "head_sha": "218a4054b34a80b80f1cfd50e105415a86f7e5ab",
+ "merge_base_sha": "addc90d241877d5c6b91cbe09b4d502bc85bd91c",
+ "mode": "commit",
+ "model": "claude-opus-5-6",
+ "pr": 77353,
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "338a4fc398f5474b6c9a4dcf5b50a60760625c63beb013435c93b38bc361c945",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "requested_effort": "high",
+ "round": 1,
+ "rubric": "reuse",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "41d154bc9b5fcb98bbb642ef997143563b92b8ef",
+ "rubrics_version": "ac4e934b5e7547bd",
+ "run_id": "r-20270101T130043Z-77353-reuse-84b811",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2027-01-01T13:00:43Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "No new declaration is directly replaced by an existing one, but `appellF2_shift_induction_on` is a special case of `appellF1_shift_induction_on` with its proof copied. Two other proofs re-derive located TauCeti lemmas (`one_sub_inv_mem_slitPlane_iff`, `subsingleton_one_sub_ofReal_mul_eq_zero`).",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "tool": "Glob"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/SpecialFunctions",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/SpecialFunctions/Hypergeometric/EulerIntegral",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/SpecialFunctions/Appell",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/SpecialFunctions/Appell/F1/Continuation.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/SpecialFunctions/Appell/F1/EulerIntegral.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/SpecialFunctions/Appell/Continuation.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/SpecialFunctions/Appell/GaussExpansion.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/SpecialFunctions/Appell/PrincipalDomains.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/SpecialFunctions/Hypergeometric/EulerIntegral/Basic.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/SpecialFunctions/Appell/F1/PrincipalBranch.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/SpecialFunctions/Complex/Arg.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Complex/SlitPlane.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/SpecialFunctions/Polylogarithm/RadialIntegrand.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Complex/SlitPlane.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Complex/SlitPlane.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/SpecialFunctions/Hypergeometric/PrincipalBranch/Basic.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Complex/SlitPlane.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Complex/SlitPlane.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/SpecialFunctions/Hypergeometric/EulerIntegral/Basic.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/SpecialFunctions/Polylogarithm/RadialIntegrand.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/SpecialFunctions",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Basic/Complex/Basic.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/SpecialFunctions",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/SpecialFunctions/Appell/F1",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/SpecialFunctions",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/SpecialFunctions/Pow/Complex/OneSubMul.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/SpecialFunctions/GeneralizedHypergeometric/Growth.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "tool": "Glob"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 40,
+  "successful_calls": 40,
+  "total_calls": 40,
+  "trace_truncated": false
+ },
+ "transcript_blob": "d47a35891aa40e2db3ccb826a4e606b3ebec3a087340377b10da1285021caa08",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 152571
+  },
+  "cache_creation_input_tokens": 152571,
+  "cache_read_input_tokens": 931232,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 22,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 3600
+    },
+    "cache_creation_input_tokens": 3600,
+    "cache_read_input_tokens": 190072,
+    "input_tokens": 2,
+    "output_tokens": 3187,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 11621,
+  "output_tokens_details": {
+   "thinking_tokens": 3361
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
