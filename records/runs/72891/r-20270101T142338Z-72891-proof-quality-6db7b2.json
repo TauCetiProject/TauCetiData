@@ -1,0 +1,239 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.5965042,
+   "model": "claude-opus-5-6",
+   "returncode": 0,
+   "secs": 75.9,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 62401
+    },
+    "cache_creation_input_tokens": 62401,
+    "cache_read_input_tokens": 536076,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 16,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 5189
+      },
+      "cache_creation_input_tokens": 5189,
+      "cache_read_input_tokens": 125476,
+      "input_tokens": 2,
+      "output_tokens": 2601,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 8861,
+    "output_tokens_details": {
+     "thinking_tokens": 3546
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "api",
+ "base_ref_oid": "5434c912132b5018c8595730abaa13164a69a990",
+ "cli_dirty": false,
+ "cli_sha": "41d154bc9b5fcb98bbb642ef997143563b92b8ef",
+ "cost_usd": 0.596504,
+ "dedupe_key": "TauCetiProject/TauCeti|72891|d98bec6ad45a4360c018f58154cb207ff5fcbda8|proof-quality|claude-opus-5-6|ac4e934b5e7547bd|production|1",
+ "diff_blob": "c29541acf80ae9ff7938b09626f988cd61cd5cbbd997d6364d1e17c82155d599",
+ "diff_sha256": "c29541acf80ae9ff7938b09626f988cd61cd5cbbd997d6364d1e17c82155d599",
+ "duration_s": 75.9,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "Lines 154-169 use the quotient only through `hy.comp_continuous hq.continuous.continuousAt` and the two `hzq` rewrites. Everything else is stated for `u s`, `\u03c6 s` and `r : \u211d`.",
+   "file": "TauCeti/Analysis/PDE/MaximumPrinciple/Parabolic/Periodic.lean",
+   "fix": "Extract a private lemma on the real line: from `IsLocalMax (fun w \u21a6 periodicBarrierDefect (u s w / \u03c6 s)) r`, slice continuity, `0 < \u03c6 s`, the PDE inequality at `(s, r)`, `k \u2264 C s r` and `deriv \u03c6 s \u2264 k * \u03c6 s`, conclude that the derivative expression is `\u2264 0`. The main proof then only descends, rewrites with `hzq`, and applies it.",
+   "issue": "The proof of `le_of_periodic_of_mul_deriv_deriv_add_mul_deriv_add_mul_le_deriv_of_le_initial` runs 60 lines (115-174) with one comment. It inlines a standalone argument: at a spatial local maximum of the barrier defect, its time derivative is nonpositive (lines 153-169). The PR description says this must stay with the descended defect, but after `hmax` is pulled back along `q`, the cutoff split, `hmin`, `hslice` and the final estimate use only real-line data.",
+   "line": 115
+  },
+  {
+   "evidence": "`VectorBundle/Riemannian/Basic.lean:124`: `theorem inner_eq ... Inner.inner \u211d v w = g.inner x v w`. All three files already import that module.",
+   "file": "TauCeti/Geometry/Manifold/Riemannian/Curve/MetricVariation.lean",
+   "fix": "Use `inner_eq` explicitly: rewrite with `(g t).inner_eq` in `curveTangentComponent_eq_inner_div`, use `(hs _ _).trans ((g t).inner_eq _ _ _).symm` in Evolution, and convert the scalar in `hz` with `g\u2081.inner_eq`.",
+   "issue": "The passage between the installed fibre inner product `inner \u211d` and `(g t).inner` is done by definitional unfolding, although the lemma `Bundle.ContMDiffRiemannianMetric.inner_eq` states exactly this. Here `curveTangentComponent_eq_inner_div` closes with `rfl`. Other locations, both without a comment: `TauCeti/Geometry/RicciFlow/Curve/TangentComponent/Evolution.lean:189`, where `hfreeze` (stated with `(g t).inner`) is passed for an eventual equality whose right side is `inner \u211d`; and `TauCeti/Geometry/Manifold/Riemannian/Prod/CurveProjection.lean:88`, where `hz` has `z := g\u2081.inner ..` but is proved by a lemma about `inner \u211d v w \u2022 w`.",
+   "line": 181
+  },
+  {
+   "evidence": "The existing analogue `ContMDiffAt.contMDiffAt_curveVelocity_snd` (`MFDeriv/Parametric/Basic.lean:211`) closes the same congruence with `simp only [Function.comp_apply, \u03b9, tangentMap, curveVelocity_eq_mfderiv_snd hz]` and no `rfl`.",
+   "file": "TauCeti/Geometry/Manifold/Riemannian/Curve/MetricVariation.lean",
+   "fix": "State the chain-rule step `curveVelocity I (c z.1) z.2 = mfderivWithin .. z (0, 1)` with the evaluation at `1` rewritten explicitly, and unfold `Function.uncurry` in the final `simp only` so the `rfl` is unnecessary. If a `rfl` must remain, add a comment naming the reduction.",
+   "issue": "`continuousWithinAt_curveVelocity_snd` ends with `simp only [...]` followed by an unexplained `rfl`. Line 222 also relies silently on `TangentSpace` unfolding to the model space and on the composed derivative at `1` reducing to the value at `(0, 1)`. The reader cannot tell which reduction closes the goal.",
+   "line": 224
+  },
+  {
+   "evidence": "The 40-line proof contains no comments. The computation at lines 62 and 71-73 involves only `gC`, `Circle.exp` and `roundCircleUnitField`, not the ramp, `M` or `g`. Existing code documents the same identifications, e.g. `Ramp/Graph.lean:129` and `:170-171`.",
+   "file": "TauCeti/Geometry/Manifold/Riemannian/Curve/Ramp/Round/Slope.lean",
+   "fix": "Factor the pairing at `Circle.exp x` into its own lemma beside `roundCircleUnitField_exp`, and use it here so only the base-point transport remains. Comment the remaining fibre identifications, the bundle-instance transport, and the `Circle`/sphere restatements in `norm_roundCircleUnitField`.",
+   "issue": "`curveTangentComponent_roundCircleUnitField_circleRampCurve` buries a reusable circle fact inside uncommented fibre casts. `hround` (lines 60-73) proves that the angular velocity pairs with the unit field to give `r`, mixed with transport from `p.1` to `Circle.exp x` by ascribing tangent vectors to `EuclideanSpace \u211d (Fin 1)` (`w` at line 53, `hunit` at 65, `hpair` at 67). `hv` (58) and the last `calc` step (82), which moves `\u2016v\u2016` along an equality of bundle instances, also depend on unexplained unfolding. `norm_roundCircleUnitField` in `TauCeti/Geometry/Manifold/Riemannian/Circle/UnitField.lean` likewise restates `he` and `hinner` across the `Circle`/`Metric.sphere` wrapper without a comment.",
+   "line": 60
+  }
+ ],
+ "head_sha": "d98bec6ad45a4360c018f58154cb207ff5fcbda8",
+ "merge_base_sha": "5434c912132b5018c8595730abaa13164a69a990",
+ "mode": "commit",
+ "model": "claude-opus-5-6",
+ "pr": 72891,
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "4326725707ceb93b3fe9bb2250eda03bcc4eeb0530fee722b957915d6f13d240",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "requested_effort": "high",
+ "round": 1,
+ "rubric": "proof-quality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "41d154bc9b5fcb98bbb642ef997143563b92b8ef",
+ "rubrics_version": "ac4e934b5e7547bd",
+ "run_id": "r-20270101T142338Z-72891-proof-quality-6db7b2",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2027-01-01T14:23:38Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "The periodic comparison proof exceeds 50 lines although its contact step separates cleanly. Several proofs also cross metric, tangent-fibre and circle/sphere wrappers by undocumented definitional equality, in places where a named lemma exists or should be stated.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/PDE/MaximumPrinciple/Parabolic/Periodic.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/Curve/MetricVariation.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/RicciFlow/Curve",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/MFDeriv/Curve.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/MFDeriv/Parametric/Basic.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/DifferentialForm/ParametricIntegral.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/Curve/Ramp",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/RicciFlow/Curve/Shortening.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/Curve/Ramp/Graph.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/VectorBundle/Riemannian",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/MFDeriv",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Topology/VectorBundle/UnitSection.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/VectorBundle/Riemannian/Basic.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Geometry/Manifold/Riemannian/Curve/Ramp/Round/Slope.lean",
+   "tool": "Read"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 17,
+  "successful_calls": 17,
+  "total_calls": 17,
+  "trace_truncated": false
+ },
+ "transcript_blob": "6cdabf27d1e132e8399130e2627292558122ea4dd73e6684350f6c8ccd1ebbdd",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 62401
+  },
+  "cache_creation_input_tokens": 62401,
+  "cache_read_input_tokens": 536076,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 16,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 5189
+    },
+    "cache_creation_input_tokens": 5189,
+    "cache_read_input_tokens": 125476,
+    "input_tokens": 2,
+    "output_tokens": 2601,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 8861,
+  "output_tokens_details": {
+   "thinking_tokens": 3546
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
