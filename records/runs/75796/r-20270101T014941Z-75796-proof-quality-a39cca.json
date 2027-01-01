@@ -1,0 +1,172 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.250151,
+   "model": "claude-opus-5-6",
+   "returncode": 0,
+   "secs": 42.1,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 26422
+    },
+    "cache_creation_input_tokens": 26422,
+    "cache_read_input_tokens": 109805,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 10,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 25474
+      },
+      "cache_creation_input_tokens": 25474,
+      "cache_read_input_tokens": 37235,
+      "input_tokens": 4,
+      "output_tokens": 2710,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 4802,
+    "output_tokens_details": {
+     "thinking_tokens": 1826
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "api",
+ "base_ref_oid": "27ba1c4f01c2a84d4bc04dd21a7fd3d6e0176c4d",
+ "cli_dirty": false,
+ "cli_sha": "02487018094168dbeefb5cc1a1cdaa1fb68b3438",
+ "cost_usd": 0.250151,
+ "dedupe_key": "TauCetiProject/TauCeti|75796|9bf22b389a772337faa0df39b6848304712fcf1f|proof-quality|claude-opus-5-6|ac4e934b5e7547bd|production|1",
+ "diff_blob": "ee5a61ee895643e9997821126fea19d751d45632e7d89c1d3cf22fd4d86cae2b",
+ "diff_sha256": "ee5a61ee895643e9997821126fea19d751d45632e7d89c1d3cf22fd4d86cae2b",
+ "duration_s": 42.1,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "Line 424: `have hsymm (z : F) : (h.unitaryAutHom hq g).symm z = h.projectiveAlgHom hq g z := rfl`. Lines 355 and 364 give `projectiveAlgHom_apply`, a statement about `projectiveAlgHom`, as the proof of a statement about `(unitaryAutHom ..).symm`. Mathlib's `Algebra/Algebra/Equiv.lean` has `ofAlgHom_symm` (571), `one_apply` (781) and `aut_inv` (788).",
+   "file": "TauCeti/FieldTheory/FunctionField/Hermitian/Unitary.lean",
+   "fix": "Right after `unitaryAutHom`, add one private lemma `unitaryAutHom_symm_apply (g) (z : F) : (h.unitaryAutHom hq g).symm z = h.projectiveAlgHom hq g z`, proved by unfolding `unitaryAutHom` and using `AlgEquiv.ofAlgHom_symm`, or by a commented `rfl`. Rewrite with it in the x and y lemmas and in `unitaryAutHom_eq_one_iff`, dropping the local `hsymm`. Handle the identity automorphism with `AlgEquiv.one_apply` and `AlgEquiv.aut_inv` (`inv_one`) instead of `rfl`.",
+   "issue": "`hsymm ... := rfl` unfolds `unitaryAutHom` through `MonoidHom` application, `AlgEquiv.ofAlgHom` and `.symm` with no comment. The same hidden defeq carries `unitaryAutHom_symm_apply_x` (line 355) and `unitaryAutHom_symm_apply_y` (line 364), whose proof terms are bare `h.projectiveAlgHom_apply hq g 0` / `1`. The closing `rfl` at line 430 likewise hides `(1 : F \u2243\u2090[K] F).symm z = z`, and `exact this.symm` at line 435 hides `(1 : F \u2243\u2090[K] F) z = z`. The bridge between `unitaryAutHom` and `projectiveAlgHom` is the key fact in all three theorems but is never stated as a lemma.",
+   "line": 424
+  },
+  {
+   "evidence": "Lines 325-328: `rw [projectiveAlgHom_apply, projectiveAlgHom_apply, map_div\u2080, algHom_mulVec, algHom_mulVec, hk, mulVec_smul, mulVec_mulVec, \u2190 Matrix.map_mul, Subgroup.coe_mul, Units.val_mul, Pi.smul_apply, Pi.smul_apply, smul_eq_mul, smul_eq_mul, mul_div_mul_left ..]`.",
+   "file": "TauCeti/FieldTheory/FunctionField/Hermitian/Unitary.lean",
+   "fix": "State the intermediate fact `have hcomp (i) : h.projectiveAlgHom hq k ((g v) i) = ((k v) 2)\u207b\u00b9 * ((g * k) v) i`, using `algHom_mulVec`, `hk`, `mulVec_smul` and `mulVec_mulVec`. Then `key` is short: `rw [projectiveAlgHom_apply, projectiveAlgHom_apply, map_div\u2080, hcomp, hcomp, mul_div_mul_left _ _ (inv_ne_zero ..)]`.",
+   "issue": "In `projectiveAlgHom_mul`, `key` is a single 16-step order-sensitive `rw`. It repeats `projectiveAlgHom_apply`, `algHom_mulVec`, `Pi.smul_apply` and `smul_eq_mul` twice each to hit successive occurrences. It breaks on any Mathlib rename or change in rewrite order, and it hides the one idea of the proof: numerator and denominator both pick up the factor `((k v)\u2082)\u207b\u00b9`, which cancels.",
+   "line": 325
+  },
+  {
+   "evidence": "Lines 182-183: `have hab : a ^ p ^ n * a + (-b + -b ^ p ^ n) = 0 := by linear_combination -hb` followed by `simpa [hermitianGramMatrix] using hab`. The grouping `(-b + -b ^ p ^ n)` has no purpose other than matching simp's output.",
+   "file": "TauCeti/FieldTheory/FunctionField/Hermitian/Unitary.lean",
+   "fix": "Check the equation entrywise: `ext i j`, `fin_cases i <;> fin_cases j`, simp the products with `hermitianGramMatrix`, and close the one remaining (2,2) entry directly with `linear_combination -hb`, which does not depend on the shape of the goal. Drop `hab`, and add a comment that only the (2,2) entry uses `hb`.",
+   "issue": "In `unitaryTranslation`, `hab : a ^ p ^ n * a + (-b + -b ^ p ^ n) = 0` is written to match the residue simp leaves after multiplying out a 3\u00d73 matrix equation, and `simpa [hermitianGramMatrix] using hab` then closes the goal. Any change to simp's association or sign normal form breaks it, and nothing says which matrix entry the condition on `(a, b)` comes from.",
+   "line": 182
+  }
+ ],
+ "head_sha": "9bf22b389a772337faa0df39b6848304712fcf1f",
+ "merge_base_sha": "27ba1c4f01c2a84d4bc04dd21a7fd3d6e0176c4d",
+ "mode": "commit",
+ "model": "claude-opus-5-6",
+ "pr": 75796,
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "a9ad3923467e1eebddbedc02b6702de8a287ef9154f3191f0819ce0a5d731ac4",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "requested_effort": "high",
+ "round": 1,
+ "rubric": "proof-quality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "02487018094168dbeefb5cc1a1cdaa1fb68b3438",
+ "rubrics_version": "ac4e934b5e7547bd",
+ "run_id": "r-20270101T014941Z-75796-proof-quality-a39cca",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2027-01-01T01:49:41Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "`Unitary.lean` repeatedly relies on undocumented definitional unfolding of `unitaryAutHom`. It also has one long order-sensitive `rw` chain and one `simpa` tied to simp's exact output shape.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/Matrix/GeneralLinearGroup/Defs.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/Matrix",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Algebra/Equiv.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/FieldTheory/FunctionField/Hermitian/Unitary.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 5,
+  "successful_calls": 5,
+  "total_calls": 5,
+  "trace_truncated": false
+ },
+ "transcript_blob": "c69d40777df8216cc531b1f610658cc5811359a1a0dd17acb3a50d17b4b04584",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 26422
+  },
+  "cache_creation_input_tokens": 26422,
+  "cache_read_input_tokens": 109805,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 10,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 25474
+    },
+    "cache_creation_input_tokens": 25474,
+    "cache_read_input_tokens": 37235,
+    "input_tokens": 4,
+    "output_tokens": 2710,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 4802,
+  "output_tokens_details": {
+   "thinking_tokens": 1826
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
