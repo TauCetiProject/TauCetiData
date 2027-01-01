@@ -1,0 +1,253 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.8939872000000002,
+   "model": "claude-opus-5-6",
+   "returncode": 0,
+   "secs": 111.0,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 102731
+    },
+    "cache_creation_input_tokens": 102731,
+    "cache_read_input_tokens": 574641,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 16,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 3796
+      },
+      "cache_creation_input_tokens": 3796,
+      "cache_read_input_tokens": 152437,
+      "input_tokens": 2,
+      "output_tokens": 4096,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 13267,
+    "output_tokens_details": {
+     "thinking_tokens": 6762
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "api",
+ "base_ref_oid": "13666476219fa64669236471f7eee9801bf018c9",
+ "cli_dirty": false,
+ "cli_sha": "41d154bc9b5fcb98bbb642ef997143563b92b8ef",
+ "cost_usd": 0.893987,
+ "dedupe_key": "TauCetiProject/TauCeti|78243|6c2c49f682ccb62eed5160c09f2e4b90651ce95a|generality|claude-opus-5-6|ac4e934b5e7547bd|production|1",
+ "diff_blob": "8c21c5c7e07b02b3ddd66f2830398353f7fb507c15f95c1f658e99cb0a65b444",
+ "diff_sha256": "8c21c5c7e07b02b3ddd66f2830398353f7fb507c15f95c1f658e99cb0a65b444",
+ "duration_s": 111.0,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "Basic.lean:242-270 proves `\u222b\u207b x in I, f x \u2202\u03bc \u2264 \u222b\u207b x in s, f x \u2202\u03bc` from `\u03bc I \u2260 \u221e`, `\u03bc I \u2264 \u03bc s`, `f \u2264 c` on `I` and `c \u2264 f` off `I`. These are the new theorem's hypotheses with `\u03bd := \u03bc` and `\u03bc := \u03bc.restrict s`; neither theorem assumes measurability.",
+   "file": "TauCeti/MeasureTheory/Integral/Lebesgue/DominatedMeasure.lean",
+   "fix": "Put the general theorem before the set version (for example in `Lebesgue/Basic.lean`) and derive `setLIntegral_le_of_measure_le` by applying it to `\u03bc.restrict s`. Use `Measure.restrict_mono_measure Measure.restrict_le_self _` for the domination and `ae_restrict_of_ae hge` for the lower bound. Delete the old hull argument.",
+   "issue": "`setLIntegral_le_lintegral_of_restrict_le` strictly generalizes the existing `TauCeti.setLIntegral_le_of_measure_le` (TauCeti/MeasureTheory/Integral/Lebesgue/Basic.lean:242), as the new module docstring says (\"the case `\u03bc = \u03bd.restrict s`\"). Both keep independent full proofs of the bathtub principle, so the special case is now a duplicated proof.",
+   "line": 83
+  },
+  {
+   "evidence": "TauCeti/MeasureTheory/Integral/Lebesgue/Radial.lean:84 has `setLIntegral_ball_le {\u03c6 : \u211d \u2192 \u211d\u22650\u221e} (h\u03c6 : MonotoneOn \u03c6 (Ici 0))`, proved with threshold `c := \u03c6 r`. Here `key` uses the same argument with `c := ENNReal.ofReal (r ^ 2)`, and the only property of the square it uses is monotonicity.",
+   "file": "TauCeti/Probability/Distributions/Uniform/Ball/Moments.lean",
+   "fix": "Add the radial version next to `setLIntegral_ball_le`: `(hfin : \u03bd (ball x\u2080 r) \u2260 \u221e) (h\u03bc\u03bd : \u03bc.restrict (ball x\u2080 r) \u2264 \u03bd.restrict (ball x\u2080 r)) (hmass : \u03bd (ball x\u2080 r) \u2264 \u03bc univ) (h\u03c6 : MonotoneOn \u03c6 (Ici 0)) : \u222b\u207b x in ball x\u2080 r, \u03c6 (dist x x\u2080) \u2202\u03bd \u2264 \u222b\u207b x, \u03c6 (dist x x\u2080) \u2202\u03bc`. Derive from it both `setLIntegral_ball_le` and the squared-norm corollary used here.",
+   "issue": "`MemLp.integral_norm_sub_sq_cond_ball_le` proves the dominated-measure ball comparison only for the weight `\u2016x - c\u2016 ^ 2`. The library already states the set version for every monotone radial weight in a pseudometric space (`TauCeti.setLIntegral_ball_le`). The inline `key` step re-runs that radial threshold argument for one weight, and the general dominated-measure statement is missing.",
+   "line": 40
+  },
+  {
+   "evidence": "Cond.lean:338-345 uses finiteness only through `measure_ne_top` in `ENNReal.prod_inv_distrib`. If a side is infinite, its factor `(\u03bc i)[|s i]` is `\u221e\u207b\u00b9 \u2022 _ = 0`. The box then has measure `0` or `\u221e`, so its conditional measure is also `0`.",
+   "file": "TauCeti/Probability/Distributions/Uniform/Pi.lean",
+   "fix": "Generalize `cond_pi_univ_pi` to `[\u2200 i, SigmaFinite (\u03bc i)]`. If some `\u03bc i (s i)` is `0` or `\u221e`, both sides are the zero measure; otherwise the current proof works. Then `hpi` becomes `cond_pi_univ_pi (fun _ \u21a6 volume) fun _ \u21a6 measurableSet_Icc`, rewritten with `cond_volume_Icc`.",
+   "issue": "The proof restricts the factors \"to make them finite measures\" and then simplifies nested restrictions. It does this only because `ProbabilityTheory.cond_pi_univ_pi` (TauCeti/MeasureTheory/Constructions/Pi/Cond.lean:338) assumes `[\u2200 i, IsFiniteMeasure (\u03bc i)]`. That assumption is stronger than needed: the identity holds for \u03c3-finite factors, which covers Lebesgue measure directly.",
+   "line": 48
+  },
+  {
+   "evidence": "The proof rewrites with Mathlib's `covarianceBilin_apply_pi`, which gives `\u2211 i, \u2211 j, x i * y j * cov[X i, X j; \u03bc]` for arbitrary covariances. The scalar hypothesis enters only in the final `simp [hcov', ...]`. Grep finds no `IsCenteredWithCovariance` lemma with `toEuclideanLin` in TauCeti.",
+   "file": "TauCeti/Probability/Moments/SecondOrder.lean",
+   "fix": "First prove the matrix form: for `C : Matrix \u03b9 \u03b9 \u211d`, from `hX`, `h0` and `hcov : \u2200 i j, cov[X i, X j; P] = C i j`, conclude `IsCenteredWithCovariance (fun \u03c9 \u21a6 WithLp.toLp 2 fun i \u21a6 X i \u03c9) (Matrix.toEuclideanLin C) P`. Then derive the scalar case from `C = v \u2022 1`.",
+   "issue": "`IsCenteredWithCovariance.of_pairwise_covariance_eq_zero` covers only uncorrelated coordinates with one common variance `v`. The same proof gives the covariance operator for an arbitrary covariance matrix. As stated, it does not apply even to independent coordinates with different variances, such as the general box law `cond_euclideanSpace_forall_mem_Icc` that this PR adds.",
+   "line": 355
+  },
+  {
+   "evidence": "Lines 290-306 split on `MemLp X 2 \u03bc` and use `centeredCovariance_of_not_memLp` (which needs separability) and `inner_centeredCovariance_apply` (which needs a finite measure). `centeredCovariance_cle_comp` assumes only `AEMeasurable X \u03bc` and gives `B C B\u2020`, which is `a ^ 2 \u2022 C` for `B = a \u2022 id`.",
+   "file": "TauCeti/Probability/Moments/CenteredCovariance.lean",
+   "fix": "Move it after `centeredCovariance_cle_comp`, above `variable [IsFiniteMeasure \u03bc]`, with `omit [SeparableSpace H]`. For `a \u2260 0`, apply `centeredCovariance_cle_comp` to the continuous linear equivalence given by multiplication by `a`, whose adjoint is itself. For `a = 0`, both sides are `0`.",
+   "issue": "`centeredCovariance_const_smul` still assumes `[SeparableSpace H]` and `[IsFiniteMeasure \u03bc]` and has its own proof by cases on `MemLp`. The new `centeredCovariance_cle_comp` (line 202) needs neither assumption and contains the case `a \u2260 0`. The scaling lemma is now a duplicated special case with stronger hypotheses than the nearby general theorem.",
+   "line": 290
+  },
+  {
+   "evidence": "The proof rewrites with `isotropicConstant_cond_closedBall`, which holds for all `c r`, then applies `isotropicConstant_cond_ball_le_cond ... 0 one_pos`, which accepts any `c` and `hr : 0 < r`. The specialization gains nothing.",
+   "file": "TauCeti/MeasureTheory/Measure/IsotropicConstant/LowerBound.lean",
+   "fix": "State it as `(K : ConvexBody E) (hK : (interior (K : Set E)).Nonempty) (c : E) {r : \u211d} (hr : 0 < r) : (volume[|closedBall c r]).isotropicConstant \u2264 (volume[|(K : Set E)]).isotropicConstant`, and pass `c hr` instead of `0 one_pos`.",
+   "issue": "`ConvexBody.isotropicConstant_cond_closedBall_le` fixes the ball to `closedBall 0 1`. Every sibling comparison (`AbsolutelyContinuous.isotropicConstant_cond_ball_le`, `isotropicConstant_cond_ball_le_cond`, `HasLogConcaveDensity.isotropicConstant_cond_ball_le`) takes an arbitrary centre and positive radius. The convex body corollary therefore cannot be used directly with, for example, the ball of volume `1`.",
+   "line": 181
+  }
+ ],
+ "head_sha": "6c2c49f682ccb62eed5160c09f2e4b90651ce95a",
+ "merge_base_sha": "5434c912132b5018c8595730abaa13164a69a990",
+ "mode": "commit",
+ "model": "claude-opus-5-6",
+ "pr": 78243,
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "c710b860958b9bfe10bc203d804744c277f6814f854314ef7b1f101313e85957",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "requested_effort": "high",
+ "round": 1,
+ "rubric": "generality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "41d154bc9b5fcb98bbb642ef997143563b92b8ef",
+ "rubrics_version": "ac4e934b5e7547bd",
+ "run_id": "r-20270101T225727Z-78243-generality-786aaa",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2027-01-01T22:57:27Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "Several results are proved as special cases beside a more general statement: the new bathtub principle subsumes an existing theorem that keeps its own proof, and the ball comparison is fixed to the quadratic weight. Other lemmas have stronger hypotheses than needed: `cond_pi_univ_pi`, `centeredCovariance_const_smul`, the scalar-only covariance criterion and the unit-ball-only convex body corollary.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/Moments/CenteredCovariance.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/Moments/SecondOrder.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/Moments/IsotropicPosition.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "roadmap",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/MeasureTheory/Measure/LogConcave.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/Distributions/Uniform/Ball/Basic.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code",
+   "tool": "Glob"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/MeasureTheory/Constructions/Pi/Cond.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/Moments/Covariance/Operator.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Probability",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Probability/Moments/CovarianceBilin.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/MeasureTheory/Integral/Lebesgue/Basic.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/MeasureTheory/Integral/Lebesgue/Radial.lean",
+   "tool": "Read"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 17,
+  "successful_calls": 17,
+  "total_calls": 17,
+  "trace_truncated": false
+ },
+ "transcript_blob": "e7e344026a1126f0768bf9a252bf776a835a5a074bbbb9f8a64c9b18eb7c85d6",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 102731
+  },
+  "cache_creation_input_tokens": 102731,
+  "cache_read_input_tokens": 574641,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 16,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 3796
+    },
+    "cache_creation_input_tokens": 3796,
+    "cache_read_input_tokens": 152437,
+    "input_tokens": 2,
+    "output_tokens": 4096,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 13267,
+  "output_tokens_details": {
+   "thinking_tokens": 6762
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
