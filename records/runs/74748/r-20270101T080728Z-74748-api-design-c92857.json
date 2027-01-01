@@ -1,0 +1,253 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.5683872000000001,
+   "model": "claude-opus-5-6",
+   "returncode": 0,
+   "secs": 76.2,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 60856
+    },
+    "cache_creation_input_tokens": 60856,
+    "cache_read_input_tokens": 400356,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 14,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 32283
+      },
+      "cache_creation_input_tokens": 32283,
+      "cache_read_input_tokens": 100697,
+      "input_tokens": 4,
+      "output_tokens": 3166,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 9199,
+    "output_tokens_details": {
+     "thinking_tokens": 3294
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "api",
+ "base_ref_oid": "454fb9bf9e66b47ee768e8cc4761c5f3cf6741db",
+ "cli_dirty": false,
+ "cli_sha": "41d154bc9b5fcb98bbb642ef997143563b92b8ef",
+ "cost_usd": 0.568387,
+ "dedupe_key": "TauCetiProject/TauCeti|74748|bc70142b7513a4663bbb63a915c13eeb766be017|api-design|claude-opus-5-6|ac4e934b5e7547bd|production|1",
+ "diff_blob": "91da90d2e172655b66d2d1f919305dcd3602036ce58fd172787b563d73154f22",
+ "diff_sha256": "91da90d2e172655b66d2d1f919305dcd3602036ce58fd172787b563d73154f22",
+ "duration_s": 76.2,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "The comments say so: \"Assembly\u2019s base-stage equation unfolds this chosen factorization\", \"Assembly\u2019s successor and limit equations unfold this recursion data\", \"Assembly\u2019s stage equations unfold this chosen compatible section\". Grep shows `initial`, `inductionData`, `closedSection` and `empty` used outside this file only at Assembly.lean:55-138, inside the stage-equation proofs. The lift-side analogues in `WellOrder/Recursion.lean` are already private.",
+   "file": "TauCeti/AlgebraicTopology/Reedy/WellOrder/Factorization/Recursion.lean",
+   "fix": "Move `prefixFactorization`, `ExtendsPrefix` and the `RecursiveStages` section of `Assembly.lean` into this file and export the single stage-equation lemma. Then drop `@[expose]` from `transfiniteSection` and make `initial`, `inductionData`, `closedSection` and `empty` private.",
+   "issue": "`initial` (103), `inductionData` (110) and `transfiniteSection` (139) are public and `@[expose]`d only so that `Assembly.lean` can unfold them to prove the stage equation. `empty` (81) and `closedSection` (90) are public for the same reason. The characteristic property of `transfiniteSection`, that each stage is `extend` of its glued strict prefix, is private in another file (`transfiniteSection_eq_prefixFactorization_extend`, Assembly.lean:145).",
+   "line": 102
+  },
+  {
+   "evidence": "`dsimp [latchingIndexIioEquivalence, latchingIndexIioFunctor, iicTopIioEquiv]` occurs at Factorization/Basic.lean:181, 196 and 221. Assembly.lean:393-394 unfolds `iicTopLatchingEquivalence`, `iicTopIioEquiv`, `latchingIndexIioEquivalence`, `latchingIndexIioInverse` and `latchingIndexIioFunctor`.",
+   "file": "TauCeti/AlgebraicTopology/Reedy/WellOrder/Latching.lean",
+   "fix": "Add `@[simp]` lemmas for `((latchingIndexIioEquivalence j).functor.obj s).obj.left`, the corresponding `.obj.hom`, and `((latchingIndexIioEquivalence j).inverse.obj u).val`. Add `iicTopIioEquiv_apply` and `iicTopIioEquiv_symm_apply`, plus an object lemma for `iicTopLatchingEquivalence`. Use them in place of the `dsimp [...]` unfolding.",
+   "issue": "`latchingIndexIioEquivalence`, the index comparison the PR presents as its reusable statement, has only the two round-trip lemmas. Nothing computes `functor.obj s` (its `left` and `hom`) or the value of `inverse.obj u`. `iicTopIioEquiv` (123) has no apply or symm_apply lemma, and `iicTopLatchingEquivalence` (139) has no object lemma. Consumers therefore unfold exposed bodies, including the helper functors `latchingIndexIioFunctor` (40) and `latchingIndexIioInverse` (55).",
+   "line": 76
+  },
+  {
+   "evidence": "Assembly.lean:401 does `change _ = eqToHom (compareObj (\ud835\udfed J) x s.property.le) \u226b _`, and `restrict_glue_mid` (Recursion.lean:427) restates the same map by `change`. Both re-derive this lemma by definitional unfolding.",
+   "file": "TauCeti/AlgebraicTopology/Reedy/WellOrder/Recursion.lean",
+   "fix": "Export `glue_mid_map`, stating that `(glue F x).mid.map f` is `eqToHom (compareObj F x _)` followed by the stage's transition map, next to `glue_mid_obj`. Use it in `Assembly.lean` and in `restrict_glue_mid`.",
+   "issue": "The public `glue` has simp lemmas for `mid.obj`, `\u03b9.app` and `\u03c0.app`, but none for the transition maps `(glue F x).mid.map f`. That formula exists only as the private `glueMid_map`, so consumers must unfold the exposed body of `glueMid`.",
+   "line": 354
+  },
+  {
+   "evidence": "The order statements mention only `Set.Iio`, `Set.Iic` and `Order.succ`. `fac_app` is `congr_app d.\u03b9_\u03c0 a`, and both `congr_*_app` proofs are `cases h; simp`. Mathlib has only the `One`/`Zero` form of the instance (`Set.isEmpty_Iio_one`, Order/Interval/Set/Basic.lean:177), and `TauCeti/LinearAlgebra/LinearIndependent/Recursion.lean:89` and `TauCeti/Probability/StochasticIntegral/Isometric/Jump.lean:132` already build similar `IsEmpty (Iio _)` instances by hand.",
+   "file": "TauCeti/AlgebraicTopology/Reedy/WellOrder/Interval.lean",
+   "fix": "Move the order declarations to `TauCeti/Order/Interval/Set/` under the `Set` namespace. State the three component lemmas for a factorization of an arbitrary natural transformation in `TauCeti/CategoryTheory/Category/Factorisation.lean`, next to `ext` and `whiskerLeft`.",
+   "issue": "General facts about Mathlib notions are exported from the auxiliary `MorphismProperty.WellOrder` namespace, where no other consumer will find them. Order facts: the global instance `isEmpty_Iio_bot` (36), `iicToIio` with its lemmas (41-51), and `iicIioSuccEquiv` with its lemma (56-64). `Factorisation` facts stated only for `subsetMap`, although their proofs never use it: `fac_app` (Factorization/Basic.lean:44), `congr_\u03b9_app` and `congr_\u03c0_app` (WellOrder/Recursion.lean:284, 290).",
+   "line": 36
+  },
+  {
+   "evidence": "Grep for `iicTopLatchingDiagramIso` in `code/TauCeti` hits only Interval.lean:68-99. The parallel `totalTargetLatchingDiagramIso` in `Assembly.lean` is already private.",
+   "file": "TauCeti/AlgebraicTopology/Reedy/WellOrder/Interval.lean",
+   "fix": "Make `iicTopLatchingDiagramIso` private and make its component lemmas private too, or delete them if unused.",
+   "issue": "`iicTopLatchingDiagramIso` and its two simp lemmas `iicTopLatchingDiagramIso_hom_app` (80) and `iicTopLatchingDiagramIso_inv_app` (87) are public, but serve only the construction of `iicTopLatchingObjIso` in the same file. The usable interface is `iicTopLatchingObjIso` with `\u03b9_iicTopLatchingObjIso_hom`.",
+   "line": 68
+  },
+  {
+   "evidence": "`toLast_app_of_lt`, `toLast_app_top`, `fromLast_app_of_lt`, `fromLast_app_top`, `toLastFixed_app_of_lt`, `toLastFixed_app_top`, `topI_app_of_lt`, `topI_app_top` and `LiftOn.extend_l_app_of_lt` have the same shape and all carry `@[simp]`.",
+   "file": "TauCeti/AlgebraicTopology/Reedy/WellOrder/Factorization/Basic.lean",
+   "fix": "Mark the four lemmas `@[simp]`.",
+   "issue": "The component formulas that characterize the unexposed `extendI` and `extendP` are not `@[simp]`: `extendI_app_of_lt` (241), `extendP_app_of_lt` (248), `extendI_app_top` (255) and `extendP_app_top` (264). Every parallel lemma in this development is.",
+   "line": 241
+  }
+ ],
+ "head_sha": "bc70142b7513a4663bbb63a915c13eeb766be017",
+ "merge_base_sha": "454fb9bf9e66b47ee768e8cc4761c5f3cf6741db",
+ "mode": "commit",
+ "model": "claude-opus-5-6",
+ "pr": 74748,
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "c95a19e79ca16b100652dda3c42b73f8dc972a28098a7d8ef71791f6571acbb0",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "requested_effort": "high",
+ "round": 1,
+ "rubric": "api-design",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "41d154bc9b5fcb98bbb642ef997143563b92b8ef",
+ "rubrics_version": "ac4e934b5e7547bd",
+ "run_id": "r-20270101T080728Z-74748-api-design-c92857",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2027-01-01T08:07:28Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "The two main results have a clean interface, but the supporting modules expose recursion data and definition bodies in place of characteristic lemmas. Several single-file helpers and general order or `Factorisation` facts are also exported from the `WellOrder` namespace.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory/Category/Factorisation.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicTopology/Reedy",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/ModelCategoryTheory",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicTopology/Reedy/WellOrder",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Order/Interval/Set/Basic.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/ModelCategoryTheory/ModelCategories/README.md",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Order/Interval/Set",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicTopology/Reedy/Pair.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicTopology/Reedy/WellOrder",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code",
+   "tool": "Glob"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicTopology/Reedy/WellOrder/Factorization/Recursion.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/AlgebraicTopology/Reedy/WellOrder",
+   "tool": "Grep"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 17,
+  "successful_calls": 17,
+  "total_calls": 17,
+  "trace_truncated": false
+ },
+ "transcript_blob": "c070343d0a24bfbcfdf70170978c2984c3937b078b947d73f2031359fb0086a3",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 60856
+  },
+  "cache_creation_input_tokens": 60856,
+  "cache_read_input_tokens": 400356,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 14,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 32283
+    },
+    "cache_creation_input_tokens": 32283,
+    "cache_read_input_tokens": 100697,
+    "input_tokens": 4,
+    "output_tokens": 3166,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 9199,
+  "output_tokens_details": {
+   "thinking_tokens": 3294
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
