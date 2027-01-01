@@ -1,0 +1,256 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_estimated": true,
+   "cost_usd": 16.926675,
+   "model": "gpt-6.3-astra",
+   "price_inherited": "(default)",
+   "returncode": 0,
+   "secs": 290.1,
+   "usage": {
+    "cache_write_input_tokens": 0,
+    "cached_input_tokens": 5360156,
+    "input_tokens": 5589875,
+    "output_tokens": 10470,
+    "reasoning_output_tokens": 1411
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "571c0ae0966a4886be692407840c9d911769ec27",
+ "cli_dirty": false,
+ "cli_sha": "41d154bc9b5fcb98bbb642ef997143563b92b8ef",
+ "cost_estimated": true,
+ "cost_usd": 16.926675,
+ "dedupe_key": "TauCetiProject/TauCeti|75278|c5c8cfb887468f18e154d9ae2cdbe703876b1b3d|reuse|gpt-6.3-astra|ac4e934b5e7547bd|production|3",
+ "diff_blob": "654a21e802a6a1dbf87bb176332f3947518fdb2b3219fe599002b93de447c307",
+ "diff_prompt_sha256": "76f463b61767d1cda9a2e43db92952ecfec74c762ea546bb7f913e50a536abe1",
+ "diff_prompt_truncated": true,
+ "diff_sha256": "654a21e802a6a1dbf87bb176332f3947518fdb2b3219fe599002b93de447c307",
+ "duration_s": 290.1,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "TruncatedMoment.lean:158 expresses the moment as the integral of the squared truncation. Data/Real/Truncation.lean:129 proves the dilation identity for every scalar.",
+   "file": "TauCeti/MeasureTheory/Integral/TruncatedMoment.lean",
+   "fix": "Rewrite both moments with `\u2190 Measure.integral_sq_truncate`, apply `integral_map`, then simplify with `Real.truncate_mul`, `mul_pow`, `inv_mul_eq_div` and `integral_const_mul`. This also handles `a = 0`.",
+   "issue": "`truncSecondMoment_map_mul` reconstructs truncation under dilation through a separate zero case and an interval preimage calculation.",
+   "line": 302
+  },
+  {
+   "evidence": "InfinitelyDivisible/TruncatedMoments.lean:147\u2013151 obtains exactly `k n * \u222b x, truncate 1 x ^ 2 \u2202\u03c1 n \u2192 T.truncVar` from `LevyTriplet.tendsto_truncVar_of_tendsto_exponent` and `tendsto_exponent_compoundPoisson_of_iid`. DomainOfAttraction/Basic.lean:163 supplies the row conversion.",
+   "file": "TauCeti/Probability/InfinitelyDivisible/DomainOfAttraction/TruncatedMoments.lean",
+   "fix": "Extract the existing `hsqU` as a shared row-limit lemma. Apply it to `hconv_c` through `tendstoInDistribution_sum_range_sub_div_iff_iid`, rewrite the mapped truncation with `Real.truncate_mul_abs_div`, and scale by `c\u00b2` using `mapAffine_truncVar`. Remove the variance decomposition and repeated first-moment rescaling.",
+   "issue": "`scaled_sq_integral_eq_variance_decomp` and lines 311\u2013369 recover a truncated second-moment limit from variance and squared mean, reversing an existing proof that already obtains the second-moment limit directly.",
+   "line": 276
+  },
+  {
+   "evidence": "Mathlib/Algebra/Group/Basic.lean:511,532 supplies both identities. MeasureTheory/Function/TendstoInDistribution.lean:163 provides `congr_map`, and lines 187 and 213 of this file already use the unchanged-sample form.",
+   "file": "TauCeti/Probability/InfinitelyDivisible/DomainOfAttraction/TruncatedMoments.lean",
+   "fix": "Normalize the sample expression in `h` using `smul_eq_mul`, `inv_mul_eq_div` and `\u2190 div_mul_eq_div_div_swap`. Then use `h.congr_map h.forall_aemeasurable aemeasurable_id (.of_forall fun _ \u21a6 rfl)` with the limit map identity, as at line 187.",
+   "issue": "`map_mul_inv_and_tendsto_and_levyMeasure` still reconstructs measurability and equality of the sample pushforwards after constant rescaling.",
+   "line": 231
+  },
+  {
+   "evidence": "Defect.lean:173\u2013183 proves quotient monotonicity on `(0,1]` for every probability law, including both supercritical applications.",
+   "file": "TauCeti/Probability/GaltonWatson/Defect.lean",
+   "fix": "Compare the defect quotients at `u` and `1 - t` to obtain negativity, and at `u` and `2 * u` to obtain `2 * D u \u2264 D (2 * u)`. Use `div_le_div_iff\u2080` and the known denominator signs.",
+   "issue": "The convex-combination calculation here and the midpoint calculation in Survival/Slack.lean:92\u2013102 rederive instances of `monotoneOn_pgfDefect_div` proved earlier in this patch.",
+   "line": 229
+  },
+  {
+   "evidence": "TauCeti/Topology/Algebra/Order/Field.lean:210 proves precisely `Tendsto (c * \u00b7) (\ud835\udcdd[>] 0) (\ud835\udcdd[>] 0)` for positive `c`.",
+   "file": "TauCeti/Probability/GaltonWatson/Survival/Slack.lean",
+   "fix": "Replace `h2u` and its proof with `TauCeti.tendsto_const_mul_nhdsGT_zero (two_pos : (0 : \u211d) < 2)` and compose `hlim` with it.",
+   "issue": "`tendsto_pgfDefect_two_mul_div_of_offspringMean_lt_one` manually reconstructs preservation of the right neighborhood of zero under multiplication by two.",
+   "line": 60
+  },
+  {
+   "evidence": "Slack.lean:281 provides both bounds. Lines 428\u2013429 only rearrange `hrec j` and invoke that lemma. The sole caller already has all its arguments.",
+   "file": "TauCeti/Probability/GaltonWatson/Survival/Slack.lean",
+   "fix": "Delete the wrapper and apply `intervalIntegral_inv_pgfDefect_bounds hcrit.le h1 (hs_pos (j + 1)) (hs_le_one j) hlt` at line 464, discharging the length identity with `rw [hrec j, sub_sub_cancel]`.",
+   "issue": "`integral_inv_pgfDefect_increment_bounds` is a single-use private wrapper around `intervalIntegral_inv_pgfDefect_bounds` that only rearranges the recurrence.",
+   "line": 422
+  },
+  {
+   "evidence": "TauCeti/Analysis/SpecialFunctions/Exp/Chord.lean:67 proves `exp (t * x) \u2264 1 - x * (1 - exp t)` on `[0,1]` for arbitrary real `t`.",
+   "file": "TauCeti/Analysis/SpecialFunctions/Exp/ExpNegRemainder.lean",
+   "fix": "For `0 \u2264 y \u2264 z` and `z > 0`, apply `Real.exp_mul_le_one_sub_mul` at `x = y / z` and `t = -z * r`. This gives `expNegRemainder y r \u2264 (y / z) * expNegRemainder z r`, then use nonnegativity and `y / z \u2264 1`. The zero endpoint is immediate.",
+   "issue": "`monotoneOn_expNegRemainder_left` reconstructs an exponential tangent estimate and splits on the sign of `r` despite the existing exponential chord bound.",
+   "line": 62
+  },
+  {
+   "evidence": "TauCeti/Analysis/SpecialFunctions/Exp/Bounds.lean:790 supplies the Lipschitz estimate and Exp/Limits.lean:101 supplies the difference-quotient limit for every real coefficient.",
+   "file": "TauCeti/Probability/InfinitelyDivisible/LogLaplace/Zero.lean",
+   "fix": "Apply `Real.abs_exp_sub_exp_le hneg (le_refl 0)` and simplify `exp 0` to bound the numerator by `y * r`. Obtain `hlim_quot` from `(Real.tendsto_exp_mul_sub_one_div (-r)).mono_left (nhdsGT_le_nhdsNE 0)` by commuting the product.",
+   "issue": "The large-jump branch reconstructs the exponential Lipschitz bound on the negative half-line. Lines 62\u201370 independently reconstruct the exponential difference-quotient limit.",
+   "line": 44
+  }
+ ],
+ "head_sha": "c5c8cfb887468f18e154d9ae2cdbe703876b1b3d",
+ "merge_base_sha": "571c0ae0966a4886be692407840c9d911769ec27",
+ "mode": "commit",
+ "model": "gpt-6.3-astra",
+ "pr": 75278,
+ "price_inherited": "(default)",
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "reactivation",
+ "prompt_sha256": "a137285668977e359659c9424ab5a447cc9b4c13b52e4fca75313db27218467e",
+ "provider": "codex",
+ "repo": "TauCetiProject/TauCeti",
+ "requested_effort": "high",
+ "round": 3,
+ "rubric": "reuse",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "41d154bc9b5fcb98bbb642ef997143563b92b8ef",
+ "rubrics_version": "ac4e934b5e7547bd",
+ "run_id": "r-20270101T102022Z-75278-reuse-5a56e4",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2027-01-01T10:20:22Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "The patch rederives truncated-moment convergence, defect inequalities and exponential estimates already available in TauCeti. Several intermediate proofs also duplicate existing limit and transport machinery.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "tool": "command_execution"
+  },
+  {
+   "ok": true,
+   "tool": "command_execution"
+  },
+  {
+   "ok": true,
+   "tool": "command_execution"
+  },
+  {
+   "ok": true,
+   "tool": "command_execution"
+  },
+  {
+   "ok": true,
+   "tool": "command_execution"
+  },
+  {
+   "ok": true,
+   "tool": "command_execution"
+  },
+  {
+   "ok": true,
+   "tool": "command_execution"
+  },
+  {
+   "ok": true,
+   "tool": "command_execution"
+  },
+  {
+   "ok": true,
+   "tool": "command_execution"
+  },
+  {
+   "ok": true,
+   "tool": "command_execution"
+  },
+  {
+   "ok": true,
+   "tool": "command_execution"
+  },
+  {
+   "ok": true,
+   "tool": "command_execution"
+  },
+  {
+   "ok": true,
+   "tool": "command_execution"
+  },
+  {
+   "ok": true,
+   "tool": "command_execution"
+  },
+  {
+   "ok": true,
+   "tool": "command_execution"
+  },
+  {
+   "ok": true,
+   "tool": "command_execution"
+  },
+  {
+   "ok": true,
+   "tool": "command_execution"
+  },
+  {
+   "ok": true,
+   "tool": "command_execution"
+  },
+  {
+   "ok": true,
+   "tool": "command_execution"
+  },
+  {
+   "ok": true,
+   "tool": "command_execution"
+  },
+  {
+   "ok": true,
+   "tool": "command_execution"
+  },
+  {
+   "ok": true,
+   "tool": "command_execution"
+  },
+  {
+   "ok": true,
+   "tool": "command_execution"
+  },
+  {
+   "ok": true,
+   "tool": "command_execution"
+  },
+  {
+   "ok": true,
+   "tool": "command_execution"
+  },
+  {
+   "ok": true,
+   "tool": "command_execution"
+  },
+  {
+   "ok": true,
+   "tool": "command_execution"
+  },
+  {
+   "ok": true,
+   "tool": "command_execution"
+  },
+  {
+   "ok": true,
+   "tool": "command_execution"
+  },
+  {
+   "ok": false,
+   "tool": "command_execution"
+  },
+  {
+   "ok": true,
+   "tool": "command_execution"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 30,
+  "total_calls": 31,
+  "trace_truncated": false
+ },
+ "transcript_blob": "c2b954187662f25659787700923cebfd6961f12006e90be8dd1767dfd27439e5",
+ "usage": {
+  "cache_write_input_tokens": 0,
+  "cached_input_tokens": 5360156,
+  "input_tokens": 5589875,
+  "output_tokens": 10470,
+  "reasoning_output_tokens": 1411
+ },
+ "verdict": "request_changes"
+}
