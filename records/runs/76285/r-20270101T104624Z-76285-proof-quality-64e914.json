@@ -1,0 +1,191 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.3750318000000001,
+   "model": "claude-opus-5-6",
+   "returncode": 0,
+   "secs": 42.4,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 48952
+    },
+    "cache_creation_input_tokens": 48952,
+    "cache_read_input_tokens": 150359,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 10,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 48001
+      },
+      "cache_creation_input_tokens": 48001,
+      "cache_read_input_tokens": 50755,
+      "input_tokens": 4,
+      "output_tokens": 4047,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 5008,
+    "output_tokens_details": {
+     "thinking_tokens": 1507
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "api",
+ "base_ref_oid": "2e8097d2d16d530eb1a2fa9bb49bb23b7007f055",
+ "cli_dirty": false,
+ "cli_sha": "41d154bc9b5fcb98bbb642ef997143563b92b8ef",
+ "cost_usd": 0.375032,
+ "dedupe_key": "TauCetiProject/TauCeti|76285|14ea289cb0ec7139bff00e91b4e3e66191d74bf0|proof-quality|claude-opus-5-6|ac4e934b5e7547bd|production|1",
+ "diff_blob": "dc70758c56691923d2bcf8c161aa095addbe8283e37b999ac5bbea09ad4909da",
+ "diff_sha256": "dc70758c56691923d2bcf8c161aa095addbe8283e37b999ac5bbea09ad4909da",
+ "duration_s": 42.5,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "Line 618: `change (if h' : b.val < a.val then (\u27e8\u03b1.act a.val b.val, hS ...\u27e9 : S) else b).val = \u03b1.act a.val b.val`. Lines 92-94 and 99-100 spell out the same `if`.",
+   "file": "TauCeti/Algebra/OreExtension/OrderedSkewMonoid/Basic.lean",
+   "fix": "Add a lemma such as `coe_restrict_act (h : b < a) : ((\u03b1.restrict S hS).act a b : B) = \u03b1.act a b`, and replace lines 617-621 with a rewrite by it. Inside `restrict`, use `simp only` with `dite_eq_left` as `act_braid` already does (line 110), or factor the operation into a private def with this lemma.",
+   "issue": "`insertList_restrict_map` uses an uncommented `change` to unfold `(\u03b1.restrict S hS).act` into its `dite` body, because `restrict` has no evaluation lemma. The same `dite` is restated by hand in the fields of `restrict`: the `show` at line 92 and the `change` at line 99. Any edit to the definition of `restrict` breaks the downstream proof.",
+   "line": 618
+  },
+  {
+   "evidence": "Lines 370-373 and 707-710 both do `rw [List.foldr_cons, ih hl.2 fun ...]` and then `exact insertList_eq_cons_of_forall_le fun ...` with a case split on membership in the append. Lines 328-329 are the `[]` case.",
+   "file": "TauCeti/Algebra/OreExtension/OrderedSkewMonoid/Basic.lean",
+   "fix": "Prove one private lemma `foldr_insertList_eq_append (h : (l ++ l').Pairwise (\u00b7 \u2264 \u00b7)) : l.foldr (insertList \u03b1) l' = l ++ l'` before the `Monoid` instance. Derive all three results from it, using `val_mul` in place of `change` in the two product lemmas. It also gives `hL` in `mul_of_le_ne_mul_of_lt` (line 404) directly.",
+   "issue": "The same induction is written three times: if `l ++ l'` is sorted, then `l.foldr (insertList \u03b1) l' = l ++ l'`. It appears in `val_mul_of_of_forall_le` (lines 365-373, `l' = [a]`), `val_submonoidLt_mul_of_pow` (lines 701-710, `l' = List.replicate n b`) and `mul_one` (lines 324-329, `l' = []`). Each copy opens with an uncommented `change` and repeats the `pairwise_cons` / `foldr_cons` / `insertList_eq_cons_of_forall_le` steps.",
+   "line": 365
+  },
+  {
+   "evidence": "Line 563: `change List.Lex (\u00b7 < \u00b7) (m.val.foldr (insertList \u03b1) m\u2081.val).reverse ...`, where the goal is `m * m\u2081 < m * m\u2082` in the lifted order. None of the listed lines has a comment.",
+   "file": "TauCeti/Algebra/OreExtension/OrderedSkewMonoid/Basic.lean",
+   "fix": "Use rewrites where lemmas exist: `List.map_cons`/`List.cons_append` at 162, `List.length_cons` at 171, `List.foldr_cons` at 244, `List.replicate_succ` at 696, and `OrderedSkewMonoid.ext` with `val_one` at 473. For the remaining steps (331, 563, 665, 744, 750, 758), add a small `val` lemma for the definition being unfolded, or a one-line comment saying which definition is unfolded and why no rewrite applies.",
+   "issue": "Other uncommented definitional steps hide why the goal closes. Line 563: `change` unfolds the order from `LinearOrder.lift'` and the monoid product together. Line 331: `change` unfolds the product in `mul_assoc`. Lines 744, 750 and 758: `change` unfolds both directions of `submonoidLeEquivProd` through two subtype coercions. Line 473: `show (\u27e8[], hxs\u27e9 : OrderedSkewMonoid \u03b1) = 1 from rfl`. Bare `rfl` after `rw` also closes goals by unfolding at lines 162, 171, 244, 665 and 696.",
+   "line": 563
+  },
+  {
+   "evidence": "Line 256 and line 287 are the same: `rw [toOreExtensionMapC_numeratorHom, mapAlgHom_C, numeratorAlgHom_apply, numeratorHom_apply]`. Lines 258 and 294 are both `rw [toOreExtensionMapC_numeratorHom, mapAlgHom_X]`.",
+   "file": "TauCeti/Algebra/OreExtension/OreSet.lean",
+   "fix": "Extract private lemmas `toOreExtensionMapC_numeratorHom_C` and `toOreExtensionMapC_numeratorHom_X`. Use them in the equivalence and in both public theorems, and replace the `change` by rewriting the coercion of `AlgEquiv.ofAlgHom` or by a private lemma `\u21d1(oreLocalizationMapCAlgEquiv hM) = toOreExtensionMapC hM`. Name the map `fwd` as a private def so its compatibility proof appears once.",
+   "issue": "`oreLocalizationMapCAlgEquiv_numeratorHom_C` (line 286) and `_numeratorHom_X` (line 293) use an uncommented `change` to see through `AlgEquiv.ofAlgHom`. They then repeat verbatim the rewrite chains already proved as `htoC` and `htoX` inside `oreLocalizationMapCAlgEquiv` (lines 255-258). The induced map `mapAlgHom (numeratorAlgHom k) ... (by simp)` and its compatibility proof are also written out twice, at lines 170-174 and 186-189.",
+   "line": 286
+  },
+  {
+   "evidence": "Lines 181-183: `simp only [MonoidHom.comp_apply, ..., one_mul]` followed by `rfl`. Lines 131 and 149 precede the same kind of `rfl` with `-- The coercions of the bundled lifts agree definitionally.`",
+   "file": "TauCeti/RingTheory/OreLocalization/Ring.lean",
+   "fix": "Close the goal by rewriting the denominator with the `codRestrict` and `comp` apply lemmas, or add a comment naming the definitional equality, as this file already does at lines 131 and 149.",
+   "issue": "`mapAlgHom_oreDiv` ends with a bare, uncommented `rfl` after `simp only`. It identifies the `codRestrict`/`comp` denominator with `\u27e8f s, hf s.property\u27e9` by unfolding, and the proof does not say so. `mapOfLEAlgHom_apply` and `oreLocalizationMap_oreDiv` now depend on this lemma.",
+   "line": 183
+  }
+ ],
+ "head_sha": "14ea289cb0ec7139bff00e91b4e3e66191d74bf0",
+ "merge_base_sha": "454fb9bf9e66b47ee768e8cc4761c5f3cf6741db",
+ "mode": "commit",
+ "model": "claude-opus-5-6",
+ "pr": 76285,
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "c0150bc3ca4a45578bf2e5f43383431369b4f52cb4b8f1da1f6649f0aacdc8c8",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "requested_effort": "high",
+ "round": 1,
+ "rubric": "proof-quality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "41d154bc9b5fcb98bbb642ef997143563b92b8ef",
+ "rubrics_version": "ac4e934b5e7547bd",
+ "run_id": "r-20270101T104624Z-76285-proof-quality-64e914",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2027-01-01T10:46:24Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "Several proofs reach their goals through undocumented `change`/`rfl` across structure projections, coercions, a lifted order and bundled equivalences. Two arguments are also repeated where one helper lemma would serve: sorted-append under `foldr insertList`, and the values of `toOreExtensionMapC` on generators.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/OreExtension/OrderedSkewMonoid/Basic.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/OreExtension/OreSet.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/OreExtension/OrderedSkewMonoid/Basic.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/OreExtension/OreSet.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/OreLocalization/Ring.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/OreExtension",
+   "tool": "Grep"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 6,
+  "successful_calls": 6,
+  "total_calls": 6,
+  "trace_truncated": false
+ },
+ "transcript_blob": "79fb005a6a7495a7318b5f30dd6febc92c7ab14c57467c03bb28da35d85d7dfc",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 48952
+  },
+  "cache_creation_input_tokens": 48952,
+  "cache_read_input_tokens": 150359,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 10,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 48001
+    },
+    "cache_creation_input_tokens": 48001,
+    "cache_read_input_tokens": 50755,
+    "input_tokens": 4,
+    "output_tokens": 4047,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 5008,
+  "output_tokens_details": {
+   "thinking_tokens": 1507
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
