@@ -1,0 +1,264 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.7117846,
+   "model": "claude-opus-5-6",
+   "returncode": 0,
+   "secs": 77.0,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 83960
+    },
+    "cache_creation_input_tokens": 83960,
+    "cache_read_input_tokens": 564903,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 16,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 10056
+      },
+      "cache_creation_input_tokens": 10056,
+      "cache_read_input_tokens": 140122,
+      "input_tokens": 2,
+      "output_tokens": 1872,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 8947,
+    "output_tokens_details": {
+     "thinking_tokens": 3022
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "api",
+ "base_ref_oid": "13666476219fa64669236471f7eee9801bf018c9",
+ "cli_dirty": false,
+ "cli_sha": "41d154bc9b5fcb98bbb642ef997143563b92b8ef",
+ "cost_usd": 0.711785,
+ "dedupe_key": "TauCetiProject/TauCeti|77251|587456f0f5192f091bff599158e9f86198e0a8bd|reuse|claude-opus-5-6|ac4e934b5e7547bd|production|1",
+ "diff_blob": "6e10b1123dd4a43c3f5df0de8560a62c98c68b6dd608edf0956c337a1bdda667",
+ "diff_sha256": "6e10b1123dd4a43c3f5df0de8560a62c98c68b6dd608edf0956c337a1bdda667",
+ "duration_s": 77.0,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`code/TauCeti/RingTheory/Polynomial/Chebyshev/Divisibility.lean:110`: `theorem S_mul_sub_one (m n : \u2124) : S R (m * n - 1) = S R (m - 1) * (S R (n - 1)).comp (C R m)`, over any `CommRing`. In Mathlib's `RingTheory/Polynomial/Chebyshev.lean`: `S_add_one` (639), `S_comp_two_mul_X` (723), `C_comp_two_mul_X` (575), `T_eq_U_sub_X_mul_U` (478). `isRegular_X` is at `Mathlib/Algebra/Polynomial/Coeff.lean:270`. No step divides by 2, so the identities still hold over every commutative ring.",
+   "file": "TauCeti/RingTheory/Polynomial/Chebyshev/HalfAngle.lean",
+   "fix": "Delete `eq_mul_comp_of_recurrence` and derive both identities from `S_mul_sub_one R 2`.\n1. At `n` and `n + 1` it gives `S_{2n-1} = X * (S_{n-1}).comp (C R 2)` and `S_{2n+1} = X * (S_n).comp (C R 2)`.\n2. `S_add_one R (2*n)` gives `X * S_{2n} = S_{2n+1} + S_{2n-1} = X * (S_n + S_{n-1}).comp (C R 2)`. Cancel `X` with `isRegular_X.left`.\n3. Compose with `2 * X` using `S_comp_two_mul_X` and `C_comp_two_mul_X` to get `U_{2n} = (U_n + U_{n-1}).comp (T R 2)` and `U_{2n+1} = 2 * X * (U_n).comp (T R 2)`.\n4. `T_eq_U_sub_X_mul_U R (2*n+1)` then gives `T_{2n+1} = U_{2n+1} - X * U_{2n} = X * (U_n - U_{n-1}).comp (T R 2)`.",
+   "issue": "The private `eq_mul_comp_of_recurrence` (a two-sided induction on \u2124) and the recurrence checks in `T_two_mul_add_one_eq_X_mul_comp` (line 65) and `U_two_mul_eq_comp` (line 83) re-derive a consequence of TauCeti's multiplication formula `Polynomial.Chebyshev.S_mul_sub_one`. That formula is in `Chebyshev/Divisibility.lean`, which this file already imports but uses only for `C_mul_S`.",
+   "line": 39
+  },
+  {
+   "evidence": "`code/TauCeti/Analysis/SpecialFunctions/JacobiElliptic/Basic.lean:443`: `strictMonoOn_jacobiSn_sq (hk : k ^ 2 < 1) : StrictMonoOn (fun u \u21a6 jacobiSn k u ^ 2) (Icc 0 (legendreK k))`. `jacobiSn_zero_modulus : jacobiSn 0 = sin` is at line 257 of that file, and `legendreK_zero : legendreK 0 = \u03c0 / 2` is at `EllipticIntegral/Legendre.lean:372`.",
+   "file": "TauCeti/Analysis/SpecialFunctions/Lame/Polynomial.lean",
+   "fix": "Take `have hinj : InjOn (fun z \u21a6 Real.sin z ^ 2) (Icc 0 (\u03c0 / 2)) := by simpa using (Real.strictMonoOn_jacobiSn_sq (k := 0) (by norm_num)).injOn`, which rewrites with `jacobiSn_zero_modulus` and `legendreK_zero`. Pass `hinj.mono` with the inclusion `Ioo 0 (min \u03b5 (\u03c0 / 2)) \u2286 Icc 0 (\u03c0 / 2)` to `infinite_of_injOn_mapsTo`, and delete `hmem`, `hs` and the final `exact Real.injOn_sin ...` block.",
+   "issue": "In the `k\u00b2 \u2265 1` branch of `eq_zero_of_forall_lameTypeFactor_mul_eval_eq_zero`, the injectivity of `z \u21a6 sin z ^ 2` on `(0, min \u03b5 (\u03c0/2))` is proved by hand with `hmem`, `hs`, `Real.injOn_sin` and `sq_eq_sq\u2080`. It is the `k = 0` case of `Real.strictMonoOn_jacobiSn_sq`, which the `k\u00b2 < 1` branch of the same proof already uses.",
+   "line": 546
+  }
+ ],
+ "head_sha": "587456f0f5192f091bff599158e9f86198e0a8bd",
+ "merge_base_sha": "13666476219fa64669236471f7eee9801bf018c9",
+ "mode": "commit",
+ "model": "claude-opus-5-6",
+ "pr": 77251,
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "750db01dcf0f804a8386330bff2bb5fb87956cd947e022a48f3eed98f1bca8ab",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "requested_effort": "high",
+ "round": 1,
+ "rubric": "reuse",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "41d154bc9b5fcb98bbb642ef997143563b92b8ef",
+ "rubrics_version": "ac4e934b5e7547bd",
+ "run_id": "r-20270101T185434Z-77251-reuse-233cb4",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2027-01-01T18:54:34Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "The matrix, sequence and Lam\u00e9 statements are new, and I found no existing declaration that replaces them. Two proofs re-derive available results: the half-angle Chebyshev identities follow from the already imported `S_mul_sub_one`, and the injectivity of `sin\u00b2` is the `k = 0` case of `strictMonoOn_jacobiSn_sq`.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/Polynomial/Chebyshev",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/Polynomial/Chebyshev.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "tool": "Glob"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/Polynomial/Chebyshev/Divisibility.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/Polynomial",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/Matrix/Charpoly/LinearMap.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/Polynomial/ThreeTermRecurrence/Operator.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Polynomial/Sequence.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/Calculus",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Polynomial",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/SpecialFunctions/Trigonometric/Chebyshev/Arcsine/Zeros.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/NumberTheory/Transcendental/Waldschmidt/Interpolation/Data.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/Matrix/Charpoly/LinearMap.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/SpecialFunctions/JacobiElliptic/Basic.lean",
+   "tool": "Read"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 25,
+  "successful_calls": 25,
+  "total_calls": 25,
+  "trace_truncated": false
+ },
+ "transcript_blob": "6badc7f4f5f53439ce716d3861a502b9dfcc5bf593fecb19334579779afd499d",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 83960
+  },
+  "cache_creation_input_tokens": 83960,
+  "cache_read_input_tokens": 564903,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 16,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 10056
+    },
+    "cache_creation_input_tokens": 10056,
+    "cache_read_input_tokens": 140122,
+    "input_tokens": 2,
+    "output_tokens": 1872,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 8947,
+  "output_tokens_details": {
+   "thinking_tokens": 3022
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
