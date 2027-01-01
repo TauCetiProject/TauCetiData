@@ -1,0 +1,202 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.507162,
+   "model": "claude-opus-5-6",
+   "returncode": 0,
+   "secs": 49.2,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 71495
+    },
+    "cache_creation_input_tokens": 71495,
+    "cache_read_input_tokens": 176255,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 14,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 6762
+      },
+      "cache_creation_input_tokens": 6762,
+      "cache_read_input_tokens": 68042,
+      "input_tokens": 2,
+      "output_tokens": 2181,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 5719,
+    "output_tokens_details": {
+     "thinking_tokens": 1810
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "api",
+ "base_ref_oid": "38ecd6e11b535a4ee1ec5b05e4ee2c1908dacd99",
+ "cli_dirty": false,
+ "cli_sha": "02487018094168dbeefb5cc1a1cdaa1fb68b3438",
+ "cost_usd": 0.507162,
+ "dedupe_key": "TauCetiProject/TauCeti|73931|fbf3db5c1c47d95fed8f2f66497f3dc4e31b4387|correctness|claude-opus-5-6|ac4e934b5e7547bd|production|1",
+ "diff_blob": "f3315bd1ac04823184f383b8fd5197f3245de9f40da7fc744ff62333d2fb7ef5",
+ "diff_sha256": "f3315bd1ac04823184f383b8fd5197f3245de9f40da7fc744ff62333d2fb7ef5",
+ "duration_s": 49.2,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "Mathlib/Analysis/Meromorphic/Order.lean:49-57: \"If the function is not meromorphic at `x`, we use the junk value `0`\" and `meromorphicOrderAt_of_not_meromorphicAt`. Line 320, `MeromorphicAt.meromorphicOrderAt_nonneg_iff`, requires `hf : MeromorphicAt f x`. Main's `exists_int_polynomial_forall_solutionBasis_analyticAt` (MeromorphicBasis.lean:369) states the analytic extension explicitly.",
+   "file": "TauCeti/Analysis/ODE/Complex/PoleClearing.lean",
+   "fix": "State the extension in the conclusion: `\u2203 h, AnalyticAt \u2102 h \u03b1 \u2227 (fun z => aeval (aeval z P) q * g z) =\u1da0[\ud835\udcdd[\u2260] \u03b1] h`. The proof already has `hq_mero` and `hg_mero`, so apply `(hq_mero.mul hg_mero).meromorphicOrderAt_nonneg_iff.1`. Alternatively, conjoin `MeromorphicAt` of the product with the order bound. Correct the prose at lines 26 and 376 to match.",
+   "issue": "`exists_poleClearing_of_meromorphicBasis` concludes only `0 \u2264 meromorphicOrderAt (fun z => q(P z) * g z) \u03b1`, which its docstring (line 376) glosses as \"i.e. has a holomorphic extension there\"; the module doc (line 26) makes the same identification. That equivalence is false without meromorphy: `meromorphicOrderAt` is 0 for any non-meromorphic function, so an essential singularity such as `exp(1/z)` at 0 satisfies the same inequality. The stated conclusion is weaker than the roadmap 0.6 claim (\"q(p(x)) times every local solution is holomorphic at \u03b1\") and never asserts that the product is meromorphic.",
+   "line": 390
+  },
+  {
+   "evidence": "Lines 182 and 320 give `\u2203 q : \u211a[X], q \u2260 0 \u2227 ...` with no equation for `q`, while line 390 gives `\u2203 q : \u211a[X], q = (minpoly \u211a (Polynomial.aeval \u03b1 P)) ^ maxPoleOrder f \u03b1 \u2227 ...`.",
+   "file": "TauCeti/Analysis/ODE/Complex/PoleClearing.lean",
+   "fix": "State both results for the explicit polynomial, e.g. `(minpoly \u211a (aeval \u03b1 P))^K \u2260 0 \u2227 K \u2264 meromorphicOrderAt ...` and the analogous statement for the finite product, or add `q = ...` to each existential as in the basis corollary.",
+   "issue": "`exists_minpoly_poleClearing` is documented as proving that `q = (minpoly \u211a (P(\u03b1)))^K` is nonzero and clears, but it states only `\u2203 q : \u211a[X], q \u2260 0 \u2227 ...`, so the minimal-polynomial content is lost to users. Same defect at line 320 in `exists_minpoly_poleClearing_finset`, whose docstring and the module doc claim the explicit product `\u220f\u1d62 (minpoly \u211a (P(\u03b1\u1d62)))^{K\u1d62}`; the theorem that does state that product, `minpoly_aeval_prod_order_ge` (line 275), is private. This is the pattern already blocked in the basis corollary, where it was fixed.",
+   "line": 182
+  },
+  {
+   "evidence": "Grep for `hP` in the file hits only the three binders (180, 318, 388) and `simp at hP` inside the three dummy blocks (188, 327, 400). The remaining terms use only `hpa`, `minpoly_pow_order_ge` and `minpoly_aeval_prod_order_ge`, none of which takes a nonconstancy hypothesis.",
+   "file": "TauCeti/Analysis/ODE/Complex/PoleClearing.lean",
+   "fix": "Make `hP` do work by adding the nondegeneracy conclusion, e.g. `meromorphicOrderAt (fun z => aeval (aeval z P) q) \u03b1 \u2260 \u22a4` (from `q \u2260 0` and `P` nonconstant, so `q.comp P \u2260 0`), in all three theorems. Otherwise drop `hP` and the dummy `have _` blocks and correct the docs that say the hypothesis is needed.",
+   "issue": "`hP : P.natDegree \u2260 0` is logically unused, so the theorem is needlessly narrowed and the docs misrepresent its role. Its only use is `have _ : P \u2260 0` (line 185), an anonymous fact that is never referenced and serves only to keep the unused-variable linter quiet. Same at lines 318/324 (`exists_minpoly_poleClearing_finset`) and 388/397 (`exists_poleClearing_of_meromorphicBasis`). For constant `P` every stated conclusion still holds by the same proof (order `\u22a4` or `q = 1`). What nonconstancy actually buys, that `q(P(z))` is not identically zero so clearing is not by multiplication by 0, is never stated.",
+   "line": 180
+  }
+ ],
+ "head_sha": "fbf3db5c1c47d95fed8f2f66497f3dc4e31b4387",
+ "merge_base_sha": "38ecd6e11b535a4ee1ec5b05e4ee2c1908dacd99",
+ "mode": "commit",
+ "model": "claude-opus-5-6",
+ "pr": 73931,
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "reactivation",
+ "prompt_sha256": "ad5b2f6f1ba00e2104704d1717b62c897d11ecdda2e0558e98cef1de3e868a88",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "requested_effort": "high",
+ "round": 1,
+ "rubric": "correctness",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "02487018094168dbeefb5cc1a1cdaa1fb68b3438",
+ "rubrics_version": "ac4e934b5e7547bd",
+ "run_id": "r-20270101T044108Z-73931-correctness-b74f61",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2027-01-01T04:41:08Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "The basis corollary's conclusion `0 \u2264 meromorphicOrderAt (q(P) * g) \u03b1` also holds for non-meromorphic products via Mathlib's junk value 0, so it does not state the claimed holomorphic extension. The two `exists_minpoly_*` theorems also hide the advertised `q`, and `hP` is a logically unused hypothesis in all three existence theorems.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "roadmap",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/ODE/Complex/MeromorphicBasis.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/ConformalMappingPartII/README.md",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/ODE/Complex/MeromorphicBasis.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/ODE/Complex/MeromorphicBasis.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/ConformalMappingPartII",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/Meromorphic/Order.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/Meromorphic/Order.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/ODE/Complex/PoleClearing.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Contour",
+   "tool": "Grep"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 11,
+  "successful_calls": 11,
+  "total_calls": 11,
+  "trace_truncated": false
+ },
+ "transcript_blob": "82a7bd3eeff3870d0d59efce6277ec7921b271156a217ef1ce889b0910d3250b",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 71495
+  },
+  "cache_creation_input_tokens": 71495,
+  "cache_read_input_tokens": 176255,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 14,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 6762
+    },
+    "cache_creation_input_tokens": 6762,
+    "cache_read_input_tokens": 68042,
+    "input_tokens": 2,
+    "output_tokens": 2181,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 5719,
+  "output_tokens_details": {
+   "thinking_tokens": 1810
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "block"
+}
