@@ -1,0 +1,282 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.8179175999999999,
+   "model": "claude-opus-5-6",
+   "returncode": 0,
+   "secs": 73.5,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 105212
+    },
+    "cache_creation_input_tokens": 105212,
+    "cache_read_input_tokens": 566428,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 18,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 8363
+      },
+      "cache_creation_input_tokens": 8363,
+      "cache_read_input_tokens": 141652,
+      "input_tokens": 2,
+      "output_tokens": 2461,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 8925,
+    "output_tokens_details": {
+     "thinking_tokens": 2744
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "api",
+ "base_ref_oid": "fedcf53fffc4d0a598a06ef65d394cff01247109",
+ "cli_dirty": false,
+ "cli_sha": "41d154bc9b5fcb98bbb642ef997143563b92b8ef",
+ "cost_usd": 0.817918,
+ "dedupe_key": "TauCetiProject/TauCeti|77253|02a3d2b4bc402d1bab13e0f18d89046dbc170042|api-design|claude-opus-5-6|ac4e934b5e7547bd|production|1",
+ "diff_blob": "ed1acfa7373f64b500ba5c0955306f5e0b5c523ba55f022cc76692555bc12879",
+ "diff_sha256": "ed1acfa7373f64b500ba5c0955306f5e0b5c523ba55f022cc76692555bc12879",
+ "duration_s": 73.5,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "The statement mentions only `log`, `slitPlane` and `HasDerivAt`. Tau Ceti has the real analogue public (`Real.hasDerivAt_artanh`, `TauCeti/Analysis/SpecialFunctions/Artanh.lean:206`), and a grep found no complex counterpart.",
+   "file": "TauCeti/Analysis/SpecialFunctions/Legendre/SecondKind/FerrersNat.lean",
+   "fix": "Make it public in `TauCeti/Analysis/SpecialFunctions/Complex/Log/Deriv.lean` (namespace `Complex`) and import it here.",
+   "issue": "`hasDerivAt_log_sub_log` (`\u00bd(log(1+z) \u2212 log(1\u2212z))` has derivative `1/(1\u2212z\u00b2)` on the doubly cut plane) is stated only with Mathlib types and its proof uses nothing about Legendre functions. It is general complex-logarithm infrastructure hidden as `private`.",
+   "line": 60
+  },
+  {
+   "evidence": "`SlitPlane.lean:1033-1108` already holds `one_sub_sq_mem_slitPlane_iff` and the open/connected lemmas for this set, but no lemma for real points. An iff would also supply the membership argument in `ferrersQ_ofReal_eq_zero`.",
+   "file": "TauCeti/Analysis/SpecialFunctions/Legendre/SecondKind/FerrersGeneratingFunction.lean",
+   "fix": "Move it, public, to the doubly-cut-plane section of `TauCeti/Analysis/Complex/SlitPlane.lean`, preferably as an iff for real `x`, and use it in both files.",
+   "issue": "`mem_slitPlane_of_abs_lt` (real `-1 < x < 1` lies in the doubly cut plane) is a general slit-plane fact kept `private`. Because it is hidden, the same statement is proved again inline as `hz` in `ferrersQ_nat` (FerrersNat.lean:355).",
+   "line": 43
+  },
+  {
+   "evidence": "Both proofs start with `congrArg (Polynomial.map (Int.castRingHom _)) (X_mul_one_sub_X_mul_derivative_derivative_shiftedLegendre _)`. Nothing in them is specific to `\u2102` or to a field.",
+   "file": "TauCeti/Analysis/SpecialFunctions/Legendre/SecondKind/FerrersNat.lean",
+   "fix": "Add a public version for `(shiftedLegendre n).map (Int.castRingHom R)` over any `[CommRing R]` in `ShiftedLegendre/Derivative.lean`. Delete `legP_equation` and use the new lemma in both places.",
+   "issue": "Legendre's equation is public only over `\u2124`, but every consumer needs it after `map (Int.castRingHom _)`. The PR therefore derives the mapped form twice in private code: `legP_equation` over `\u2102` here, and `hj` inside `equation_term` over `K` (SecondKindWEquation.lean:112).",
+   "line": 223
+  },
+  {
+   "evidence": "The statement quantifies over an arbitrary `p : K[X]` with `p.natDegree \u2264 n`. Its proof uses only the public coefficient lemma and degree bounds.",
+   "file": "TauCeti/RingTheory/Polynomial/ShiftedLegendre/SecondKindWEquation.lean",
+   "fix": "Make it public, with a descriptive name, in `ShiftedLegendre/Derivative.lean` next to `coeff_X_mul_one_sub_X_mul_derivative_derivative_add`, which is the main ingredient of its proof.",
+   "issue": "`eq_zero_of_equation` (a polynomial of degree at most `n` solving Legendre's equation of degree `n + 1` is zero) is a standalone uniqueness theorem for polynomial solutions. It mentions only Mathlib types and does not involve `W\u2099`, yet it is `private` in the `W\u2099` file.",
+   "line": 149
+  },
+  {
+   "evidence": "`Ferrers.lean:282` has only the version with hypothesis `1 - z ^ 2 \u2209 slitPlane`, so a user with a real `x` must redo this conversion.",
+   "file": "TauCeti/Analysis/SpecialFunctions/Legendre/SecondKind/FerrersGeneratingFunction.lean",
+   "fix": "Move it, public, to `SecondKind/Ferrers.lean` beside `ferrersQ_of_one_sub_sq_notMem_slitPlane`.",
+   "issue": "`ferrersQ_ofReal_eq_zero` gives the value of `ferrersQ \u03bd \u03bc` at every real `x` outside `(-1, 1)` for all `\u03bd`, `\u03bc`. It is a basic fact about the definition, independent of the generating function, but is `private` in this late file.",
+   "line": 72
+  },
+  {
+   "evidence": "The evaluated form already has `@[simp] legendreW_zero` (SecondKindW.lean:69), and the analogous `coeff_ordinaryHypergeometricPolynomial` is `@[simp]` (GaussPolynomial.lean:111-112).",
+   "file": "TauCeti/RingTheory/Polynomial/ShiftedLegendre/SecondKindWEquation.lean",
+   "fix": "Add `@[simp] shiftedLegendreW_zero : shiftedLegendreW K 0 = 1` and a public `natDegree_shiftedLegendreW_le`, mark `coeff_shiftedLegendreW` `@[simp]`, and use these in place of the unfolding.",
+   "issue": "The API of the new public definition `shiftedLegendreW` is incomplete. There is no value at `n = 0` and no degree bound, so consumers unfold it: FerrersNat.lean:281 and 283 use `simp [shiftedLegendreW_def]` for `n = 0`, and the bound `natDegree \u2264 n` is an inline `have hdeg` at line 180. Also, `coeff_shiftedLegendreW`, the characteristic coefficient lemma valid at every `s`, is not `@[simp]`.",
+   "line": 72
+  }
+ ],
+ "head_sha": "02a3d2b4bc402d1bab13e0f18d89046dbc170042",
+ "merge_base_sha": "addc90d241877d5c6b91cbe09b4d502bc85bd91c",
+ "mode": "commit",
+ "model": "claude-opus-5-6",
+ "pr": 77253,
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "fa2d1831cca650ee00cac9f610c4f623cf798b894fb8fbc89331cfe11d780070",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "requested_effort": "high",
+ "round": 1,
+ "rubric": "api-design",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "41d154bc9b5fcb98bbb642ef997143563b92b8ef",
+ "rubrics_version": "ac4e934b5e7547bd",
+ "run_id": "r-20270101T124059Z-77253-api-design-94811e",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2027-01-01T12:40:59Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "Several general lemmas are hidden as `private` in the Ferrers files instead of being public in their canonical homes. The new public definition `shiftedLegendreW` lacks basic characteristic lemmas, so its consumers unfold it.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/SpecialFunctionsLegendre",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/SpecialFunctions/Legendre/SecondKind",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "tool": "Glob"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/Polynomial/ShiftedLegendre/SecondKindW.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/Polynomial/ShiftedLegendre.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/Polynomial/ShiftedLegendre/Rodrigues.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/SpecialFunctions/Hypergeometric/GaussPolynomial.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/SpecialFunctions",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Complex/SlitPlane.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Complex/SlitPlane.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/SpecialFunctions/Legendre/SecondKind/Ferrers.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/SpecialFunctions/Artanh.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/SpecialFunctions",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/SpecialFunctions/Complex/Log/Deriv.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/SpecialFunctions/Legendre/FirstKind.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/Polynomial/ShiftedLegendre/SecondKindWEquation.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/SpecialFunctions/Legendre/SecondKind/FerrersNat.lean",
+   "tool": "Grep"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 23,
+  "successful_calls": 23,
+  "total_calls": 23,
+  "trace_truncated": false
+ },
+ "transcript_blob": "ab96ea62cf527ab95ae2e79295076b115fc5e5eb98040e1e1f3af29a4fd9b2af",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 105212
+  },
+  "cache_creation_input_tokens": 105212,
+  "cache_read_input_tokens": 566428,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 18,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 8363
+    },
+    "cache_creation_input_tokens": 8363,
+    "cache_read_input_tokens": 141652,
+    "input_tokens": 2,
+    "output_tokens": 2461,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 8925,
+  "output_tokens_details": {
+   "thinking_tokens": 2744
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
