@@ -1,0 +1,197 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.5229758,
+   "model": "claude-opus-5-6",
+   "returncode": 0,
+   "secs": 65.0,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 67421
+    },
+    "cache_creation_input_tokens": 67421,
+    "cache_read_input_tokens": 203674,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 14,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 6928
+      },
+      "cache_creation_input_tokens": 6928,
+      "cache_read_input_tokens": 80587,
+      "input_tokens": 2,
+      "output_tokens": 1909,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 7254,
+    "output_tokens_details": {
+     "thinking_tokens": 3775
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "api",
+ "base_ref_oid": "d5fb059f8d1849faea5b0c606bdfc4c5acdaac17",
+ "cli_dirty": false,
+ "cli_sha": "02487018094168dbeefb5cc1a1cdaa1fb68b3438",
+ "cost_usd": 0.522976,
+ "dedupe_key": "TauCetiProject/TauCeti|73881|555cf0e3903d94e0e55905f2d8ed16b3da1ffe61|generality|claude-opus-5-6|ac4e934b5e7547bd|production|1",
+ "diff_blob": "81f4acde81d358fbe0c7dc9ce5110f7c9449e11081081921b6bf7a9ddf5530d1",
+ "diff_sha256": "81f4acde81d358fbe0c7dc9ce5110f7c9449e11081081921b6bf7a9ddf5530d1",
+ "duration_s": 65.0,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "The proofs apply `mul_apply_eq_rTensor` / `mul_apply_eq_lTensor` to `(evalAlgEquiv R A a) * (evalAlgEquiv R A b)` at `1`, and both lemmas hold at every element. The coalgebra used there is `instCoalgebraStruct` on the dual, which needs only `[Semiring A] [Algebra R A]` and finite projectivity. The structure on `A` enters only through `ofConv_one_eq_counit`. The neighbouring `mul_map_eval_comul` is already stated for arbitrary `\u03c6` without a coalgebra on `H`.",
+   "file": "TauCeti/Algebra/HopfAlgebra/FiniteDual/Basic.lean",
+   "fix": "Drop `[CoalgebraStruct R A]` and quantify over `\u03c6 : ConvolutionDual R A`: `TensorProduct.lid R _ ((evalAlgEquiv R A a).ofConv.rTensor _ (comul \u03c6)) = toConv (\u03c6.ofConv \u2218\u2097 LinearMap.mulLeft R a)` and `tensorComponent (evalAlgEquiv R A c).ofConv (comul \u03c6) = toConv (\u03c6.ofConv \u2218\u2097 LinearMap.mulRight R c)`. Specialize to `\u03c6 = 1` with `LinearMap.ofConv_one_eq_counit` at the uses in `WeakBialgebra/FiniteDual.lean`.",
+   "issue": "`eval_lid` (line 409) and `eval_tensorComponent` (line 420) are stated only for the coproduct of `1 : ConvolutionDual R A`. The same contraction formulas hold for the coproduct of any functional `\u03c6`. Specializing to `1` forces the otherwise unneeded assumption `[CoalgebraStruct R A]`, so the lemmas are unavailable for the dual coalgebra of a plain finite projective algebra.",
+   "line": 409
+  },
+  {
+   "evidence": "The two private lemmas are used only in `instHopfAlgebra` (Basic.lean:636 and 647), each time as `ofConv_mul_apply` followed by the antipode lemma and then `dualDistribEquiv_comul`. That chain is the statement of `ofConv_mul'_map_comul_apply` with `F` the dual antipode and `G = id`, or the reverse. Its proof uses only `dualDistribEquiv_comul_apply` and Sweedler representations, both available in Basic.lean.",
+   "file": "TauCeti/Algebra/HopfAlgebra/FiniteDual/Convolution.lean",
+   "fix": "Move `ofConv_mul'_map_comul_apply` into `FiniteDual/Basic.lean` before the `HopfAlgebra` section. Use it in both inverse laws of `instHopfAlgebra`, with `antipode_apply` and `fun _ _ \u21a6 rfl` as the transpose hypotheses, and delete the two private antipode lemmas.",
+   "issue": "`ofConv_mul'_map_comul_apply` is the general form of an argument `FiniteDual/Basic.lean` still proves separately for the antipode. The private lemmas `dualDistribEquiv_map_antipode_left_apply` (Basic.lean:583) and `dualDistribEquiv_map_antipode_right_apply` (Basic.lean:602) are the cases where one map is the antipode and the other is `id`. The general result is added downstream, so the ordinary Hopf dual keeps two special-case inductions.",
+   "line": 38
+  },
+  {
+   "evidence": "The only weak-bialgebra axiom in the proof is `WeakBialgebra.comul_mul`, at line 55. Both proofs transport along `WithConv.mulTensorEquiv` and rewrite with `mulTensorEquiv_mul` and `mulTensorEquiv_comul`. The module docstring says the argument adapts `ConvolutionDual.instBialgebra`.",
+   "file": "TauCeti/Algebra/WeakBialgebra/FiniteDual.lean",
+   "fix": "State it once publicly in `FiniteDual/Basic.lean` before `instBialgebra`, for `[Semiring A] [Algebra R A] [Coalgebra R A] [Module.Finite R A] [Module.Projective R A]` and `(h : \u2200 a b : A, comul (R := R) (a * b) = comul a * comul b)`, with conclusion `comul (R := R) (f * g) = comul f * comul g`. Derive the `instBialgebra` field from `Bialgebra.comul_mul` and the `instWeakBialgebra` field from `WeakBialgebra.comul_mul`.",
+   "issue": "`comul_convMul` is private and stated only for `WeakBialgebra`, but it uses only multiplicativity of the coproduct. It proves the same fact as the last field of `ConvolutionDual.instBialgebra` (Basic.lean:531-539), which is a special case. The library therefore has two proofs that the dual coproduct is multiplicative, and the general one is hidden.",
+   "line": 47
+  }
+ ],
+ "head_sha": "555cf0e3903d94e0e55905f2d8ed16b3da1ffe61",
+ "merge_base_sha": "d5fb059f8d1849faea5b0c606bdfc4c5acdaac17",
+ "mode": "commit",
+ "model": "claude-opus-5-6",
+ "pr": 73881,
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "0d0101c715cdb0395d6a1d754bcff73a9d0b6dccace9a8a3b7b822f45280619d",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "requested_effort": "high",
+ "round": 1,
+ "rubric": "generality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "02487018094168dbeefb5cc1a1cdaa1fb68b3438",
+ "rubrics_version": "ac4e934b5e7547bd",
+ "run_id": "r-20270101T005452Z-73881-generality-b40469",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2027-01-01T00:54:52Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "The two dual-coproduct contraction lemmas are stated only for the unit and so carry an unneeded coalgebra hypothesis. Two general arguments in the PR also leave special-case proofs of the same facts in `FiniteDual/Basic.lean`.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/HopfAlgebra/FiniteDual/Basic.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/HopfAlgebra/FiniteDual/Functoriality.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Glob"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/WeakBialgebra/Basic.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/WeakHopfAlgebra/Basic.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": ".",
+   "tool": "Grep"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 10,
+  "successful_calls": 10,
+  "total_calls": 10,
+  "trace_truncated": false
+ },
+ "transcript_blob": "e64c6808f18dea89f1741206a422aa348b2445ee7f71246568c17ccec2205dbc",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 67421
+  },
+  "cache_creation_input_tokens": 67421,
+  "cache_read_input_tokens": 203674,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 14,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 6928
+    },
+    "cache_creation_input_tokens": 6928,
+    "cache_read_input_tokens": 80587,
+    "input_tokens": 2,
+    "output_tokens": 1909,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 7254,
+  "output_tokens_details": {
+   "thinking_tokens": 3775
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
