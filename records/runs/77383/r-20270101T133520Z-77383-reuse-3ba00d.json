@@ -1,0 +1,257 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.8679319999999999,
+   "model": "claude-opus-5-6",
+   "returncode": 0,
+   "secs": 58.0,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 130552
+    },
+    "cache_creation_input_tokens": 130552,
+    "cache_read_input_tokens": 390540,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 16,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 23845
+      },
+      "cache_creation_input_tokens": 23845,
+      "cache_read_input_tokens": 137030,
+      "input_tokens": 2,
+      "output_tokens": 2791,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 6850,
+    "output_tokens_details": {
+     "thinking_tokens": 1712
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "api",
+ "base_ref_oid": "20ae8a5501ee5723520886dcce0052971b6901a7",
+ "cli_dirty": false,
+ "cli_sha": "41d154bc9b5fcb98bbb642ef997143563b92b8ef",
+ "cost_usd": 0.867932,
+ "dedupe_key": "TauCetiProject/TauCeti|77383|bda20acf541a0c84d41851fff1e852bcb611b153|reuse|claude-opus-5-6|ac4e934b5e7547bd|production|1",
+ "diff_blob": "7c8d75138bfdbdbc23bd55e56d487ba6db57e683b6f7fe022e0a8f570410a28e",
+ "diff_sha256": "7c8d75138bfdbdbc23bd55e56d487ba6db57e683b6f7fe022e0a8f570410a28e",
+ "duration_s": 58.0,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "TauCeti/Analysis/Calculus/FDeriv/Norm.lean:221: `theorem _root_.HasFDerivAt.norm (hf : HasFDerivAt f f' x) (h0 : f x \u2260 0) : HasFDerivAt (fun y \u21a6 \u2016f y\u2016) (\u2016f x\u2016\u207b\u00b9 \u2022 (innerSL \u211d (f x)).comp f') x`. Its proof (lines 207-217) is `hf.norm_sq.sqrt` followed by `simp only [Real.sqrt_sq (norm_nonneg _)]`.",
+   "file": "TauCeti/Analysis/Calculus/Coderivative.lean",
+   "fix": "Import `TauCeti.Analysis.Calculus.FDeriv.Norm`, delete `h\u2083` and the `simp only [Real.sqrt_sq ..]` line, and use `((h\u2081.norm h).add (h\u2082.norm_sq.const_mul \u03bc)).congr_fderiv ?_`, closing the remaining identity by `ext` and `simp`/`ring` as now.",
+   "issue": "`hasFDerivAt_norm_add_mul_norm_sq` re-derives the derivative of `\u2016f \u00b7\u2016` away from zero via `h\u2081.norm_sq.sqrt` and `Real.sqrt_sq`. TauCeti already has this as the public lemma `HasFDerivAt.norm`, proved by the same argument.",
+   "line": 222
+  },
+  {
+   "evidence": "mathlib/Mathlib/Analysis/Normed/Operator/BoundedLinearMaps.lean:518-522: `@[fun_prop] theorem Continuous.continuousLinearMapCoprod (hf : Continuous f) (hg : Continuous g) : Continuous (fun x => (f x).coprod (g x))`. The variants above it are proved by the same `simp only [\u2190 comp_fst_add_comp_snd]; fun_prop`. TauCeti already uses it, e.g. Analysis/Calculus/Incidence/Open.lean:62.",
+   "file": "TauCeti/Analysis/Calculus/Coderivative.lean",
+   "fix": "Delete `continuous_coprod_neg_innerSL` and prove `hcont` in `exists_metricallyRegularAt_iff_coderivative` directly with `by fun_prop`, or with `Continuous.continuousLinearMapCoprod (by fun_prop) (by fun_prop)`. In `isClosed_coderivative`, use `isClosed_limitingNormalCone.preimage (continuous_id.continuousLinearMapCoprod continuous_const)`, or keep `h` with `by fun_prop` and drop the `simp only`.",
+   "issue": "The private lemma `continuous_coprod_neg_innerSL` re-proves continuity of `coprod` by rewriting with `\u2190 ContinuousLinearMap.comp_fst_add_comp_snd`. Mathlib has this as the `@[fun_prop]` lemma `Continuous.continuousLinearMapCoprod`. The same re-derivation is in `h` inside `isClosed_coderivative` (`Continuous fun v \u21a6 v.coprod (-w)`).",
+   "line": 345
+  },
+  {
+   "evidence": "mathlib/Mathlib/Topology/Algebra/Module/Equiv/Prod.lean:76-78: `theorem _root_.ContinuousLinearMap.coprod_comp_prodComm (f : M\u2081 \u2192L[R] M\u2083) (g : M\u2082 \u2192L[R] M\u2083) : f.coprod g \u2218L ContinuousLinearEquiv.prodComm R M\u2082 M\u2081 = g.coprod f`. Taking `f := -w` and `g := - -v` gives `h`.",
+   "file": "TauCeti/Analysis/Calculus/Coderivative.lean",
+   "fix": "Delete `h` and replace `rw [h] at key` with `rw [ContinuousLinearMap.coprod_comp_prodComm, neg_neg] at key`.",
+   "issue": "In `neg_mem_coderivative_inverse_iff`, the local `have h` restates and re-proves Mathlib's `ContinuousLinearMap.coprod_comp_prodComm` (precomposing a `coprod` with `prodComm` swaps the two components), up to `neg_neg`.",
+   "line": 116
+  }
+ ],
+ "head_sha": "bda20acf541a0c84d41851fff1e852bcb611b153",
+ "merge_base_sha": "addc90d241877d5c6b91cbe09b4d502bc85bd91c",
+ "mode": "commit",
+ "model": "claude-opus-5-6",
+ "pr": 77383,
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "58fdcaaf6696172f58e893d9f3f9d2bae4d6be99ebf3936c6334fef1e4e32c60",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "requested_effort": "high",
+ "round": 1,
+ "rubric": "reuse",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "41d154bc9b5fcb98bbb642ef997143563b92b8ef",
+ "rubrics_version": "ac4e934b5e7547bd",
+ "run_id": "r-20270101T133520Z-77383-reuse-3ba00d",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2027-01-01T13:35:20Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "The coderivative, the two criteria, the preimage lemmas and the failure-of-regularity lemma are new and build on the existing normal-cone and metric-regularity API. Three supporting steps re-derive located lemmas: `HasFDerivAt.norm`, `Continuous.continuousLinearMapCoprod` and `ContinuousLinearMap.coprod_comp_prodComm`.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Calculus/LimitingNormalCone.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Topology/MetricSpace/MetricRegularity.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/Normed/Operator/BoundedLinearMaps.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Topology/Algebra/Module/Equiv/Prod.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Calculus/FrechetSubdifferential.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Calculus/FrechetSubdifferential/Limiting.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Topology/Algebra/Module/Spaces/ContinuousLinearMap.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Calculus/FDeriv/Norm.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Topology/MetricSpace/LyusternikGraves.lean",
+   "tool": "Grep"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 22,
+  "successful_calls": 22,
+  "total_calls": 22,
+  "trace_truncated": false
+ },
+ "transcript_blob": "878791b2fbca03980ea4a8a67cf904e9052364f26d45f452336f68d77cecf292",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 130552
+  },
+  "cache_creation_input_tokens": 130552,
+  "cache_read_input_tokens": 390540,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 16,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 23845
+    },
+    "cache_creation_input_tokens": 23845,
+    "cache_read_input_tokens": 137030,
+    "input_tokens": 2,
+    "output_tokens": 2791,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 6850,
+  "output_tokens_details": {
+   "thinking_tokens": 1712
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
