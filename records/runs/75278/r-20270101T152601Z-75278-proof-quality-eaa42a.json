@@ -1,0 +1,228 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.9272090000000001,
+   "model": "claude-opus-5-6",
+   "returncode": 0,
+   "secs": 83.8,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 120426
+    },
+    "cache_creation_input_tokens": 120426,
+    "cache_read_input_tokens": 575115,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 14,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 27172
+      },
+      "cache_creation_input_tokens": 27172,
+      "cache_read_input_tokens": 179140,
+      "input_tokens": 2,
+      "output_tokens": 3398,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 10500,
+    "output_tokens_details": {
+     "thinking_tokens": 5416
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "api",
+ "base_ref_oid": "571c0ae0966a4886be692407840c9d911769ec27",
+ "cli_dirty": false,
+ "cli_sha": "41d154bc9b5fcb98bbb642ef997143563b92b8ef",
+ "cost_usd": 0.927209,
+ "dedupe_key": "TauCetiProject/TauCeti|75278|517cd224fe20fc2d24d99b505551e4f874251a53|proof-quality|claude-opus-5-6|ac4e934b5e7547bd|production|3",
+ "diff_blob": "636df7986bff15aaa9e32811415297770190ffa17a714ea94cadd45afafb1464",
+ "diff_prompt_sha256": "dad2d1a8187ec6de87179eb627ea23bb324442305329fca234597f07a3bdf518",
+ "diff_prompt_truncated": true,
+ "diff_sha256": "636df7986bff15aaa9e32811415297770190ffa17a714ea94cadd45afafb1464",
+ "duration_s": 83.8,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "The proof of `hm` (lines 486-499) uses only `hBtop`, `hDlim` and `eventually_pgfDefect_neg_of_one_lt_offspringMean`, never `hBratio`. `monotoneOn_pgfDefect` in `GaltonWatson/Defect.lean` already gives `MonotoneOn (pgfDefect \u03bd) (Icc 0 1)` from `\u03bd.offspringMean \u2264 1`.",
+   "file": "TauCeti/Probability/GaltonWatson/Survival/Slack.lean",
+   "fix": "Extract `hm` as a private lemma from `hBtop` and `hDlim`, placed before the ratio lemmas. Use `\u03bd.monotoneOn_pgfDefect hm` at lines 423 and 463, then delete `pgfDefect_le_of_monotoneOn_pgfDefect_div` and the positivity steps.",
+   "issue": "The 14-line `hm : \u03bd.offspringMean \u2264 1` is a standalone fact (positive fixed-scale limits exclude a supercritical law) buried inside `Filter.Tendsto.pgfDefect_mul_div_nhdsGT_zero`. It is proved only after `hBratio`, so the ratio lemmas cannot use it. They rely instead on the private `pgfDefect_le_of_monotoneOn_pgfDefect_div` (line 380), which re-proves monotonicity of the defect under a positivity hypothesis. That forces extra positivity steps at lines 421-422 and 461-462, plus `hrpos` at line 439.",
+   "line": 486
+  },
+  {
+   "evidence": "Lines 397-424 and 436-464 match step for step. `le_of_tendsto_of_tendsto_of_frequently` is at `Mathlib/Topology/Order/OrderClosed.lean:448` and takes the two limits and `\u2203\u1da0 x in b, f x \u2264 g x`.",
+   "file": "TauCeti/Probability/GaltonWatson/Survival/Slack.lean",
+   "fix": "Drop the midpoint `r` and `hEv` bookkeeping. From the frequent bound on `B (n + 1) / B n`, derive a frequent inequality between `n * D (1 / B (n + 1))` and `n * D (y / B n)`, then contradict the limits `1` and `y ^ \u03b1` with Mathlib's `le_of_tendsto_of_tendsto_of_frequently`. Put the shared facts that `1 / B (n + 1)` and `y / B n` eventually lie in `(0, 1]` in one helper.",
+   "issue": "`eventually_lt_succ_div_of_tendsto_natCast_mul_pgfDefect` (lines 389-425) and `eventually_succ_div_lt_of_tendsto_natCast_mul_pgfDefect` (lines 426-465) are the same argument of nearly 40 lines with the inequalities reversed. Both repeat the midpoint `r`, the five-part `hEv`, the membership facts `hu_pos`/`hu_le`/`hv_pos`/`hv_le`, the `hyeq` rewrite and the closing `linarith`.",
+   "line": 389
+  },
+  {
+   "evidence": "`hcross`, `h'` and `hD2u_ge` (lines 90-95) correspond exactly to `hcross`, `h'` and `h'2` (lines 365-371).",
+   "file": "TauCeti/Probability/GaltonWatson/Survival/Slack.lean",
+   "fix": "Add one private lemma `two_mul_pgfDefect_le (hu : 0 < u) (h2u : 2 * u \u2264 1) : 2 * \u03bd.pgfDefect u \u2264 \u03bd.pgfDefect (2 * u)` and use it in both proofs.",
+   "issue": "The inequality `2 * D u \u2264 D (2 * u)` is derived twice from `monotoneOn_pgfDefect_div`, by the same cross-multiplication, `calc` and `le_of_mul_le_mul_right`. The copies are at lines 88-95 in `eventually_pgfDefect_two_mul_div_le_two_of_one_lt_offspringMean` and lines 362-371 in `one_le_of_tendsto_natCast_mul_pgfDefect`, the latter with `u = 1 / B n`.",
+   "line": 88
+  },
+  {
+   "evidence": "Line 99 is `by simpa [\u2190 nhdsLT_sup_nhdsGE, hbot] using self_mem_nhdsWithin`, which proves `Ici t \u2208 \ud835\udcdd t` from `hbot : \ud835\udcdd[<] t = \u22a5`. Line 106 is the dual for `Iic t`.",
+   "file": "TauCeti/Topology/Order/Monotone/JointContinuity.lean",
+   "fix": "Delete both helpers and the `show \u2026 from rfl` steps. Get `Ici t \u2208 \ud835\udcdd t` and `Iic t \u2208 \ud835\udcdd t` as at lines 99 and 106, then apply `hx.eventually`. Better, prove one joint-limit lemma with the local hypotheses (`MonotoneOn` on `I \u2208 \ud835\udcdd t`, convergence eventually near `t`), and derive both the moving-point lemma and the existing global one from it.",
+   "issue": "`eventually_le_of_nhdsLT_eq_bot` (lines 144-153) and `eventually_le_of_nhdsGT_eq_bot` (lines 155-164) are mirrored proofs that unpack neighbourhoods by hand. They re-prove a fact this file already gets in one line. Both also contain `rw [show \ud835\udcdd[Iio t] t = \ud835\udcdd[<] t from rfl, \u2026]` (and the `Ioi` version), which looks like a definitional step but rewrites a term to itself, since `\ud835\udcdd[<] t` is notation for `\ud835\udcdd[Iio t] t`. `tendsto_comp_nhds_of_monotoneOn` (lines 174-208) then repeats the isolated/non-isolated case split from `Filter.Eventually.tendsto_prod_nhds_of_monotone` (lines 96-110).",
+   "line": 144
+  },
+  {
+   "evidence": "(1) The proof uses only `Integrable.expNegRemainder_comp`, stated for `[IsFiniteMeasure P]`, together with `integral_mono_ae` and a pointwise bound. (2) The only caller builds `hDvar` as `fun c hc => hBtop.pgfDefect_mul_div_nhdsGT_zero hDlim hc` (`Stable.lean:194-195`) from the same `hBtop` and `hDlim` it passes. (3) `hrec` gives `s (j + 1) = s j - D (s j)`, and `pgfDefect_pos` gives `D (s j) > 0`.",
+   "file": "TauCeti/Probability/Moments/IntegrableExpMul.lean",
+   "fix": "(1) Use `[IsFiniteMeasure P]` and update the docstring. (2) Drop `hDvar` and derive it inside the proof with `hBtop.pgfDefect_mul_div_nhdsGT_zero hDlim`. (3) Derive `hlt` from `hrec j` and `\u03bd.pgfDefect_pos hmean h1 \u27e8hs_pos j, hs_le_one j\u27e9`, or inline this two-line wrapper at its only use (line 561).",
+   "issue": "Redundant or over-strong hypotheses. (1) The public `Integrable.monotoneOn_integral_expNegRemainder` assumes `[IsProbabilityMeasure P]`, but its proof needs only a finite measure. The PR description says it is stated for `[IsFiniteMeasure P]`. (2) `tendsto_mul_one_sub_iterate_pgf_zero` (`TauCeti/Probability/GaltonWatson/Survival/Stable.lean:119`) assumes `hDvar`, which follows from its own `hBtop` and `hDlim`. (3) `integral_inv_pgfDefect_increment_bounds` (`TauCeti/Probability/GaltonWatson/Survival/Slack.lean:523`) assumes `hlt : s (j + 1) < s j`, which follows from its other hypotheses.",
+   "line": 369
+  }
+ ],
+ "head_sha": "517cd224fe20fc2d24d99b505551e4f874251a53",
+ "merge_base_sha": "571c0ae0966a4886be692407840c9d911769ec27",
+ "mode": "commit",
+ "model": "claude-opus-5-6",
+ "pr": 75278,
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "reactivation",
+ "prompt_sha256": "03c5aef993f723a3f65e88ab5561262696a9b90d706f9f9a78acd0285f9bd5ac",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "requested_effort": "high",
+ "round": 3,
+ "rubric": "proof-quality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "41d154bc9b5fcb98bbb642ef997143563b92b8ef",
+ "rubrics_version": "ac4e934b5e7547bd",
+ "run_id": "r-20270101T152601Z-75278-proof-quality-eaa42a",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2027-01-01T15:26:01Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "The earlier findings are resolved, and the remaining long proofs have stage comments. Still open are duplicated multi-line arguments in the new norming-ratio proof and the moving-point lemmas, a needless helper caused by proof order, and a few redundant or over-strong hypotheses.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "diff.txt",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "diff.txt",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/GaltonWatson/Survival/Slack.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/GaltonWatson/Survival/Stable.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/InfinitelyDivisible/DomainOfAttraction/Laplace.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "diff.txt",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "diff.txt",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Topology/Order/Monotone/JointContinuity.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/Moments/IntegrableExpMul.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/GaltonWatson/Survival/Slack.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/GaltonWatson/Survival/Slack.lean",
+   "tool": "Read"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 13,
+  "successful_calls": 13,
+  "total_calls": 13,
+  "trace_truncated": false
+ },
+ "transcript_blob": "0706f24e4b69faaf37c1dcd7bc4882f54c5fdf49a22b1661fd2017e95eee1771",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 120426
+  },
+  "cache_creation_input_tokens": 120426,
+  "cache_read_input_tokens": 575115,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 14,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 27172
+    },
+    "cache_creation_input_tokens": 27172,
+    "cache_read_input_tokens": 179140,
+    "input_tokens": 2,
+    "output_tokens": 3398,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 10500,
+  "output_tokens_details": {
+   "thinking_tokens": 5416
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}

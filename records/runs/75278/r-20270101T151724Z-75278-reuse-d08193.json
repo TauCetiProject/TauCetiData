@@ -1,0 +1,340 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 2.1724424,
+   "model": "claude-opus-5-6",
+   "returncode": 0,
+   "secs": 149.2,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 306695
+    },
+    "cache_creation_input_tokens": 306695,
+    "cache_read_input_tokens": 1505497,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 22,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 15297
+      },
+      "cache_creation_input_tokens": 15297,
+      "cache_read_input_tokens": 294707,
+      "input_tokens": 2,
+      "output_tokens": 4166,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 16889,
+    "output_tokens_details": {
+     "thinking_tokens": 7486
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "api",
+ "base_ref_oid": "571c0ae0966a4886be692407840c9d911769ec27",
+ "cli_dirty": false,
+ "cli_sha": "41d154bc9b5fcb98bbb642ef997143563b92b8ef",
+ "cost_usd": 2.172442,
+ "dedupe_key": "TauCetiProject/TauCeti|75278|517cd224fe20fc2d24d99b505551e4f874251a53|reuse|claude-opus-5-6|ac4e934b5e7547bd|production|3",
+ "diff_blob": "636df7986bff15aaa9e32811415297770190ffa17a714ea94cadd45afafb1464",
+ "diff_prompt_sha256": "dad2d1a8187ec6de87179eb627ea23bb324442305329fca234597f07a3bdf518",
+ "diff_prompt_truncated": true,
+ "diff_sha256": "636df7986bff15aaa9e32811415297770190ffa17a714ea94cadd45afafb1464",
+ "duration_s": 149.2,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`InfinitelyDivisible/TruncatedMoments.lean:147`: `have hsqU : Tendsto (fun n \u21a6 k n * \u222b x, truncate 1 x ^ 2 \u2202\u03c1 n) atTop (\ud835\udcdd T.truncVar)`; line 172 then subtracts the squared mean to get the variance. `DomainOfAttraction/TruncatedMoments.lean:118` is `tendsto_natCast_mul_integral_truncate_sub_div_of_tendsto_centering`. The scaled first-moment theorem applies it to `c * a n` and then uses `hlim.const_mul c`.",
+   "file": "TauCeti/Probability/InfinitelyDivisible/DomainOfAttraction/TruncatedMoments.lean",
+   "fix": "Extract the step `hsqU` of `tendsto_natCast_mul_variance_truncate_add_of_iid` as a public lemma: `k n * \u222b x, truncate 1 x ^ 2 \u2202\u03c1 n \u2192 T.truncVar`. Apply it to the rows `(hindep.tendstoInDistribution_sum_range_sub_div_iff_iid hident).1 hconv_c` with `b = 0`, then rescale with `mapAffine_truncVar`. This removes `hmean0`, `hmean`, `hvar`, `hmean_lim` and `scaled_sq_integral_eq_variance_decomp`. At minimum, obtain `hmean` directly from `hindep.tendsto_natCast_mul_integral_truncate_sub_div_of_tendsto_centering (a := fun n => c * B n) (b := fun _ => 0) hident hTc hc1' hconv_c`, as `hvar` already does for the variance.",
+   "issue": "`tendsto_natCast_mul_integral_truncate_const_mul_div_sq_of_levyMeasure` still has the detour reported last round. `hmean0` calls the scaled first-moment theorem, which multiplies the rescaled limit by `c`, and `hmean` (line 299) divides by `c` again. The wider proof is also circular. It rebuilds the second moment from variance plus squared mean (`hvar`, `hmean_lim`, `scaled_sq_integral_eq_variance_decomp`), but the library's variance limit is itself derived from exactly this second-moment limit.",
+   "line": 293
+  },
+  {
+   "evidence": "`JointContinuity.lean:98-99`: `rcases eq_or_neBot (\ud835\udcdd[<] t) with hbot | hbot` / `exact \u27e8t, hc, by simpa [\u2190 nhdsLT_sup_nhdsGE, hbot] using self_mem_nhdsWithin\u27e9`; line 106 is the dual. The other existing squeeze is `tendsto_uncurry_nhds_prod_of_monotoneOn` at line 56.",
+   "file": "TauCeti/Topology/Order/Monotone/JointContinuity.lean",
+   "fix": "Move the new theorem above `tendsto_prod_nhds_of_monotone` and prove the old one from it: `tendsto_comp_nhds_of_monotoneOn (F := fun s i => F i s) univ_mem (hmono.mono fun _ h => h.monotoneOn _) hg (.of_forall hF) tendsto_snd tendsto_fst`. Delete the two private lemmas. In the `\u22a5` cases use `hx.eventually (show Ici t \u2208 \ud835\udcdd t by simpa [\u2190 nhdsLT_sup_nhdsGE, hbot] using self_mem_nhdsWithin)` and its `Iic` dual with `nhdsLE_sup_nhdsGT`.",
+   "issue": "`tendsto_comp_nhds_of_monotoneOn` is a third copy of the monotone squeeze in this file, and it makes an existing theorem redundant. `Filter.Eventually.tendsto_prod_nhds_of_monotone` (line 92) is its special case `I = univ` with convergence at every point, yet both keep full separate proofs. The private lemmas `eventually_le_of_nhdsLT_eq_bot` (line 144) and `eventually_le_of_nhdsGT_eq_bot` (line 155) also re-derive by hand the one-line isolated-point step already used at lines 99 and 106.",
+   "line": 170
+  },
+  {
+   "evidence": "`GaltonWatson/Defect.lean:32`: `theorem monotoneOn_pgfDefect (\u03bd : Measure \u2115) [IsProbabilityMeasure \u03bd] (hmean : \u03bd.offspringMean \u2264 1) : MonotoneOn (pgfDefect \u03bd) (Icc (0 : \u211d) 1)`. The helper's only uses are `Slack.lean:423` and `:463`, and `tendsto_succ_div_of_tendsto_natCast_mul_pgfDefect` is called only at line 484.",
+   "file": "TauCeti/Probability/GaltonWatson/Survival/Slack.lean",
+   "fix": "Derive `hm` first and pass it to `tendsto_succ_div_of_tendsto_natCast_mul_pgfDefect` and its two one-sided helpers. Replace the calls at lines 423 and 463 with `\u03bd.monotoneOn_pgfDefect hm \u27e8_, _\u27e9 \u27e8_, _\u27e9 huv`. Then delete the helper and the positivity facts `hDv_pos` and `hDupos` that only feed it.",
+   "issue": "`pgfDefect_le_of_monotoneOn_pgfDefect_div` re-proves monotonicity of the defect, which this PR already states publicly as `monotoneOn_pgfDefect` for mean at most one. The helper exists only because `Filter.Tendsto.pgfDefect_mul_div_nhdsGT_zero` derives `hBratio` (line 484) before `hm : \u03bd.offspringMean \u2264 1` (line 486). The proof of `hm` does not use `hBratio`.",
+   "line": 380
+  },
+  {
+   "evidence": "Both blocks run `(div_le_div_iff\u2080 \u2026).1` on `monotoneOn_pgfDefect_div`, then a `calc` by `ring`, then `le_of_mul_le_mul_right h' hu_pos`.",
+   "file": "TauCeti/Probability/GaltonWatson/Survival/Slack.lean",
+   "fix": "Extract one lemma, for example `two_mul_pgfDefect_le {u} (hu : 0 < u) (hu2 : 2 * u \u2264 1) : 2 * \u03bd.pgfDefect u \u2264 \u03bd.pgfDefect (2 * u)`, and use it in both places. The second use takes `u = 1 / B n`.",
+   "issue": "The inequality `2 * D u \u2264 D (2 * u)` is proved twice by the same cross-multiplication of `monotoneOn_pgfDefect_div`: as `hD2u_ge` at lines 88-95, and again as `h'2` at lines 363-371 in `one_le_of_tendsto_natCast_mul_pgfDefect`.",
+   "line": 91
+  },
+  {
+   "evidence": "`InfinitelyDivisible/Affine.lean:256: theorem map_mul_add (h : HasLevyTriplet \u03bc T) {a : \u211d} (ha : a \u2260 0) (d : \u211d)` and `Affine.lean:216: theorem mapAffine_levyMeasure_setOf_abs_eq`. The first and third bullets of the bundle's proof are exactly these two calls.",
+   "file": "TauCeti/Probability/InfinitelyDivisible/DomainOfAttraction/TruncatedMoments.lean",
+   "fix": "Keep only the convergence statement as a lemma about `TendstoInDistribution`, with no triplet hypotheses. At lines 251 and 289 use `by simpa only [add_zero] using hT.map_mul_add (inv_pos.mpr hc).ne' 0` for the triplet and the `mapAffine_levyMeasure_setOf_abs_eq` rewrite for the null sphere.",
+   "issue": "`map_mul_inv_and_tendsto_and_levyMeasure` is still an `\u2227`-bundle, as reported last round for `rescaled_stable_limit`. Its first conjunct is `HasLevyTriplet.map_mul_add`, and its third is a rewrite by `LevyTriplet.mapAffine_levyMeasure_setOf_abs_eq`. Only the middle conjunct, the rescaled convergence, has content.",
+   "line": 213
+  },
+  {
+   "evidence": "Grep for `tendsto_norming_succ_div_sub_one_infinitePi` finds only its docstring mention (`OffspringSum/Stable.lean:16`) and its definition (line 37). Grep for `integral_inv_pgfDefect_increment_bounds` finds only `Slack.lean:523` and `:561`. The general theorem is at `DomainOfAttraction/Norming.lean:382`.",
+   "file": "TauCeti/Probability/GaltonWatson/OffspringSum/Stable.lean",
+   "fix": "Delete `tendsto_norming_succ_div_sub_one_infinitePi` and its entry in the module docstring; any user can apply `iIndepFun.tendsto_norming_succ_div` to `isIndependentIdenticallyDistributed_sub_one_infinitePi`. At `Slack.lean:561` call `intervalIntegral_inv_pgfDefect_bounds hcrit.le h1 (hs_pos (j + 1)) (hs_le_one j) hlt (by linarith [hrec j])` directly and delete the increment lemma.",
+   "issue": "Two declarations are thin wrappers that nothing needs. The public `tendsto_norming_succ_div_sub_one_infinitePi` only specializes `iIndepFun.tendsto_norming_succ_div` to the shifted coordinates and has no consumer now that `Slack.lean` derives the ratio itself. The private `integral_inv_pgfDefect_increment_bounds` (`Survival/Slack.lean:523`) only rearranges `hrec j` and calls `intervalIntegral_inv_pgfDefect_bounds`, for a single caller at line 561.",
+   "line": 37
+  }
+ ],
+ "head_sha": "517cd224fe20fc2d24d99b505551e4f874251a53",
+ "merge_base_sha": "571c0ae0966a4886be692407840c9d911769ec27",
+ "mode": "commit",
+ "model": "claude-opus-5-6",
+ "pr": 75278,
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "reactivation",
+ "prompt_sha256": "6f1db79b76071329d95825903f30df41d627b0c0c0cbef4de9e4cf8d4848cdd2",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "requested_effort": "high",
+ "round": 3,
+ "rubric": "reuse",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "41d154bc9b5fcb98bbb642ef997143563b92b8ef",
+ "rubrics_version": "ac4e934b5e7547bd",
+ "run_id": "r-20270101T151724Z-75278-reuse-d08193",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2027-01-01T15:17:24Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "Most earlier duplication is fixed, but the scaled second-moment limit still goes through a mean and variance detour that undoes existing steps. The moving-point lemma, the Slack ratio helpers and a few wrappers also re-derive API already in the library or in the same file.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "diff.txt",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "diff.txt",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "diff.txt",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "diff.txt",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "diff.txt",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "diff.txt",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Topology/Order/Monotone/JointContinuity.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Asymptotics/RegularVariation",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/SpecialFunctions",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/MeasureTheory/Function/TendstoInDistribution.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Asymptotics/RegularVariation",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Data/Real/Truncation.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/InfinitelyDivisible/LogLaplace",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/Independence/IdenticallyDistributed.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/InfinitelyDivisible/Moments.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/Distributions/Stable",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/InfinitelyDivisible/DomainOfAttraction/TruncatedMoments.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/GaltonWatson/Survival/Ratio.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": ".",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Topology/Order/Monotone/JointContinuity.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/InfinitelyDivisible/TruncatedMoments.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/GaltonWatson/Survival/Slack.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/GaltonWatson/Survival/Slack.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/GaltonWatson",
+   "tool": "Grep"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 34,
+  "successful_calls": 34,
+  "total_calls": 34,
+  "trace_truncated": false
+ },
+ "transcript_blob": "e0ae25696bbddb88a0327dd66b3195e65203b6cd28ac9061d804a668cceeb5e6",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 306695
+  },
+  "cache_creation_input_tokens": 306695,
+  "cache_read_input_tokens": 1505497,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 22,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 15297
+    },
+    "cache_creation_input_tokens": 15297,
+    "cache_read_input_tokens": 294707,
+    "input_tokens": 2,
+    "output_tokens": 4166,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 16889,
+  "output_tokens_details": {
+   "thinking_tokens": 7486
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
