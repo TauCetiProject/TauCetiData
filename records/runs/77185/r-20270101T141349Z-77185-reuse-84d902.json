@@ -1,0 +1,237 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.6630202,
+   "model": "claude-opus-5-6",
+   "returncode": 0,
+   "secs": 64.0,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 89366
+    },
+    "cache_creation_input_tokens": 89366,
+    "cache_read_input_tokens": 297331,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 16,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 7004
+      },
+      "cache_creation_input_tokens": 7004,
+      "cache_read_input_tokens": 107397,
+      "input_tokens": 2,
+      "output_tokens": 2193,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 7833,
+    "output_tokens_details": {
+     "thinking_tokens": 2516
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "api",
+ "base_ref_oid": "fedcf53fffc4d0a598a06ef65d394cff01247109",
+ "cli_dirty": false,
+ "cli_sha": "41d154bc9b5fcb98bbb642ef997143563b92b8ef",
+ "cost_usd": 0.66302,
+ "dedupe_key": "TauCetiProject/TauCeti|77185|2382641cbb9edf94dcf816e4c6a1124fca8bd3bc|reuse|claude-opus-5-6|ac4e934b5e7547bd|production|1",
+ "diff_blob": "6131eb20ce847f58b67d8d049a88039d3cf2f23e4edbb37e0b665ee11119ea3e",
+ "diff_sha256": "6131eb20ce847f58b67d8d049a88039d3cf2f23e4edbb37e0b665ee11119ea3e",
+ "duration_s": 64.0,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`LocalLimit/LargestProbability.lean:299` and `:321` state the limits `\u03b4(\u230ah/\u03b4\u230b\u208a+1)/\u221a(2\u03c0 Var)` and `d(\u230ah/d\u230b\u208a+1)/\u221a(2\u03c0 Var)` for `0 \u2264 h`, with no moment assumption. `LocalLimit/MaximalSpan/Basic.lean:236` gives existence of the span, and `LocalLimit/RealLattice.lean:126` gives the integer coordinates. The only use of the new atom lemmas is the chain ending in `LatticeLowerBound.lean`.",
+   "file": "TauCeti/Probability/Cdf/Lattice.lean",
+   "fix": "Derive the main theorem from the existing limit. In the case `h > 0`, `v \u2260 0`, set `Y i = \u230a(X i - b)/h\u230b`, so `X i = b + h Y i` a.e. by `AEMeasurable.ae_eq_add_mul_floor_sub_div`. Get a maximal span `d \u2265 1` of the law of `Y 0` from `Measure.exists_hasMaximalSpan_iff_not_isDegenerate`, since `v \u2260 0` rules out a point mass. Apply the integer theorem with interval length `0`. As `Var X = h\u00b2 Var Y`, the limit is `d h \u03c6(0) \u2265 h \u03c6(0)`, so eventually some atom has `\u221an`-mass above `h \u03c6(0) - 2\u03b5`. Transport it to the normalized mean and apply the half-jump lemma. Then delete the three atom lemmas and `eventually_exists_mul_le_abs_cdf_sub`.",
+   "issue": "`exists_measureReal_Ioc_le_mul_measureReal_singleton`, `eventually_span_lt_of_tendsto_cdf` (line 110) and `eventually_exists_mul_le_measureReal_singleton` (line 156) serve only to produce, via `eventually_exists_mul_le_abs_cdf_sub` (line 197), an atom of mass about `h \u03c6(0)/\u221an` for the normalized mean. Main already has the sharp limit: `ProbabilityTheory.iIndepFun.tendsto_sqrt_mul_iSup_measureReal_intCast_sum_mem_Icc` and its real version `..._sum_mem_Icc_of_lattice`, at interval length `0`, give `\u221an sup_x P(S\u2099 = x) \u2192 \u03b4/\u221a(2\u03c0\u03c3\u00b2)` for maximal span `\u03b4`. The pigeonhole lemma also parallels the private `exists_measureReal_mem_Icc_le_sum` in that file. The PR description does not mention these results.",
+   "line": 55
+  },
+  {
+   "evidence": "`Cdf/KolmogorovDist.lean:298-308` proves `\u03bc.real {x} / 2 \u2264 kolmogorovDist \u03bc \u03bd` from `ContinuousAt (cdf \u03bd) x`, using `measureReal_singleton_eq_cdf_sub_leftLim`, a left-limit bound, a bound at `x` and `linarith`. The new proof has the same steps with `H` in place of `cdf \u03bd`.",
+   "file": "TauCeti/Probability/Cdf/Lattice.lean",
+   "fix": "Move the general lemma to `TauCeti/Probability/Cdf.lean`, or to `Cdf/KolmogorovDist.lean` just before the jump bound. Replace the old proof by `le_of_forall_lt fun c hc \u21a6 let \u27e8y, hy\u27e9 := exists_lt_abs_cdf_sub_of_lt_measureReal_singleton_div_two h\u03bd.continuousWithinAt hc; hy.trans_le (abs_cdf_sub_cdf_le_kolmogorovDist \u03bc \u03bd y)`.",
+   "issue": "`exists_lt_abs_cdf_sub_of_lt_measureReal_singleton_div_two` generalizes main's `ProbabilityTheory.measureReal_singleton_div_two_le_kolmogorovDist`, but the old lemma keeps its own separate proof of the same jump argument. The PR leaves two parallel proofs of the jump bound, and the description says the argument is the same.",
+   "line": 94
+  },
+  {
+   "evidence": "`TauCeti/Probability/IdentDistrib/Basic.lean:130`: `(hid : \u2200 i, IdentDistrib (T i) X P Q) {S : Set Z} (hS : Q.map X S\u1d9c = 0) : \u2200\u1d50 \u03c9 \u2202P, \u2200 i, T i \u03c9 \u2208 S`. `LocalLimit/LargestProbability.lean:267` already uses it for the same lattice set.",
+   "file": "TauCeti/Probability/CentralLimitTheorem/LatticeLowerBound.lean",
+   "fix": "Import `TauCeti.Probability.IdentDistrib.Basic` and use `Probability.ae_forall_mem_of_identDistrib hident (S := {x | \u2203 j : \u2124, x = b + h * j}) hcarrier`. It needs no measurability of the set, so `hmeas` is then used only for the target lattice.",
+   "issue": "`hae` (almost surely every `X i` lies in `b + h \u2124`) re-proves `TauCeti.Probability.ae_forall_mem_of_identDistrib` by hand from `ae_all_iff`, `IdentDistrib.ae_snd` and `ae_of_ae_map`, and needs the extra measurability fact `hmeas b h`.",
+   "line": 78
+  }
+ ],
+ "head_sha": "2382641cbb9edf94dcf816e4c6a1124fca8bd3bc",
+ "merge_base_sha": "addc90d241877d5c6b91cbe09b4d502bc85bd91c",
+ "mode": "commit",
+ "model": "claude-opus-5-6",
+ "pr": 77185,
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "881e7ba1c29d3160dd71ee24a071a0d658e6109a979f3a7d9cd281ed15c93f56",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "requested_effort": "high",
+ "round": 1,
+ "rubric": "reuse",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "41d154bc9b5fcb98bbb642ef997143563b92b8ef",
+ "rubrics_version": "ac4e934b5e7547bd",
+ "run_id": "r-20270101T141349Z-77185-reuse-84d902",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2027-01-01T14:13:49Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "The mass of the largest atom of a lattice sum at scale `\u221an`, the core of this PR, is already in `TauCeti/Probability/LocalLimit/LargestProbability.lean`, and the PR re-derives it through a parallel CLT and pigeonhole development. The half-jump lemma and the a.e.-lattice step also overlap existing lemmas.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/CentralLimitTheorem",
+   "tool": "Glob"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/LocalLimit/LargestProbability.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/LocalLimit/RealLattice.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/CentralLimitTheorem/RademacherSharpness.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/LocalLimit/MaximalSpan",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "roadmap",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/Cdf/KolmogorovDist.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/LocalLimit/MaximalSpan/Basic.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/CentralLimitTheorem",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/Cdf/KolmogorovDist.lean",
+   "tool": "Grep"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 18,
+  "successful_calls": 18,
+  "total_calls": 18,
+  "trace_truncated": false
+ },
+ "transcript_blob": "72c2582e11c1a2439c9cf33d40a084bcc686e572ade29516826577027614bc25",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 89366
+  },
+  "cache_creation_input_tokens": 89366,
+  "cache_read_input_tokens": 297331,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 16,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 7004
+    },
+    "cache_creation_input_tokens": 7004,
+    "cache_read_input_tokens": 107397,
+    "input_tokens": 2,
+    "output_tokens": 2193,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 7833,
+  "output_tokens_details": {
+   "thinking_tokens": 2516
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
