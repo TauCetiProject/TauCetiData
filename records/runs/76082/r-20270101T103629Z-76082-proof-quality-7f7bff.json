@@ -1,0 +1,290 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.7958807999999999,
+   "model": "claude-opus-5-6",
+   "returncode": 0,
+   "secs": 78.1,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 97014
+    },
+    "cache_creation_input_tokens": 97014,
+    "cache_read_input_tokens": 581034,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 16,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 4710
+      },
+      "cache_creation_input_tokens": 4710,
+      "cache_read_input_tokens": 155545,
+      "input_tokens": 2,
+      "output_tokens": 3653,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 9727,
+    "output_tokens_details": {
+     "thinking_tokens": 2029
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "api",
+ "base_ref_oid": "454fb9bf9e66b47ee768e8cc4761c5f3cf6741db",
+ "cli_dirty": false,
+ "cli_sha": "41d154bc9b5fcb98bbb642ef997143563b92b8ef",
+ "cost_usd": 0.795881,
+ "dedupe_key": "TauCetiProject/TauCeti|76082|36db3b88406403e155ec5b2d55ecac7949fb4509|proof-quality|claude-opus-5-6|ac4e934b5e7547bd|production|1",
+ "diff_blob": "68da1bb8cc8c267974c42ee8d85cdece0d78bff29a62f4bc0badca2eec51edf0",
+ "diff_sha256": "68da1bb8cc8c267974c42ee8d85cdece0d78bff29a62f4bc0badca2eec51edf0",
+ "duration_s": 78.1,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`mapIsoToOrderIso` is `@[simps]` (Mathlib Subobject/Basic.lean:672). `lift_hom_app_apply` is at ModCat/Submodule.lean:430 and `preadditiveYoneda_map_app_apply` at Preadditive/Yoneda.lean:113. ModCat/Basic.lean:283-288 documents the same kind of Yoneda `change`; this file has no proof comments.",
+   "file": "TauCeti/CategoryTheory/Preadditive/ModCat/VonNeumannRegular/Basis.lean",
+   "fix": "Line 84: rewrite with `Subobject.mapIsoToOrderIso_apply` and a small apply lemma for `subobjectOrderIso`. Lines 154-158: use `Submodule.lift_hom_app_apply` with `Subtype.ext`. Lines 161 and 211: rewrite with `NatTrans.comp_app`/`ConcreteCategory.comp_apply`. Line 163: use `preadditiveYoneda_map_app_apply`. Line 224: use a zero-hom apply lemma. Where a rewrite really cannot fire, add a comment saying why.",
+   "issue": "Undocumented `change`/`rfl` steps rely on definitional unfolding across wrappers. Line 84 unfolds `mapIsoToOrderIso`, `subobjectOrderIso` and `Set.orderIsoOfEq` at once. Lines 156 and 161 unfold composition in `ModCat` applied to an element. Line 163 (`hmap \u2026 := rfl`) unfolds `ObjectProperty.lift` and `preadditiveYoneda`. Line 211 unfolds composition in `AddCommGrpCat`, and line 224 ends in a bare `rfl` for the zero morphism applied to `y`.",
+   "line": 84
+  },
+  {
+   "evidence": "Three identical `change (match \u2026)` lines at 635/638/640, and `change (next n (seq n)).val = _` twice at 346/348. None has a comment.",
+   "file": "TauCeti/CategoryTheory/Preadditive/ModCat/VonNeumannRegular/Basis.lean",
+   "fix": "Move the extended partial datum `q` (and likewise `ub`) to a private `def` with lemmas for its `some`, `none`/`i \u2208 A` and `none`/`i \u2209 A` values, and rewrite with those. For `seq`, state `hseq_succ : seq (n + 1) = next n (seq n)` once and rewrite with it. Use `dsimp only [MJ']` at line 619 and `OrderDual.toDual_le_toDual` at line 245.",
+   "issue": "Undocumented `change` steps unfold local `let` data by restating its body. Lines 635, 638 and 640 repeat the same `change (match h : p.e i with | some f => _ | none => _) = _; split <;> simp_all`, which depends on the elaborated shape of a dependent `match` with holes. The same pattern occurs at line 491 (the `dite` inside `ub.e`), line 619 (`MJ'`), lines 346 and 348 (the `Nat.rec` step of `seq`), and line 245 (`r` through `OrderDual`).",
+   "line": 635
+  },
+  {
+   "evidence": "`LinearMap.codRestrict_apply` is at Mathlib Algebra/Module/Submodule/LinearMap.lean:163, and `rangeRestrict` is an `abbrev` (Range.lean:161). `pierceGen` has no coercion lemma, so each use unfolds it by `change`.",
+   "file": "TauCeti/RingTheory/BooleanRing/GlobalDimension.lean",
+   "fix": "Add a private lemma `coe_pierceGen : (pierceGen e s).val = Finsupp.single s.val (\u220f i \u2208 s.val, e i)` and use it at 130, 492 and 548 (with `Submodule.coe_smul` at 130). Use `LinearMap.codRestrict_apply` for the `rangeRestrict` coercions at 486-490 and 558. Replace the unfold/refold at 313-320 by a helper lemma for sums over `(pierceTopSet \u03c4 \u03bd)`. Comment any defeq step that cannot be replaced.",
+   "issue": "`pierce_eval_range` is driven by undocumented defeq: a `change` at 486, a `show \u2026 from rfl` at 488-490, and a second `change` at 492 that unfolds `pierceGen` and re-folds `FunLike.evalLinearMap`. The same pattern occurs at line 130 (coercion of a `smul` in `term`, plus `pierceGen`), line 548 (`pierceGen`), line 558 (coercion of `rangeRestrict`), line 436 (`Set.range` of a composite), line 284 (local `g`), lines 313 and 319 (`show pierceTopSet \u2026 from rfl`, unfolding and then refolding), and the bare `rfl`s at 182, 420 and 512.",
+   "line": 486
+  },
+  {
+   "evidence": "`orderIsoMapComap` is tagged `@[simps! apply]` (Mathlib Algebra/Module/Submodule/Map.lean:447-449), so the unfolding lemma already exists.",
+   "file": "TauCeti/RingTheory/VonNeumannRegular/Basis.lean",
+   "fix": "Line 147: rewrite with `Submodule.orderIsoMapComap_apply`. Line 149: finish with semilinearity and `l.symm_apply_apply` (`map_smul\u209b\u2097`). Line 104: finish with the apply lemmas for `AddCommGrpCat.ofHom` and `DistribSMul.toAddMonoidHom`, or comment why `rfl` is needed.",
+   "issue": "`h\u03c8_span` uses an undocumented `change` to unfold `Submodule.orderIsoMapComap`, then closes with a bare `rfl` (line 149) that hides how `l.symm` acts on a `ULift` scalar multiple. Line 104 likewise ends in `rfl` after the functor-map rewrite, crossing `AddCommGrpCat.ofHom` and the `A\u1d50\u1d52\u1d56`/`SingleObj` hom identification.",
+   "line": 147
+  },
+  {
+   "evidence": "The PR description gives these lengths (87, 62, 59) and declines to split them. Grepping the file for lines starting with `--` returns nothing.",
+   "file": "TauCeti/CategoryTheory/Preadditive/ModCat/VonNeumannRegular/Basis.lean",
+   "fix": "Line 580: extract the generation claim `hy'_top` and the definition of `q` with its value lemmas. Line 308: extract the recursive sequence and `hseq_eq`. Line 475: extract the chain union `ub` with `hle_ub`, `hub_eq` and `hub_some`. Anything still over 50 lines needs comments marking the main steps.",
+   "issue": "`exists_ext_basisPartial` has an 87-line proof with no comments. It mixes separate arguments: transporting the complement `MJ`/`MK` into `MJ'`, showing that `MJ` and the new generators span, defining `q`, and splitting `q.toSubmodule`. Two other proofs exceed 50 lines with no structural comments: `exists_idempotent_of_isCompl_isCountablyGeneratedElement` (line 308, 62 lines) and `exists_upperBound_basisPartial` (line 475, 59 lines).",
+   "line": 580
+  },
+  {
+   "evidence": "TauCeti/LinearAlgebra/Span/Basic.lean:356: `theorem span_image_eq_top_of_surjective \u2026 (hs : span R s = \u22a4) {f : M \u2192\u209b\u2097[\u03c3] M\u2082} (hf : Function.Surjective f) : span R\u2082 (f '' s) = \u22a4`. It is semilinear, so it also covers the `ULift` case.",
+   "file": "TauCeti/RingTheory/BooleanRing/GlobalDimension.lean",
+   "fix": "In both places, rewrite with `Set.range_comp` and close with `Submodule.span_image_eq_top_of_surjective`, importing `TauCeti.LinearAlgebra.Span.Basic`.",
+   "issue": "`hy_top` proves by hand that a surjective linear map sends a spanning family to a spanning family (`map_span`, `map_top`, `range_eq_top`, then `.symm`). The same five-line argument is repeated as `hy'` in TauCeti/RingTheory/VonNeumannRegular/Basis.lean:136-140. Tau Ceti already has this lemma.",
+   "line": 434
+  },
+  {
+   "evidence": "`mul_prod_eq_self_of_mem (hi : i \u2208 s) : e i * \u220f j \u2208 s, e j = \u220f j \u2208 s, e j` is in the same file's auxiliary section and is already used at lines 361 and 497.",
+   "file": "TauCeti/RingTheory/BooleanRing/GlobalDimension.lean",
+   "fix": "Derive `hcf` from `mul_prod_eq_self_of_mem (Finset.mem_univ \u03bc)` and `mul_comm`, stated once as a private lemma used by both theorems. State `h01` once as a private lemma next to `last_notMem_image_castSucc`.",
+   "issue": "`hcf` (`c * f (pierceRow \u03c4 h\u03c4 \u03bc) = c`) is proved identically at lines 349-352 and 392-395, and both copies re-prove this file's own `mul_prod_eq_self_of_mem`. The fact `h01 : \u03c4 (Fin.last m, 0) \u2260 \u03c4 (Fin.last m, 1)` is also proved identically three times, at lines 222, 234 and 299.",
+   "line": 349
+  }
+ ],
+ "head_sha": "36db3b88406403e155ec5b2d55ecac7949fb4509",
+ "merge_base_sha": "454fb9bf9e66b47ee768e8cc4761c5f3cf6741db",
+ "mode": "commit",
+ "model": "claude-opus-5-6",
+ "pr": 76082,
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "c5b7c840a8a2f49508088eae51d197f04b16b43eb74cb9258d5059e5a7b23412",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "requested_effort": "high",
+ "round": 1,
+ "rubric": "proof-quality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "41d154bc9b5fcb98bbb642ef997143563b92b8ef",
+ "rubrics_version": "ac4e934b5e7547bd",
+ "run_id": "r-20270101T103629Z-76082-proof-quality-7f7bff",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2027-01-01T10:36:29Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "Many `change`/`show \u2026 from rfl`/trailing `rfl` steps cross wrappers with no comment, often where a named lemma already exists. Three proofs exceed 50 lines with no structural comments, and several arguments re-prove existing helpers.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Preadditive/ModCat/VonNeumannRegular/Basis.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/BooleanRing/GlobalDimension.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/VonNeumannRegular/Basis.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/BooleanRing/PierceResolution.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Preadditive/ModCat/Submodule.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Preadditive/ModCat/VonNeumannRegular/Basis.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Preadditive/ModCat",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Preadditive/ModCat/VonNeumannRegular/Basis.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/BooleanRing/GlobalDimension.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Preadditive/ModCat/Basic.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Module/Submodule",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": ".",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/CategoryTheory/Preadditive/ModCat/SingleObj/Basic.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory/Subobject/Lattice.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory/Subobject/Basic.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/Span/Basic.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Module/Submodule",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/VonNeumannRegular/Basis.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": ".",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Module/Submodule",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/Span/Basic.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 23,
+  "successful_calls": 23,
+  "total_calls": 23,
+  "trace_truncated": false
+ },
+ "transcript_blob": "d61428f341686a05f953cf5882412c6f09b219ee3e069800cb3d81858203efc5",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 97014
+  },
+  "cache_creation_input_tokens": 97014,
+  "cache_read_input_tokens": 581034,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 16,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 4710
+    },
+    "cache_creation_input_tokens": 4710,
+    "cache_read_input_tokens": 155545,
+    "input_tokens": 2,
+    "output_tokens": 3653,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 9727,
+  "output_tokens_details": {
+   "thinking_tokens": 2029
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
