@@ -1,0 +1,213 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.5585792,
+   "model": "claude-opus-5-6",
+   "returncode": 0,
+   "secs": 50.5,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 79444
+    },
+    "cache_creation_input_tokens": 79444,
+    "cache_read_input_tokens": 227276,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 16,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 6645
+      },
+      "cache_creation_input_tokens": 6645,
+      "cache_read_input_tokens": 96357,
+      "input_tokens": 2,
+      "output_tokens": 2314,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 5792,
+    "output_tokens_details": {
+     "thinking_tokens": 1722
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "api",
+ "base_ref_oid": "20ae8a5501ee5723520886dcce0052971b6901a7",
+ "cli_dirty": false,
+ "cli_sha": "41d154bc9b5fcb98bbb642ef997143563b92b8ef",
+ "cost_usd": 0.558579,
+ "dedupe_key": "TauCetiProject/TauCeti|75871|40196a380c8fe250d004fa9ed4d09f92b9ab7665|api-design|claude-opus-5-6|ac4e934b5e7547bd|production|1",
+ "diff_blob": "fcdef0a2f9fa3d211dbcc4dfd75f3c5f0f6395cecddfc24b92460215b7acf95d",
+ "diff_sha256": "fcdef0a2f9fa3d211dbcc4dfd75f3c5f0f6395cecddfc24b92460215b7acf95d",
+ "duration_s": 50.5,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "The file uses `module` with a plain `public section` (line 28), and a grep for `expose` finds nothing. The only public theorems are at lines 100, 390, 411 and 420, and none gives a defining formula. The repo's pattern is `cayleyAngle_def ... := (rfl)` in `UpperHalfPlane/Cayley.lean:557`.",
+   "file": "TauCeti/Analysis/Complex/Conformal/HoroballDiameter.lean",
+   "fix": "Keep the bodies hidden and add `horoballTangency_def`, `horoballDiameter_def`, `horoballCenter_def` (proved with `:= (rfl)`) and a `mem_horoballImage_iff` stated in explicit terms. Also add `horoballDiameter_pos` under the determinant and `0 < D` hypotheses, since consumers need the radius to be positive.",
+   "issue": "The public definitions have unexposed bodies and no characterizing lemmas. Downstream, `horoballImage_eq_closedBall_sdiff` is an equation between opaque constants: a consumer cannot derive that the diameter is `2/(1+D(a\u00b2+c\u00b2))`, that the tangency point is `(a-ci)/(a+ci)`, or what membership in `horoballImage` means. Locations: `horoballTangency` (48), `horoballDiameter` (52), `horoballCenter` (56), `horoballImage` (61), and `cayleyToUpper` (35), `cayleyToDisc` (40), `mobius` (44) if any of those are kept.",
+   "line": 48
+  },
+  {
+   "evidence": "A grep for `cayleyToDisc` in the file hits only line 40. `Cayley.lean` states `bijOn_I_mul_one_add_div_one_sub_ball` and `I_mul_one_add_sub_I_div_add_I_div_one_sub` on raw expressions, and `LinearFractional.lean` does the same for `moebius_moebius_inv`. The roadmap's Cayley section says to reuse the native coordinate: \"the coordinate and its holomorphic bijection theory are imported\".",
+   "file": "TauCeti/Analysis/Complex/Conformal/HoroballDiameter.lean",
+   "fix": "Delete `cayleyToDisc`. Remove `cayleyToUpper` and `mobius` from the public surface by stating `horoballImage` directly with `I * (1 + w) / (1 - w)` and the native action (or the raw fraction).",
+   "issue": "The Cayley and M\u00f6bius definitions over-expose the surface. `cayleyToDisc` (40) is never used after its definition. `cayleyToUpper` (35) and `mobius` (44) are opaque public names for expressions the library already treats in raw form, and no lemma connects them to that API, so none of the existing bijection, inverse or derivative lemmas apply to them.",
+   "line": 40
+  },
+  {
+   "evidence": "Roadmap \u00a78.3: \"For D>0 and a projective real determinant-one matrix g\". Roadmap Layer 8 Examples: \"changing the SL\u2082 representative to \u2212g leaves a\u00b2+c\u00b2 and E unchanged\". The PR description asserts that signs do not matter, but the file has no lemma saying so.",
+   "file": "TauCeti/Analysis/Complex/Conformal/HoroballDiameter.lean",
+   "fix": "Define the set for `g : SL(2, \u211d)` as the image of `{\u03c4 : \u210d | D \u2264 \u03c4.im}` under `g \u2022 \u00b7` followed by `\u03c4 \u21a6 (\u03c4 - I)/(\u03c4 + I)`, or add a public theorem identifying `horoballImage (g 0 0) (g 0 1) (g 1 0) (g 1 1) D` with that image. Add sign-invariance lemmas for the image, tangency point, diameter and centre so the result descends to `PSL(2, \u211d)`.",
+   "issue": "`horoballImage a b c d D` takes four loose reals and quantifies over `\u03c4 : \u2102`, with no public link to the action on `\u210d`. Roadmap \u00a78.5 uses `\u22c3 g, C\u207b\u00b9(g{\u03c4\u2208\u210d : Im \u03c4 \u2265 D})` over group elements, and \u00a78.3 is stated for a projective matrix, so the next stages cannot apply the theorem without rebuilding the bridge. That bridge exists here only as the private `sl2`, `gl2`, `num_gl2`, `denom_gl2` and `mobius_eq_num_denom` (67\u201384). Invariance under `g \u21a6 -g` is also missing.",
+   "line": 61
+  },
+  {
+   "evidence": "The roadmap's \"From Tau Ceti\" section lists \"Imaginary-part agreement: Im C(z)=(1\u2212|z|\u00b2)/|1\u2212z|\u00b2>0 on the disc\". `Cayley.lean` has the real-part lemma (line 301) and the rotated `im_I_mul_sub_div_add` (line 674), but not this form; line 827 re-derives a special case inline with the same `im_I_mul_sub_div_add 1 (-w)` step.",
+   "file": "TauCeti/Analysis/Complex/Conformal/HoroballDiameter.lean",
+   "fix": "Move it to `TauCeti/Analysis/Complex/UpperHalfPlane/Cayley.lean` as a public theorem on the raw expression, e.g. `im_I_mul_one_add_div_one_sub`, next to `re_I_mul_one_add_div_one_sub_mul_norm_one_sub_sq`, and use it here.",
+   "issue": "`im_cayleyToUpper` is general Cayley infrastructure hidden as `private`. With the wrapper unfolded it is the identity `Im(i(1+w)/(1-w)) = (1-|w|\u00b2)/|1-w|\u00b2`, which involves only Mathlib notions, has nothing to do with horoballs, and is one the roadmap explicitly requires of the native coordinate.",
+   "line": 120
+  }
+ ],
+ "head_sha": "40196a380c8fe250d004fa9ed4d09f92b9ab7665",
+ "merge_base_sha": "20ae8a5501ee5723520886dcce0052971b6901a7",
+ "mode": "commit",
+ "model": "claude-opus-5-6",
+ "pr": 75871,
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "01774dc2d0f6529146e2aab63d12a33b3d5fd6e5f8a86698909e5af51591d897",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "requested_effort": "high",
+ "round": 1,
+ "rubric": "api-design",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "41d154bc9b5fcb98bbb642ef997143563b92b8ef",
+ "rubrics_version": "ac4e934b5e7547bd",
+ "run_id": "r-20270101T112605Z-75871-api-design-07f931",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2027-01-01T11:26:05Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "All seven public definitions have hidden bodies and no defining or membership lemmas, so importers cannot recover the centre, diameter, tangency point or horoball image that the main theorem refers to. The file also exports an unused Cayley definition and redundant wrappers, lacks the interface to the `SL(2,\u211d)` action that \u00a78.5\u20138.6 need, and hides a general Cayley identity as `private`.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "roadmap",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "tool": "Glob"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Field/LinearFractional.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Complex/UpperHalfPlane/Cayley.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/ConformalMappingPartII/README.md",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/ConformalMappingPartII/README.md",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/ConformalMappingPartII/Suggested.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Complex/Conformal/HoroballDiameter.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Complex",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 12,
+  "successful_calls": 12,
+  "total_calls": 12,
+  "trace_truncated": false
+ },
+ "transcript_blob": "e8afa09da4f89de453eb708007f537dcc3569568c0bf5856d7e9fa81618b734c",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 79444
+  },
+  "cache_creation_input_tokens": 79444,
+  "cache_read_input_tokens": 227276,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 16,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 6645
+    },
+    "cache_creation_input_tokens": 6645,
+    "cache_read_input_tokens": 96357,
+    "input_tokens": 2,
+    "output_tokens": 2314,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 5792,
+  "output_tokens_details": {
+   "thinking_tokens": 1722
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
