@@ -1,0 +1,289 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 1.263334,
+   "model": "claude-opus-5-6",
+   "returncode": 0,
+   "secs": 107.1,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 187218
+    },
+    "cache_creation_input_tokens": 187218,
+    "cache_read_input_tokens": 600900,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 16,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 12697
+      },
+      "cache_creation_input_tokens": 12697,
+      "cache_read_input_tokens": 177830,
+      "input_tokens": 2,
+      "output_tokens": 3019,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 10350,
+    "output_tokens_details": {
+     "thinking_tokens": 3143
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "api",
+ "base_ref_oid": "20ae8a5501ee5723520886dcce0052971b6901a7",
+ "cli_dirty": false,
+ "cli_sha": "41d154bc9b5fcb98bbb642ef997143563b92b8ef",
+ "cost_usd": 1.263334,
+ "dedupe_key": "TauCetiProject/TauCeti|74414|6bb27e3754e72793eba498f889337663a30b4c6d|reuse|claude-opus-5-6|ac4e934b5e7547bd|production|1",
+ "diff_blob": "6bd8dc158eed3da86fb2abdd0eb5104767522f24531609aa0988f5e5198d07b0",
+ "diff_sha256": "6bd8dc158eed3da86fb2abdd0eb5104767522f24531609aa0988f5e5198d07b0",
+ "duration_s": 107.1,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`Laplacian/Basic.lean:224-228` proves it by `rw [laplacian_eq_traceL, laplacian_eq_traceL, \u2190 map_sub]; exact ContinuousLinearMap.norm_traceL_apply_le _`. `Iterate.lean:52-53` repeats the same steps. Grep of `TauCeti/Analysis` shows the only remaining caller is `Holder/Laplacian.lean:53`.",
+   "file": "TauCeti/Analysis/InnerProductSpace/Laplacian/Iterate.lean",
+   "fix": "Generalize `norm_laplacian_sub_laplacian_le` in `Laplacian/Basic.lean` to `(f g : E \u2192 F) (x y : E) : \u2016\u0394 f x - \u0394 g y\u2016 \u2264 finrank \u211d E * \u2016fderiv \u211d (fderiv \u211d f) x - fderiv \u211d (fderiv \u211d g) y\u2016`; the same two-line proof works. Update its caller at `Analysis/Holder/Laplacian.lean:53` to pass the extra argument. Here, drop the `traceL` rewrites and use `refine (norm_laplacian_sub_laplacian_le _ _ x y).trans ?_`.",
+   "issue": "`norm_iteratedFDeriv_iterate_laplacian_sub_iterate_laplacian_le` inlines the whole proof of the public `TauCeti.norm_laplacian_sub_laplacian_le` (`laplacian_eq_traceL` twice, `\u2190 map_sub`, `norm_traceL_apply_le`). The old proof called that lemma. The PR bypasses it because it is stated for one function at two points, although it generalizes the sibling `norm_fderiv_fderiv_sub` to two functions for the same purpose.",
+   "line": 52
+  },
+  {
+   "evidence": "`Persistence.lean:517-521` states `\u2016fderiv \u211d (fderiv \u211d (uncurry g)) z - fderiv \u211d (fderiv \u211d (uncurry f)) z\u2016 = \u2016iteratedFDeriv \u211d 2 (uncurry g) z - iteratedFDeriv \u211d 2 (uncurry f) z\u2016`. Its proof is the same `\u2190 continuousMultilinearCurryFin2_iteratedFDeriv_two` (twice), `\u2190 map_sub`, `norm_map` chain as `IteratedFDeriv/Basic.lean:147-152`.",
+   "file": "TauCeti/Analysis/Calculus/Morse/Cerf/Persistence.lean",
+   "fix": "Delete `hcurry` and use `refine le_trans ?_ (norm_fderiv_fderiv_sub (\ud835\udd5c := \u211d) (uncurry g) (uncurry f) z z).le`. At lines 538-540 use `rw [\u2190 norm_fderiv_fderiv_sub] at h\u2082`.",
+   "issue": "The `hcurry` block in `dist_fderiv_fderiv_slice_le` has exactly the statement and proof of the newly generalized two-function `TauCeti.norm_fderiv_fderiv_sub`, so the PR leaves a verbatim duplicate of its own lemma. `dist_fderiv_fderiv_apply_le` (lines 538-540) unfolds the same currying argument by hand.",
+   "line": 517
+  },
+  {
+   "evidence": "`DerivativeApproximation.lean:163` has `iteratedFDeriv \u211d 1 u x = (continuousMultilinearCurryFin1 \u211d E F).symm (fderiv \u211d u x)`. `Integrable.lean:177` has `iteratedFDeriv \u211d 2 f = (continuousMultilinearCurryFin2 \u211d E F).symm \u2218 fderiv \u211d (fderiv \u211d f)`. All three files already use lemmas from `IteratedFDeriv/Basic`.",
+   "file": "TauCeti/Analysis/Calculus/BumpFunction/DerivativeApproximation.lean",
+   "fix": "Use the new lemmas. In `DerivativeApproximation`, `h1 u x := (TauCeti.continuousMultilinearCurryFin1_symm_fderiv u x).symm`. In `Localization`, `hcurry := funext fun x \u21a6 (continuousMultilinearCurryFin1_symm_fderiv f x).symm`. In `Integrable`, `h := funext fun x \u21a6 (TauCeti.continuousMultilinearCurryFin2_symm_fderiv_fderiv f x).symm`.",
+   "issue": "The PR adds `continuousMultilinearCurryFin1_symm_fderiv` and `continuousMultilinearCurryFin2_symm_fderiv_fderiv` and says it found no other copy, but inline copies of both remain. They are `h1` here (Fin1), `hcurry` at `TauCeti/Analysis/Holder/Localization.lean:257-260` (Fin1, function level), and `h` at `TauCeti/Probability/Distributions/Gaussian/Integrable.lean:177-180` (Fin2, function level). I found no use of either new lemma by name outside `IteratedFDeriv/Basic.lean`.",
+   "line": 162
+  },
+  {
+   "evidence": "`Multilinear/Curry.lean:227-229` states `((continuousMultilinearCurryFin1 \ud835\udd5c E F).symm L).curryLeft = (continuousMultilinearCurryFin0 \ud835\udd5c E F).symm.toLinearIsometry.toContinuousLinearMap.comp L`. With the local `L` at `LowOrder.lean:106-107`, this is `hlin` reversed. Lines 236-239 give the Fin2 analogue.",
+   "file": "TauCeti/Analysis/PDE/Parabolic/Holder/Iterated/LowOrder.lean",
+   "fix": "Replace the first `hlin` proof with `(ContinuousLinearMap.curryLeft_continuousMultilinearCurryFin1_symm _).symm`. For the second, unfold `ofParabolicC2HolderSpaceFields` and `uncurry2Holder`, then close with `(ContinuousLinearMap.curryLeft_continuousMultilinearCurryFin2_symm _).symm`.",
+   "issue": "`hlin` in `hasFDerivAt_uncurry0_slabMk` re-proves the moved `ContinuousLinearMap.curryLeft_continuousMultilinearCurryFin1_symm` by `ext v w; simp`. `hlin` in `hasFDerivAt_uncurry1_slabMk` (line 630) does the same for `ContinuousLinearMap.curryLeft_continuousMultilinearCurryFin2_symm`. The PR edits both proofs and makes this file import the module holding those lemmas, but keeps the re-derivations.",
+   "line": 111
+  }
+ ],
+ "head_sha": "6bb27e3754e72793eba498f889337663a30b4c6d",
+ "merge_base_sha": "20ae8a5501ee5723520886dcce0052971b6901a7",
+ "mode": "commit",
+ "model": "claude-opus-5-6",
+ "pr": 74414,
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "d3133aa83c0a50d0af0996179d3a4f075385c11c05895505848d867600036364",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "requested_effort": "high",
+ "round": 1,
+ "rubric": "reuse",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "41d154bc9b5fcb98bbb642ef997143563b92b8ef",
+ "rubrics_version": "ac4e934b5e7547bd",
+ "run_id": "r-20270101T191744Z-74414-reuse-7e779f",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2027-01-01T19:17:44Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "No new declaration is directly replaced by an existing one. However, the new Laplacian lemma re-proves `norm_laplacian_sub_laplacian_le` inline, and in-repo copies of the lemmas this PR generalizes, adds or moves are left in place.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Calculus/BumpFunction/DerivativeApproximation.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Holder/Localization.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Calculus",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Topology/Discrete.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/PDE/Parabolic/Holder/Iterated/LowOrder.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/PDE/Parabolic/Holder/Iterated/LowOrder.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/PDE/HeatKernel/DuhamelPotential/Gradient.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Topology",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Calculus/Morse/Cerf/Persistence.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/Distributions/Gaussian/Integrable.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/PDE/Parabolic/Holder/Trace.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/SpecialFunctions/Complex/Arg.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Calculus",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/PDE/Parabolic/Holder/DuhamelPotential/Basic.lean",
+   "tool": "Read"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 27,
+  "successful_calls": 27,
+  "total_calls": 27,
+  "trace_truncated": false
+ },
+ "transcript_blob": "5246af9558bc2c0a704d1dfff181eb2439c17e199c494bc1213f45f7060a110b",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 187218
+  },
+  "cache_creation_input_tokens": 187218,
+  "cache_read_input_tokens": 600900,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 16,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 12697
+    },
+    "cache_creation_input_tokens": 12697,
+    "cache_read_input_tokens": 177830,
+    "input_tokens": 2,
+    "output_tokens": 3019,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 10350,
+  "output_tokens_details": {
+   "thinking_tokens": 3143
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
