@@ -1,0 +1,214 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.49417360000000005,
+   "model": "claude-opus-5-6",
+   "returncode": 0,
+   "secs": 59.7,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 49468
+    },
+    "cache_creation_input_tokens": 49468,
+    "cache_read_input_tokens": 486488,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 14,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 1567
+      },
+      "cache_creation_input_tokens": 1567,
+      "cache_read_input_tokens": 130821,
+      "input_tokens": 2,
+      "output_tokens": 1992,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 7474,
+    "output_tokens_details": {
+     "thinking_tokens": 2881
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "api",
+ "base_ref_oid": "0cd6d2dfa0234c34a906974f211ac745f8479110",
+ "cli_dirty": false,
+ "cli_sha": "02487018094168dbeefb5cc1a1cdaa1fb68b3438",
+ "cost_usd": 0.494174,
+ "dedupe_key": "TauCetiProject/TauCeti|75626|b7703b6be18de724a7c64fc1e7d0c5785ee44ab3|api-design|claude-opus-5-6|ac4e934b5e7547bd|production|1",
+ "diff_blob": "25f4028c769c15a4c31366859f53697a283eff74b090c900c50ec9d67d33253e",
+ "diff_sha256": "25f4028c769c15a4c31366859f53697a283eff74b090c900c50ec9d67d33253e",
+ "duration_s": 59.7,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "The analogous `AlgHom.descend` in `TauCeti/Algebra/Algebra/Hom.lean:362-390` has `descend_apply`, `descend_comp` and `descend_unique`. In the same file `lift` has `eq_lift_iff`.",
+   "file": "TauCeti/RingTheory/MilnorK/Basic.lean",
+   "fix": "Add `descend_unique` (or an iff form): if `\u03c8 : MilnorK S \u2192+* A` satisfies `\u03c8.comp (map f) = \u03c6`, then `\u03c8 = descend hf \u03c6 h\u03c6`. It follows from `descend_map` and surjectivity of `map f`. A `descend_comp` lemma, `(descend hf \u03c6 h\u03c6).comp (map f) = \u03c6`, should go with it; it is already proved inline in `descend_map`.",
+   "issue": "`descend` is presented as the factorization of `\u03c6` through `K_*\u1d39(S)`, but only existence is exposed (`descend_ofUnit`, `descend_map`). No lemma says it is the unique homomorphism whose composite with `map f` is `\u03c6`, so a consumer must redo the generator argument to identify another map with it.",
+   "line": 646
+  },
+  {
+   "evidence": "`MilnorK/Basic.lean:428-435` marks `map_ofUnit : map f (ofUnit a) = ofUnit (Units.map (f : R \u2192* S) a)` and `map_symbol` as `@[simp]`. Simp normalizes subterms before trying `descend_map`.",
+   "file": "TauCeti/RingTheory/MilnorK/Basic.lean",
+   "fix": "Add a `@[simp]` lemma `descend hf \u03c6 h\u03c6 (ofUnit (Units.map (f : R \u2192* S) u)) = \u03c6 (ofUnit u)`, proved by `descend_ofUnit hf \u03c6 h\u03c6 rfl`. Keep `descend_ofUnit` as the version for an arbitrary lift.",
+   "issue": "The only simp lemma for `descend` is `descend_map`, and it does not fire on generators. `map_ofUnit` and `map_symbol` are `@[simp]` and rewrite the inner term first, so `descend hf \u03c6 h\u03c6 (map f (ofUnit u))` becomes `descend hf \u03c6 h\u03c6 (ofUnit (Units.map f u))`, which no simp lemma evaluates. `descend_ofUnit` is not simp, and its `u` cannot be read off the left-hand side.",
+   "line": 670
+  },
+  {
+   "evidence": "`mathlib/Mathlib/RingTheory/LocalRing/RingHom/Basic.lean:127` proves `Function.Surjective (Units.map f.toMonoidHom)` from `Function.Surjective f` and `IsLocalHom f`, for arbitrary semirings. This PR already uses it in `LogarithmicClass.lean`.",
+   "file": "TauCeti/RingTheory/MilnorK/Basic.lean",
+   "fix": "Delete it and use `IsLocalRing.surjective_units_map_of_local_ringHom f hf inferInstance`, for example through `Function.surjInv` as the chosen lift in `descend`.",
+   "issue": "`exists_units_apply_eq` is a general fact about surjective local homomorphisms, stated only with Mathlib types and independent of Milnor K-theory. It is hidden here as `private`, although Mathlib already exposes it publicly.",
+   "line": 638
+  },
+  {
+   "evidence": "The proof uses only `Ideal.mem_span_singleton`, `Commute.isNilpotent_mul_right` and the public `RingHom.isLocalHom_of_surjective_of_isNilpotent_ker` (`LocalRing/RingHom/Basic.lean:79`).",
+   "file": "TauCeti/RingTheory/MilnorK/LogarithmicClass.lean",
+   "fix": "Move it, public, to `TauCeti/RingTheory/LocalRing/RingHom/Basic.lean` beside `RingHom.isLocalHom_of_surjective_of_isNilpotent_ker`. State it for any nilpotent element `c` with `ker h \u2264 Ideal.span {c}`, since the proof does not use that `n` is a natural number.",
+   "issue": "`isLocalHom_of_ker_le_span_natCast` (a surjection with kernel inside `(n)`, `n` nilpotent, is local) mentions only Mathlib types and does not involve Milnor K-theory or differentials. It is general infrastructure hidden as `private` in a K-theory file, and is used twice there (lines 76 and 122).",
+   "line": 62
+  }
+ ],
+ "head_sha": "b7703b6be18de724a7c64fc1e7d0c5785ee44ab3",
+ "merge_base_sha": "0cd6d2dfa0234c34a906974f211ac745f8479110",
+ "mode": "commit",
+ "model": "claude-opus-5-6",
+ "pr": 75626,
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "fbb144c28f6f064cfdc0c33f81c337ca56125feb81fcc8b6b090d408fb2aa6c4",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "requested_effort": "high",
+ "round": 1,
+ "rubric": "api-design",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "02487018094168dbeefb5cc1a1cdaa1fb68b3438",
+ "rubrics_version": "ac4e934b5e7547bd",
+ "run_id": "r-20270101T013529Z-75626-api-design-6dc32a",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2027-01-01T01:35:29Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "`MilnorK.descend` lacks its uniqueness lemma and a simp lemma on generators in simp-normal form. Two general ring-theoretic facts are hidden as `private` in Milnor K-theory files.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/MilnorK/DifferentialSymbol.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/MilnorK/Basic.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/Kaehler/DeRham",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Algebra/Hom.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/LocalRing/RingHom/Basic.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/DeltaRing/Basic.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/ExteriorAlgebra",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/MilnorK",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/LocalRing/RingHom/Basic.lean",
+   "tool": "Grep"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 12,
+  "successful_calls": 12,
+  "total_calls": 12,
+  "trace_truncated": false
+ },
+ "transcript_blob": "c6b76f8c28371ee21ff568c8b64efd30dbea7c06123e627fcd5e344343c3d442",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 49468
+  },
+  "cache_creation_input_tokens": 49468,
+  "cache_read_input_tokens": 486488,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 14,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 1567
+    },
+    "cache_creation_input_tokens": 1567,
+    "cache_read_input_tokens": 130821,
+    "input_tokens": 2,
+    "output_tokens": 1992,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 7474,
+  "output_tokens_details": {
+   "thinking_tokens": 2881
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
