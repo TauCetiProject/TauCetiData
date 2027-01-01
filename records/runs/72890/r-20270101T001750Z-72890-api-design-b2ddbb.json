@@ -1,0 +1,203 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.4160648,
+   "model": "claude-opus-5-6",
+   "returncode": 0,
+   "secs": 67.8,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 49039
+    },
+    "cache_creation_input_tokens": 49039,
+    "cache_read_input_tokens": 108909,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 12,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 24087
+      },
+      "cache_creation_input_tokens": 24087,
+      "cache_read_input_tokens": 45610,
+      "input_tokens": 4,
+      "output_tokens": 4099,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 7452,
+    "output_tokens_details": {
+     "thinking_tokens": 3515
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "api",
+ "base_ref_oid": "571c0ae0966a4886be692407840c9d911769ec27",
+ "cli_dirty": false,
+ "cli_sha": "02487018094168dbeefb5cc1a1cdaa1fb68b3438",
+ "cost_usd": 0.416065,
+ "dedupe_key": "TauCetiProject/TauCeti|72890|a0ded1c78e1561c20a1250210cdfe281b4cae97c|api-design|claude-opus-5-6|ac4e934b5e7547bd|production|1",
+ "diff_blob": "bf626aeff28e9373d6ff7d2c96619335b9ccd7660ebf504874c188e0e377c2c6",
+ "diff_sha256": "bf626aeff28e9373d6ff7d2c96619335b9ccd7660ebf504874c188e0e377c2c6",
+ "duration_s": 67.8,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "Line 123 is `rw [PlumbingGraph.intersectionForm, Matrix.isPerfPair_toBilin'_iff, ...]`. `IntersectionForm.lean:169` defines the form as `Matrix.toBilin' P.intersectionMatrix`. A grep of `LowDimTopology` for `toBilin'` and `IsPerfPair` finds no public equation or criterion, and `intersectionMatrix` has only entrywise lemmas.",
+   "file": "TauCeti/LowDimTopology/Plumbing/E8/RootLattice.lean",
+   "fix": "In `IntersectionForm.lean`, add public `intersectionForm_eq_toBilin'` and `intersectionMatrix_eq_diagonal_add_adjMatrix`, each proved by `(rfl)`. Also add a general `PlumbingGraph` lemma `P.intersectionForm.IsPerfPair \u2194 IsUnit P.intersectionMatrix.det` in a suitable plumbing module. Use these here and in `EdgeSign.lean`, and drop the `import all`.",
+   "issue": "`import all TauCeti.LowDimTopology.Plumbing.IntersectionForm` is used to unfold the unexposed body of `PlumbingGraph.intersectionForm` in `e8Plumbing_isPerfPair_intersectionForm` (line 122), because no public lemma identifies the form with `Matrix.toBilin'`. The general unimodularity criterion for plumbing graphs is thereby buried in an E\u2088 proof. The same gap appears in `EdgeSign.lean` line 45, where the local `hM` re-proves the defining equation of `intersectionMatrix` entrywise because there is no public restatement.",
+   "line": 19
+  },
+  {
+   "evidence": "Both `e8PlumbingRootEquiv_single` and `integralForm_e8PlumbingCovectorRootEquiv` are `@[simp]`, and the second needs a literal `e8PlumbingRootEquiv x` in its second argument. The only simp rule for `integralForm` against `typeE\u2088SimpleRootBasis` in `TypeE/Basic.lean` requires a simple root in both arguments.",
+   "file": "TauCeti/LowDimTopology/Plumbing/E8/RootLattice.lean",
+   "fix": "Add a `@[simp]` companion: `typeE\u2088RootLattice.integralForm (e8PlumbingCovectorRootEquiv k) (typeE\u2088SimpleRootBasis (CartanMatrix.eChainEquiv 8 i)) = k i`.",
+   "issue": "The simp rule `integralForm_e8PlumbingCovectorRootEquiv` does not fire on the core generators, which are its main use. `simp` rewrites arguments first, so `e8PlumbingRootEquiv_single` (line 72) turns `e8PlumbingRootEquiv (Pi.single i 1)` into `typeE\u2088SimpleRootBasis (CartanMatrix.eChainEquiv 8 i)`. The pairing no longer matches, and no lemma evaluates the resulting form.",
+   "line": 219
+  },
+  {
+   "evidence": "The only lemmas on the covector equivalence are the forward pairing, uniqueness and the characteristic iff. The only mention of `e8PlumbingCovectorRootEquiv.symm` in a statement is the right-hand side of `e8PlumbingCharacteristicEquiv_symm_apply_coe`.",
+   "file": "TauCeti/LowDimTopology/Plumbing/E8/RootLattice.lean",
+   "fix": "Add `e8PlumbingCovectorRootEquiv.symm w i = typeE\u2088RootLattice.integralForm w (typeE\u2088SimpleRootBasis (CartanMatrix.eChainEquiv 8 i))` as a simp lemma. Also add `e8PlumbingRootEquiv.symm (typeE\u2088SimpleRootBasis j) = Pi.single ((CartanMatrix.eChainEquiv 8).symm j) 1` as a simp lemma.",
+   "issue": "`e8PlumbingCovectorRootEquiv` has no lemma evaluating its inverse. The simp lemma `e8PlumbingCharacteristicEquiv_symm_apply_coe` (line 264) rewrites to `e8PlumbingCovectorRootEquiv.symm w`, which has no further rule. A consumer therefore cannot read off the covector of a native characteristic vector. `e8PlumbingRootEquiv` (line 65) has the same gap: there is no rule for its inverse on simple roots.",
+   "line": 212
+  },
+  {
+   "evidence": "The adjacency hypothesis is discharged by `fin_cases i <;> fin_cases j <;> norm_num [e8PlumbingColorSigns, e8Plumbing_adj] at *`. Roadmap `FourManifolds/README.md` lines 355\u2013358 say \u22122I\u2212A is congruent to \u22122I+A through the two colour classes, \"so it has the same determinant 1\". The file's two full-determinant lemmas cover only `\u00b1e8Plumbing.intersectionMatrix`.",
+   "file": "TauCeti/LowDimTopology/Plumbing/E8/RootLattice.lean",
+   "fix": "Extract a public `e8PlumbingColorSigns_eq_neg_of_adj : e8Plumbing.toSimpleGraph.Adj i j \u2192 e8PlumbingColorSigns i = -e8PlumbingColorSigns j` and use it in the conjugation proof. Add `@[simp] e8PlumbingNegativeEdgeMatrix_det : e8PlumbingNegativeEdgeMatrix.det = 1`, derived from the conjugation theorem.",
+   "issue": "The edge-sign definitions lack their characterizing lemmas. `e8PlumbingColorSigns` exists to take opposite values on adjacent vertices, but that fact is proved only inline by `fin_cases` inside `e8PlumbingNegativeEdgeMatrix_eq_conjugate`; the sole public lemma repeats the table. `e8PlumbingNegativeEdgeMatrix` (line 174) has no determinant lemma, although roadmap \u00a71.6 states that this matrix has the same determinant 1.",
+   "line": 165
+  }
+ ],
+ "head_sha": "a0ded1c78e1561c20a1250210cdfe281b4cae97c",
+ "merge_base_sha": "571c0ae0966a4886be692407840c9d911769ec27",
+ "mode": "commit",
+ "model": "claude-opus-5-6",
+ "pr": 72890,
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "07e727c8b214ed97abc8d2b628eadff8f68110247e8f7886b7ed500ac2330edc",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "requested_effort": "high",
+ "round": 1,
+ "rubric": "api-design",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "02487018094168dbeefb5cc1a1cdaa1fb68b3438",
+ "rubrics_version": "ac4e934b5e7547bd",
+ "run_id": "r-20270101T001750Z-72890-api-design-b2ddbb",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2027-01-01T00:17:50Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "The PR reaches into the hidden body of `PlumbingGraph.intersectionForm` with `import all` because a public lemma is missing. The covector equivalence and the edge-sign definitions also lack characteristic lemmas that consumers and roadmap \u00a71.6 need.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti/LowDimTopology/Plumbing/IntersectionForm.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LowDimTopology",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "tool": "Glob"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/FourManifolds/README.md",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/FourManifolds/README.md",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LowDimTopology/Plumbing/E8.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/Matrix/Cartan/EChainOrder.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LowDimTopology/Plumbing",
+   "tool": "Grep"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 10,
+  "successful_calls": 10,
+  "total_calls": 10,
+  "trace_truncated": false
+ },
+ "transcript_blob": "c3fdf7b7f3d9e95de3ae552a3ae216837aa162bceab90beb9841ea800cb2dcb4",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 49039
+  },
+  "cache_creation_input_tokens": 49039,
+  "cache_read_input_tokens": 108909,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 12,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 24087
+    },
+    "cache_creation_input_tokens": 24087,
+    "cache_read_input_tokens": 45610,
+    "input_tokens": 4,
+    "output_tokens": 4099,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 7452,
+  "output_tokens_details": {
+   "thinking_tokens": 3515
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
