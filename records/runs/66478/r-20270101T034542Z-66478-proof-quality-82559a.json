@@ -1,0 +1,222 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.48750380000000004,
+   "model": "claude-opus-5-6",
+   "returncode": 0,
+   "secs": 64.9,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 50513
+    },
+    "cache_creation_input_tokens": 50513,
+    "cache_read_input_tokens": 351014,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 14,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 6227
+      },
+      "cache_creation_input_tokens": 6227,
+      "cache_read_input_tokens": 100491,
+      "input_tokens": 2,
+      "output_tokens": 3137,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 8234,
+    "output_tokens_details": {
+     "thinking_tokens": 3366
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "api",
+ "base_ref_oid": "38ecd6e11b535a4ee1ec5b05e4ee2c1908dacd99",
+ "cli_dirty": false,
+ "cli_sha": "02487018094168dbeefb5cc1a1cdaa1fb68b3438",
+ "cost_usd": 0.487504,
+ "dedupe_key": "TauCetiProject/TauCeti|66478|ad377ae2ca16381920ce1e59e9f3a6556c7ef64b|proof-quality|claude-opus-5-6|ac4e934b5e7547bd|production|1",
+ "diff_blob": "ec5aa3dbaa0eb65ca073522a35eb6c23713c3a926d2bddf06cde63396f177c15",
+ "diff_sha256": "ec5aa3dbaa0eb65ca073522a35eb6c23713c3a926d2bddf06cde63396f177c15",
+ "duration_s": 64.9,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`weylGroupToPerm_weylGroupEquivOfIndexEquiv` (ReflectionPerm.lean:63) concludes `... = e.permCongr (P.weylGroupToPerm w)`, while the listed statements have no `permCongr`. Mathlib's `Equiv.permCongr_refl` is the different fact `e.permCongr (Equiv.refl _) = Equiv.refl _`, so no lemma is cited for this step. The diff shows the removed `rw [typeAWeylGroupEquivOf, MulEquiv.trans_apply, ...]` proofs.",
+   "file": "TauCeti/LinearAlgebra/RootSystem/Weyl/TypeA/Basic.lean",
+   "fix": "Add one explicit lemma, e.g. `(Equiv.refl \u03b9).permCongr p = p` (by `ext; simp`), in or near `Weyl/ReflectionPerm.lean`, and rewrite with it after `weylGroupToPerm_weylGroupEquivOfIndexEquiv`. In the type A and D proofs restore the `rw [typeAWeylGroupEquivOf, MulEquiv.trans_apply, ...]` form, adding that lemma or `Equiv.refl_apply`.",
+   "issue": "`typeARootPermHom_typeAWeylGroupEquivOf` supplies a term whose type ends in `(Equiv.refl _).permCongr (Q.weylGroupToPerm w)` where `Q.weylGroupToPerm w` is expected. It also unfolds the private def `typeAWeylGroupEquivOf` and `MulEquiv.trans` silently. Main proved this with an explicit `rw`, so the PR replaces a readable proof by undocumented defeq. Same pattern: `typeAWeylGroupEquivOf_ofIdx_typeAIndexEquiv` (TypeA/Basic.lean:181, unfolding plus `(Equiv.refl _) i \u2261 i`); `typeDRootPermHom_typeDWeylGroupEquivOf` and `typeDWeylGroupEquivOf_ofIdx` (Weyl/TypeD/Basic.lean:372, 378); `weylGroupToPerm_weylGroupRestrictScalars'Equiv` (BaseChange/Restrict/WeylGroup.lean:73); `diagonalPermMulEquivWeylGroup_indexEquiv_apply` (ProjectiveGeneralLinear/DiagonalTorus/WeylGroup.lean:77); `weylGroupEquivOfIndexEquiv_refl` (Weyl/ReflectionPerm.lean:84).",
+   "line": 174
+  },
+  {
+   "evidence": "After the `rw` at ReflectionPerm.lean:109-110 the left side is `e'.permCongr (e.permCongr _)`, but the supplied term is stated for `(e.trans e').permCongr _`. Mathlib's `Hom.id` and `Hom.comp` are tagged `@[simps!]`, so rewrite lemmas for `indexEquiv` are available.",
+   "file": "TauCeti/LinearAlgebra/RootSystem/Weyl/ReflectionPerm.lean",
+   "fix": "In `_trans`, rewrite the right side with `weylGroupToPerm_weylGroupEquivOfIndexEquiv` too and close with `ext; simp [Equiv.permCongr_apply]`. Prove `weylGroupEquiv_id` and `weylGroupEquiv_comp` by `MulEquiv.ext` and injectivity of `weylGroupToPerm`, using `weylGroupToPerm_weylGroupEquiv` and the `simps` lemmas for `Hom.id` and `Hom.comp`, as `Equiv.weylGroupEquiv_toHom` already does. Otherwise, comment the intended defeq.",
+   "issue": "`weylGroupEquivOfIndexEquiv_trans` ends with an `exact` that identifies `e'.permCongr (e.permCongr p)` with `(e.trans e').permCongr p` only by unfolding, with no comment. The same style is used in Weyl/Hom.lean: `weylGroupEquiv_comp` (line 119) and `weylGroupEquiv_id` (line 111) also rely on unfolding `weylGroupEquiv` and on `(g.comp f).indexEquiv \u2261 f.indexEquiv.trans g.indexEquiv` and `(Hom.id P).indexEquiv \u2261 Equiv.refl \u03b9`.",
+   "line": 111
+  },
+  {
+   "evidence": "Mathlib's `MapDomain.lean:31-34` defines `mapDomain` as `.ofCoeff <| Finsupp.mapDomain f x.coeff` with `@[to_additive (attr := simps)]`, which generates `coeff_mapDomain`. The repo already rewrites with the multiplicative version in `DiagonalizableGroup/Normalizer/FormalCharacter.lean:69` (`rw [MonoidAlgebra.coeff_mapDomain, Finsupp.mapDomain_apply_of_injective ...]`).",
+   "file": "TauCeti/LinearAlgebra/RootSystem/HomInvariance.lean",
+   "fix": "Start with `rw [AddMonoidAlgebra.coeff_mapDomain]`, then apply `Finsupp.mapDomain_apply'`.",
+   "issue": "`coeff_mapDomain_weightMap` applies `Finsupp.mapDomain_apply'` directly to a goal about `(AddMonoidAlgebra.mapDomain f.weightMap g).coeff`. This relies on unfolding the `AddMonoidAlgebra.mapDomain` wrapper and its `ofCoeff`/`coeff` projection, without a comment.",
+   "line": 239
+  }
+ ],
+ "head_sha": "ad377ae2ca16381920ce1e59e9f3a6556c7ef64b",
+ "merge_base_sha": "38ecd6e11b535a4ee1ec5b05e4ee2c1908dacd99",
+ "mode": "commit",
+ "model": "claude-opus-5-6",
+ "pr": 66478,
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "reactivation",
+ "prompt_sha256": "a86317e477497e00c61a042070a0eb6cc64642c6a2717a44663cf8a4e4f18dad",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "requested_effort": "high",
+ "round": 1,
+ "rubric": "proof-quality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "02487018094168dbeefb5cc1a1cdaa1fb68b3438",
+ "rubrics_version": "ac4e934b5e7547bd",
+ "run_id": "r-20270101T034542Z-66478-proof-quality-82559a",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2027-01-01T03:45:42Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "The generalization to `weylGroupEquivOfIndexEquiv` leaves its identity-bijection uses, and its `refl`/`trans`/`id`/`comp` lemmas, closing by undocumented definitional unfolding of `permCongr` and of private definitions, where main had explicit rewrites. One group-algebra lemma likewise crosses the `AddMonoidAlgebra.mapDomain` wrapper without the available rewrite.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/MonoidAlgebra/Grading.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/MonoidAlgebra",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/RootSystem/Weyl/TypeA/Basic.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/RootSystem/Hom.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/RootSystem",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/MonoidAlgebra/MapDomain.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/RootSystem/Weyl/ReflectionPerm.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/MonoidAlgebra/MapDomain.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/RootSystem/Weyl/TypeD/Basic.lean",
+   "tool": "Read"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 15,
+  "successful_calls": 15,
+  "total_calls": 15,
+  "trace_truncated": false
+ },
+ "transcript_blob": "9e283740a4f33d58d9c6001545a3c665bfb1b17c472b1315eaf84b5c5bc89163",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 50513
+  },
+  "cache_creation_input_tokens": 50513,
+  "cache_read_input_tokens": 351014,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 14,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 6227
+    },
+    "cache_creation_input_tokens": 6227,
+    "cache_read_input_tokens": 100491,
+    "input_tokens": 2,
+    "output_tokens": 3137,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 8234,
+  "output_tokens_details": {
+   "thinking_tokens": 3366
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
