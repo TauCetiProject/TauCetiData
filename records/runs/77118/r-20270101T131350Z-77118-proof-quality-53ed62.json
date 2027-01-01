@@ -1,0 +1,207 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.34375920000000004,
+   "model": "claude-opus-5-6",
+   "returncode": 0,
+   "secs": 59.8,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 33296
+    },
+    "cache_creation_input_tokens": 33296,
+    "cache_read_input_tokens": 193516,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 14,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 6696
+      },
+      "cache_creation_input_tokens": 6696,
+      "cache_read_input_tokens": 55438,
+      "input_tokens": 2,
+      "output_tokens": 2554,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 6926,
+    "output_tokens_details": {
+     "thinking_tokens": 2518
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "api",
+ "base_ref_oid": "5434c912132b5018c8595730abaa13164a69a990",
+ "cli_dirty": false,
+ "cli_sha": "41d154bc9b5fcb98bbb642ef997143563b92b8ef",
+ "cost_usd": 0.343759,
+ "dedupe_key": "TauCetiProject/TauCeti|77118|512d8800575aaf6c5c7115aa3b9e185689984753|proof-quality|claude-opus-5-6|ac4e934b5e7547bd|production|1",
+ "diff_blob": "c1be5a0772997545ae1cfe7677b7b33e22729ca67a8c09c55e21fa51f88e392b",
+ "diff_sha256": "c1be5a0772997545ae1cfe7677b7b33e22729ca67a8c09c55e21fa51f88e392b",
+ "duration_s": 59.8,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "Lines 156-167: `hb` is used only in the final `simp only`, not in `h\u03a6`. Mathlib has `ContinuousLinearMap.hasStrictFDerivAt_of_bilinear` (Analysis/Calculus/FDeriv/Bilinear.lean:126), whose derivative `B.precompR G' (f x) g' + B.precompL G' f' (g x)` has apply lemmas: `precompR` is tagged `@[simps! apply]` and `precompL_apply` is `@[simp]` (Analysis/Normed/Operator/Bilinear.lean:369, 380).",
+   "file": "TauCeti/Combinatorics/SimpleGraph/LapMatrix/ColinDeVerdiere/Subgraph.lean",
+   "fix": "Use `hb` to rewrite `\u03a6` as `fun p \u21a6 b p.1 p.1 + p.2` explicitly (`funext` and `simp [\u03a6, hb]`). Get the derivative from `ContinuousLinearMap.hasStrictFDerivAt_of_bilinear` applied to `hasStrictFDerivAt_fst` twice, then `.add` the second-component term. State the evaluation as a `have`: the derivative at `(B, D)` equals `B\u1d40 * M + M * B + D`, proved by `simp` with the `_apply` lemmas and `hb`. Then finish surjectivity with `hBD`.",
+   "issue": "In `HasStrongArnold.eventually_exists_transpose_mul_mul`, `h\u03a6` is stated for `\u03a6 p = p.1\u1d40 * M * p.1 + p.2`, but the term proves it for `b` composed with `fst.prod fst`, plus `subtypeL \u2218L snd`. The two match only by unfolding `LinearMap.toContinuousBilinearMap`, `mulRight` and `transposeLinearEquiv`, although `hb` already states that equality. The derivative is left as `_`, so line 166 repeats the problem: `(congrArg (\u00b7 + (D : Matrix V V \u211d)) hd).trans ?_` must see through `comp`, `prod`, `add` and `subtypeL` applied to `(B, D)`. Neither step is commented, so the key derivative formula `B\u1d40 * M + M * B + D` is hidden and depends on how Mathlib defines these bundled maps.",
+   "line": 157
+  },
+  {
+   "evidence": "`Matrix.star_dotProduct_submatrix_mulVec` (TauCeti/LinearAlgebra/Matrix/DotProduct.lean:261) is stated with `Function.extend e v 0`, and `dotProduct_extendByOne_mulVec` with `v \u2218 f`. The `simp only` at line 439 contains no lemma for `funLeft`. The neighbouring `card_neg_eigenvalues_conjTranspose_mul_mul` does this step explicitly with `rw [mulVecLin_apply, ...]` (lines 420-421).",
+   "file": "TauCeti/Analysis/Matrix/Eigenvalues/Inertia.lean",
+   "fix": "Make each identification an explicit rewrite before closing. For line 444, first prove `Function.ExtendByZero.linearMap \u211d \u211d f w = Function.extend f w 0` (by `ext` and `simp`) and `rw` with it. For line 440, do the same for `LinearMap.funLeft \u211d \u211d f v = v \u2218 f` using `LinearMap.funLeft_apply`. For line 397, add `have hTc (c) : T c = C (_ *\u1d65 c) := by simp [T]` and rewrite with it, dropping the redundant `by exact`.",
+   "issue": "In `card_neg_eigenvalues_extendByOne`, `exact (congrArg RCLike.re h.symm).le` proves a goal about `Function.ExtendByZero.linearMap \u211d \u211d f w` with a statement about `Function.extend f w 0`. They agree only by unfolding the bundled linear map, and no comment says so. Same pattern at line 440: `exact le_add_of_nonneg_right ...` identifies `LinearMap.funLeft \u211d \u211d f v` with `v \u2218 f` by unfolding. Same pattern at line 397 in `card_neg_eigenvalues_le_of_re_dotProduct_le`: `by exact (h _).trans_lt ...` identifies `T c` with `C (eigenColumns *\u1d65 c)` through `\u2218\u2097` and `mulVecLin`.",
+   "line": 444
+  },
+  {
+   "evidence": "Lines 435-438. `Set.indicator_nonneg` is the additive form of `one_le_mulIndicator (h : \u2200 a \u2208 s, 1 \u2264 f a) (a : \u03b1) : 1 \u2264 mulIndicator s f a` (mathlib/Mathlib/Algebra/Order/Group/Indicator.lean:97-98).",
+   "file": "TauCeti/Analysis/Matrix/Eigenvalues/Inertia.lean",
+   "fix": "Replace the three-line block with the Mathlib lemma: `have hd : (0 : \u03ba \u2192 \u211d) \u2264 (Set.range f)\u1d9c.indicator 1 := Set.indicator_nonneg fun _ _ \u21a6 zero_le_one`.",
+   "issue": "The proof of `hd` in `card_neg_eigenvalues_extendByOne` runs a non-terminal, unrestricted `simp [Set.indicator_apply]` and then `split <;> simp`. The `split` depends on `simp` leaving an `if` in exactly the right shape, so a change to the simp set for indicators, complements or ranges can break it.",
+   "line": 437
+  }
+ ],
+ "head_sha": "512d8800575aaf6c5c7115aa3b9e185689984753",
+ "merge_base_sha": "5434c912132b5018c8595730abaa13164a69a990",
+ "mode": "commit",
+ "model": "claude-opus-5-6",
+ "pr": 77118,
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "0e2b4e2582fed43305760d479e6cfcfb8f0db604370bc57201a2a71076babdd0",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "requested_effort": "high",
+ "round": 1,
+ "rubric": "proof-quality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "41d154bc9b5fcb98bbb642ef997143563b92b8ef",
+ "rubrics_version": "ac4e934b5e7547bd",
+ "run_id": "r-20270101T131350Z-77118-proof-quality-53ed62",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2027-01-01T13:13:50Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "The derivative step of the submersion argument and several form comparisons in `Inertia.lean` close only by unfolding bundled maps, with no comment or explicit rewrite. One nonnegativity proof also uses a brittle non-terminal `simp` where a Mathlib lemma exists.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Combinatorics/SimpleGraph/LapMatrix/ColinDeVerdiere/Subgraph.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Matrix/Eigenvalues/Inertia.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/Pi.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/Matrix/Eigenvalues/Inertia.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Order",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/Normed/Operator/Bilinear.lean",
+   "tool": "Read"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 12,
+  "successful_calls": 12,
+  "total_calls": 12,
+  "trace_truncated": false
+ },
+ "transcript_blob": "d6bf9aa73f170fd3063a6d616831a2700d5764b854335d065c6b4442b42a13f6",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 33296
+  },
+  "cache_creation_input_tokens": 33296,
+  "cache_read_input_tokens": 193516,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 14,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 6696
+    },
+    "cache_creation_input_tokens": 6696,
+    "cache_read_input_tokens": 55438,
+    "input_tokens": 2,
+    "output_tokens": 2554,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 6926,
+  "output_tokens_details": {
+   "thinking_tokens": 2518
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
