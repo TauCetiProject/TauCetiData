@@ -1,0 +1,185 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_estimated": true,
+   "cost_usd": 6.27909,
+   "model": "gpt-6.3-astra",
+   "price_inherited": "(default)",
+   "returncode": 0,
+   "secs": 184.7,
+   "usage": {
+    "cache_write_input_tokens": 0,
+    "cached_input_tokens": 1908214,
+    "input_tokens": 2064285,
+    "output_tokens": 5749,
+    "reasoning_output_tokens": 1690
+   }
+  }
+ ],
+ "auth": "subscription",
+ "base_ref_oid": "571c0ae0966a4886be692407840c9d911769ec27",
+ "cli_dirty": false,
+ "cli_sha": "41d154bc9b5fcb98bbb642ef997143563b92b8ef",
+ "cost_estimated": true,
+ "cost_usd": 6.27909,
+ "dedupe_key": "TauCetiProject/TauCeti|75278|f5d023b0b0f7852f70a19f34cbd80b7ba34b0978|proof-quality|gpt-6.3-astra|ac4e934b5e7547bd|production|4",
+ "diff_blob": "6712849702790b4ff25358ade44e52b1ee25a47b0907fef4ed89e67d5673e17b",
+ "diff_prompt_sha256": "eaa525ec75029a59d991c9c68c0de36391a599abe3894a30347c2ca421a33b2d",
+ "diff_prompt_truncated": true,
+ "diff_sha256": "6712849702790b4ff25358ade44e52b1ee25a47b0907fef4ed89e67d5673e17b",
+ "duration_s": 184.7,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "Norming.lean:172,286 gives |B n| \u2192 \u221e. For large negative B n the test integral vanishes by the lower bound, contradicting its positive limit by ScaledRoot.lean:58, SpectrallyPositiveStableTriplet.lean:38\u201343 and LevyMeasure/Basic.lean:418.",
+   "file": "TauCeti/Probability/InfinitelyDivisible/DomainOfAttraction/Laplace.lean",
+   "fix": "Derive positivity once using the scaled-root limit with f(x) = min 1 (max 0 (x - 1)), then remove hB from both statements.",
+   "issue": "Eventual positivity of B follows from the lower bound and the spectrally positive non-Gaussian limit here and in GaltonWatson/Survival/ExtinctionDefect.lean:51. The symmetric-limit counterexample does not apply.",
+   "line": 417
+  },
+  {
+   "evidence": "Lines 330,343,367 derive the shifted limit, 1 \u2264 \u03b1 and the mean bound. GeneratingFunction/Defect.lean:72 implies that for positive defects, u/v lies between 1 and D(u)/D(v). Take u = 1/B n and v = 1/B(n+1).",
+   "file": "TauCeti/Probability/GaltonWatson/Survival/Slack.lean",
+   "fix": "Derive hmean with the helper at line 367. Replace the mirrored arguments with one squeeze comparing reciprocal normings and their defect ratio.",
+   "issue": "tendsto_natCast_mul_pgfDefect_of_scale assumes hmean unnecessarily. The two mirrored ratio proofs at lines 414\u2013449 also assume h\u03b11 unnecessarily and repeat the same frequent-subsequence comparison.",
+   "line": 308
+  },
+  {
+   "evidence": "Lines 125\u2013128 derive criticality. GaltonWatson/Defect.lean:121 gives D(1/B)/(1/B) \u2192 0, while n D(1/B) \u2192 1. Their quotient is eventually B/n.",
+   "file": "TauCeti/Probability/GaltonWatson/Survival/Stable.lean",
+   "fix": "Derive B n / n \u2192 0 from the critical defect slope and hDlim at 1, then use hk and h\u03b4 to obtain k \u2192 \u221e inside the helper.",
+   "issue": "tendsto_mul_one_sub_iterate_pgf_zero requires hk_tendsto even though its fixed-scale limit, hBtop, h\u03b1 and hk already imply it.",
+   "line": 122
+  },
+  {
+   "evidence": "Lines 172\u2013179 give nonnegativity and integrability from a positive truncated moment. Mathlib/MeasureTheory/Integral/IntegralEqImproper.lean:699 uses the analogous case split for tendsto_integral_Ioi_zero.",
+   "file": "TauCeti/MeasureTheory/Integral/TruncatedMoment.lean",
+   "fix": "Split on existence of a positive radius with integrable square. Keep the dominated-convergence proof in that case and prove the function is zero on positive radii otherwise.",
+   "issue": "tendsto_truncSecondMoment_nhdsGT_zero requires a positive radius and local integrability even though the limit holds for every measure.",
+   "line": 330
+  },
+  {
+   "evidence": "In the displayed equality at lines 263\u2013264 both sides vanish in either case. The caller already proves the B = 0 branch by simp.",
+   "file": "TauCeti/Probability/InfinitelyDivisible/DomainOfAttraction/TruncatedMoments.lean",
+   "fix": "Handle B = 0 and n = 0 by simp inside the identity, remove both hypotheses and apply it pointwise in the limit proof.",
+   "issue": "scaled_sq_integral_eq_variance_decomp requires B \u2260 0 and n \u2260 0 solely for field_simp, pushing a zero-denominator split into its caller at lines 334\u2013337.",
+   "line": 262
+  },
+  {
+   "evidence": "Lines 128\u2013138 prove the tail term vanishes merely to discard it. Lines 160\u2013165 reprove exclusion from the near interval despite the case split at line 118.",
+   "file": "TauCeti/Probability/InfinitelyDivisible/DomainOfAttraction/Laplace.lean",
+   "fix": "Use M > 0 and retain the nonnegative tail term in the near case. In the far case use the existing \u00ac |r| \u2264 \u03b4. Keep \u03b4 \u2264 1 where needed for L\u00e9vy-measure integrability.",
+   "issue": "The cutoff estimate unnecessarily requires \u03b4 \u2264 1 and 1 < M to force disjoint error terms. This also propagates into the pointwise helpers at lines 172 and 181 and the sample integral estimate at line 261.",
+   "line": 106
+  },
+  {
+   "evidence": "Mathlib/Order/Interval/Set/Basic.lean:115 states `Iic (ofDual x) = toDual \u207b\u00b9' Ici x`, exactly the required rewrite.",
+   "file": "TauCeti/Topology/Order/Monotone/JointContinuity.lean",
+   "fix": "Replace lines 107\u2013110 with `rw [Set.Iic_ofDual]; exact hpre`.",
+   "issue": "exists_mem_Iic_nhds_of_eventually uses convert and reconstructs the order-dual interval identity by extensionality.",
+   "line": 107
+  }
+ ],
+ "head_sha": "f5d023b0b0f7852f70a19f34cbd80b7ba34b0978",
+ "merge_base_sha": "571c0ae0966a4886be692407840c9d911769ec27",
+ "mode": "commit",
+ "model": "gpt-6.3-astra",
+ "pr": 75278,
+ "price_inherited": "(default)",
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "reactivation",
+ "prompt_sha256": "0c33b0ffa5cb124721eb7925fc05d0bf91cc44d7aefdb8deaa4a9921b738ea2c",
+ "provider": "codex",
+ "repo": "TauCetiProject/TauCeti",
+ "requested_effort": "high",
+ "round": 4,
+ "rubric": "proof-quality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "41d154bc9b5fcb98bbb642ef997143563b92b8ef",
+ "rubrics_version": "ac4e934b5e7547bd",
+ "run_id": "r-20270101T234411Z-75278-proof-quality-44d007",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2027-01-01T23:44:11Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "Several limit proofs retain hypotheses implied by their other assumptions. The consecutive-ratio argument duplicates a comparison, and the order-dual proof reconstructs an existing rewrite.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "tool": "command_execution"
+  },
+  {
+   "ok": true,
+   "tool": "command_execution"
+  },
+  {
+   "ok": true,
+   "tool": "command_execution"
+  },
+  {
+   "ok": true,
+   "tool": "command_execution"
+  },
+  {
+   "ok": true,
+   "tool": "command_execution"
+  },
+  {
+   "ok": true,
+   "tool": "command_execution"
+  },
+  {
+   "ok": true,
+   "tool": "command_execution"
+  },
+  {
+   "ok": true,
+   "tool": "command_execution"
+  },
+  {
+   "ok": false,
+   "tool": "command_execution"
+  },
+  {
+   "ok": true,
+   "tool": "command_execution"
+  },
+  {
+   "ok": true,
+   "tool": "command_execution"
+  },
+  {
+   "ok": true,
+   "tool": "command_execution"
+  },
+  {
+   "ok": true,
+   "tool": "command_execution"
+  },
+  {
+   "ok": true,
+   "tool": "command_execution"
+  },
+  {
+   "ok": true,
+   "tool": "command_execution"
+  }
+ ],
+ "tool_trace_meta": {
+  "successful_calls": 14,
+  "total_calls": 15,
+  "trace_truncated": false
+ },
+ "transcript_blob": "afa825d82051a8bcb57578bbab73232cbbd6763082925967a6a336bbbffef542",
+ "usage": {
+  "cache_write_input_tokens": 0,
+  "cached_input_tokens": 1908214,
+  "input_tokens": 2064285,
+  "output_tokens": 5749,
+  "reasoning_output_tokens": 1690
+ },
+ "verdict": "request_changes"
+}
