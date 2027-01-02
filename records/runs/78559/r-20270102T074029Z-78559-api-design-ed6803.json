@@ -1,0 +1,233 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.5654551999999999,
+   "model": "claude-opus-5-6",
+   "returncode": 0,
+   "secs": 68.6,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 66125
+    },
+    "cache_creation_input_tokens": 66125,
+    "cache_read_input_tokens": 345291,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 18,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 6729
+      },
+      "cache_creation_input_tokens": 6729,
+      "cache_read_input_tokens": 97317,
+      "input_tokens": 2,
+      "output_tokens": 2159,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 8285,
+    "output_tokens_details": {
+     "thinking_tokens": 3444
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "api",
+ "base_ref_oid": "390dc8c59edece4d42cf9ae8e2f84dad640013c3",
+ "cli_dirty": false,
+ "cli_sha": "41d154bc9b5fcb98bbb642ef997143563b92b8ef",
+ "cost_usd": 0.565455,
+ "dedupe_key": "TauCetiProject/TauCeti|78559|27d7c4d761fbd1affb622099793a469187861abc|api-design|claude-opus-5-6|ac4e934b5e7547bd|production|1",
+ "diff_blob": "8051c9bec81ccab01716bf6040ad009bb4a840b0a46c422351bc5c5394abdcd8",
+ "diff_sha256": "8051c9bec81ccab01716bf6040ad009bb4a840b0a46c422351bc5c5394abdcd8",
+ "duration_s": 68.6,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "In both files `_zero_cbm`, `_neg_cbm` and `_const_smul_cbm` carry `@[simp]`. The four add/sub lemmas have no hypotheses, push the operation outward in the same direction, and cannot loop.",
+   "file": "TauCeti/Probability/Process/Stieltjes/Pathwise.lean",
+   "fix": "Add `@[simp]` to all four lemmas.",
+   "issue": "`stieltjesIntegralProcess_add_cbm` is now unconditional but is not `@[simp]`, unlike the other unconditional linearity lemmas in the bilinear map (`_zero_cbm`, `_neg_cbm`, `_const_smul_cbm`). So `simp` normalizes `-B` and `c \u2022 B` but stops at `B + C` and `B - C`. Same omission at `stieltjesIntegralProcess_sub_cbm` (line 402), and at `stieltjesIntegral_add_cbm` (line 204) and `stieltjesIntegral_sub_cbm` (line 216) in `TauCeti/MeasureTheory/VectorMeasure/BoundedVariation/Integral.lean`, whose integrability hypotheses this PR removes.",
+   "line": 388
+  },
+  {
+   "evidence": "The PR's only consumer, at lines 505-509, derives `hA_bv` by hand from `hA_fv.locallyBoundedVariationOn` and passes `(hA_fv.isRightContinuous \u03c9).comp_min_const t` before it can apply the formula.",
+   "file": "TauCeti/Probability/Process/Stieltjes/Pathwise.lean",
+   "fix": "Add a corollary `HasFiniteVariation.stieltjesIntegralProcess_sub_leftLimProcess (hA : HasFiniteVariation A) (hVA : StieltjesIntegrable V A) (t) (\u03c9)` with the same conclusion, and use it in `isStronglyPredictable_stieltjesIntegralProcess`.",
+   "issue": "The jump formula exists only for a single path, with hypotheses `LocallyBoundedVariationOn (A \u00b7 \u03c9) (Iic t)` and `IsRightContinuous fun s \u21a6 A (min s t) \u03c9`. There is no version for the file's main hypotheses `HasFiniteVariation A` and `StieltjesIntegrable V A`, which is the setting of roadmap \u00a74.3 target 2. Every process-level consumer must rebuild both path hypotheses.",
+   "line": 432
+  },
+  {
+   "evidence": "The file already states this pair for the integral: `stieltjesIntegralProcess_const_right` and `stieltjesIntegralProcess_zero_right`, both `@[simp]`. `FiniteVariation.lean` does the same with `hasFiniteVariation_const_fun` and `hasFiniteVariation_zero`.",
+   "file": "TauCeti/Probability/Process/Stieltjes/Pathwise.lean",
+   "fix": "Add `@[simp] theorem stieltjesIntegrable_zero_right (V : \u03b9 \u2192 \u03a9 \u2192 E) : StieltjesIntegrable V (0 : \u03b9 \u2192 \u03a9 \u2192 F) := stieltjesIntegrable_const V 0`.",
+   "issue": "There is no `stieltjesIntegrable_zero_right`. The simp lemma `stieltjesIntegrable_const` is stated for `fun _ \u21a6 c`, which does not syntactically match the zero process `(0 : \u03b9 \u2192 \u03a9 \u2192 F)`, so `simp` is not given a rule for `StieltjesIntegrable V 0`. The integrator-side API has add, neg, sub and smul but not zero.",
+   "line": 137
+  },
+  {
+   "evidence": "A grep for `StieltjesIntegrable` in `code/` finds only this module, and `stopIndicator` is its only stopping lemma. The first addition follows from `stieltjesMeasureIic_comp_min`, as in the existing proof; the second is integrability of an indicator over the measurable set `Iic a`.",
+   "file": "TauCeti/Probability/Process/Stieltjes/Pathwise.lean",
+   "fix": "Add `StieltjesIntegrable.stoppedProcess : StieltjesIntegrable V A \u2192 StieltjesIntegrable V (stoppedProcess A \u03c4)`, and a lemma that `fun t \u03c9 \u21a6 if (t : WithTop \u03b9) \u2264 \u03c4 \u03c9 then V t \u03c9 else 0` is integrable against `A` when `V` is.",
+   "issue": "Integrability is transferred only to `stopIndicator \u03c4 A`, while the file states three stopping identities. `stoppedProcess_stieltjesIntegralProcess` (line 520) and `stieltjesIntegralProcess_indicator_le` (line 552) produce integrals against `stoppedProcess A \u03c4` and of `V` restricted to `t \u2264 \u03c4`, with no lemma that these are Stieltjes integrable. The linearity, finite-variation and jump results therefore cannot be applied directly to them.",
+   "line": 189
+  }
+ ],
+ "head_sha": "27d7c4d761fbd1affb622099793a469187861abc",
+ "merge_base_sha": "390dc8c59edece4d42cf9ae8e2f84dad640013c3",
+ "mode": "commit",
+ "model": "claude-opus-5-6",
+ "pr": 78559,
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "fbb61beb4e00337bae1ec7904543d145914abaf25512b00ecb8054cb711fee12",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "requested_effort": "high",
+ "round": 1,
+ "rubric": "api-design",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "41d154bc9b5fcb98bbb642ef997143563b92b8ef",
+ "rubrics_version": "ac4e934b5e7547bd",
+ "run_id": "r-20270102T074029Z-78559-api-design-ed6803",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2027-01-02T07:40:29Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "Bodies are hidden and no obsolete surface remains, but the characteristic API has gaps. The now-unconditional `_cbm` additivity lemmas lack `@[simp]`, the jump formula has no form for `HasFiniteVariation`, and integrability is missing for the zero integrator, the stopped integrator and the restricted integrand.",
+ "tool_trace": [
+  {
+   "ok": false,
+   "tool": "Bash"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/MeasureTheory/VectorMeasure/BoundedVariation/Integral.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "roadmap",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/MeasureTheory/VectorMeasure",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": ".",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/GeneralTheoryOfProcesses/README.md",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/Process/SimpleProcess/Stieltjes.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/MeasureTheory/VectorMeasure/BoundedVariation/Integral.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/Process/Variation.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/Martingale/StieltjesIntegral.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/GeneralTheoryOfProcesses/README.md",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/MeasureTheory/VectorMeasure/BoundedVariation/Iic.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/Process/Stieltjes/Pathwise.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/Process/FiniteVariation.lean",
+   "tool": "Read"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 16,
+  "successful_calls": 15,
+  "total_calls": 16,
+  "trace_truncated": false
+ },
+ "transcript_blob": "361f8f14f318e878af3961910f2fd3a751bfe642a28dc3148fe7fb9551d838e8",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 66125
+  },
+  "cache_creation_input_tokens": 66125,
+  "cache_read_input_tokens": 345291,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 18,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 6729
+    },
+    "cache_creation_input_tokens": 6729,
+    "cache_read_input_tokens": 97317,
+    "input_tokens": 2,
+    "output_tokens": 2159,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 8285,
+  "output_tokens_details": {
+   "thinking_tokens": 3444
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
