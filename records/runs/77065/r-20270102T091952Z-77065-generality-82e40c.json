@@ -1,0 +1,207 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.4193256,
+   "model": "claude-opus-5-6",
+   "returncode": 0,
+   "secs": 58.5,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 44888
+    },
+    "cache_creation_input_tokens": 44888,
+    "cache_read_input_tokens": 252788,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 12,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 31216
+      },
+      "cache_creation_input_tokens": 31216,
+      "cache_read_input_tokens": 73332,
+      "input_tokens": 4,
+      "output_tokens": 2338,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 7214,
+    "output_tokens_details": {
+     "thinking_tokens": 3361
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "api",
+ "base_ref_oid": "16d634309de641b138e0d1edf56c20e1435d608a",
+ "cli_dirty": false,
+ "cli_sha": "41d154bc9b5fcb98bbb642ef997143563b92b8ef",
+ "cost_usd": 0.419326,
+ "dedupe_key": "TauCetiProject/TauCeti|77065|ec2375795433f33c9705cd72a3520d55817cffe2|generality|claude-opus-5-6|ac4e934b5e7547bd|production|1",
+ "diff_blob": "d9943752da9f6d3cd2c853472d889655f763632ee35cc19b2952ac344b0b9cc8",
+ "diff_sha256": "d9943752da9f6d3cd2c853472d889655f763632ee35cc19b2952ac344b0b9cc8",
+ "duration_s": 58.5,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "The proof uses only `N \u2260 0`, integrality of `N` and `y.val`, and `residue_mul_eq_residue_mul_iff hval`, which already takes an arbitrary `\u03d6` (Completion.lean:831). A grep shows the only uses of the `ZMod` version are the two in `exists_sub_div_natCast_mem_adicCompletionIntegers_iff` (lines 903 and 907).",
+   "file": "TauCeti/RingTheory/DedekindDomain/AdicValuation/Completion.lean",
+   "fix": "State `theorem sub_div_mem_adicCompletionIntegers_iff_residue {\u03d6 : v.adicCompletion K} (h\u03d6 : Valued.v \u03d6 = exp (-1 : \u2124)) (x : v.adicCompletion K) (u : v.adicCompletionIntegers K) : x - u / \u03d6 \u2208 v.adicCompletionIntegers K \u2194 \u2203 hx : \u03d6 * x \u2208 v.adicCompletionIntegers K, IsLocalRing.residue _ \u27e8_, hx\u27e9 = IsLocalRing.residue _ u`. Specialise it to `\u03d6 = N`, `u = y.val` inside `exists_sub_div_natCast_mem_adicCompletionIntegers_iff`, and drop the `ZMod` version.",
+   "issue": "`sub_div_natCast_mem_adicCompletionIntegers_iff_residue` is tied to a natural-number uniformiser `N` and a numerator `y : ZMod N`. `y` enters only through `y.val`, and `N` only through `hval`. The fact holds for any `\u03d6` with `Valued.v \u03d6 = exp (-1)` and any integral numerator, which is the level of the lemma directly above it, `residue_mul_eq_residue_mul_iff`.",
+   "line": 845
+  },
+  {
+   "evidence": "A grep for `indicatorOne` together with `residueOverN` in `TauCeti/` finds no unstarred version. `ResidueOverN.lean` already has `residueOverN_apply_of_notMem`, and this PR makes it import `MulIndicator`, where `indicatorOne_mul_eq_of_forall` lives.",
+   "file": "TauCeti/NumberTheory/NumberField/CMField/AdeleStar/Residue/OverN.lean",
+   "fix": "Add `theorem indicatorOne_mul_residueOverN (y : P \u2192 ZMod N) : indicatorOne (K := E) (P : Set _) * residueOverN P N y = residueOverN P N y := indicatorOne_mul_eq_of_forall fun _ hw \u21a6 residueOverN_apply_of_notMem y hw` to `Global/Adeles/ResidueOverN.lean`. Derive the CM lemma by `rw [\u2190 star_mul', indicatorOne_mul_residueOverN]`.",
+   "issue": "`star_indicatorOne_mul_star_residueOverN` is the `star` of the basic support identity `indicatorOne P * residueOverN P N y = residueOverN P N y`. That identity needs no CM structure and holds over any number field. The PR proves only the conjugated CM special case, so the general statement is missing from the API.",
+   "line": 60
+  },
+  {
+   "evidence": "The proof uses only `hw (Or.inr h)`, so the `P` half of the union is never needed. `neighborTranslation_apply_eq_zero_of_conjPlace_notMem` (line 124) gives vanishing wherever `w.conjPlace \u2209 P`, and roadmap \u00a73.9 says `T_y` \"is supported at the conjugates of `P`\". The only use is Cosets.lean:759.",
+   "file": "TauCeti/NumberTheory/ThetaLift/Seesaw/Neighbor/Translation.lean",
+   "fix": "State it for any `S` containing the true support: `{S : Set (HeightOneSpectrum (\ud835\udcde E))} (hS : HeightOneSpectrum.conjPlace \u207b\u00b9' (P : Set _) \u2286 S) : indicatorOne (K := E) S \u2022 neighborTranslation X X'' \u03bd y = neighborTranslation X X'' \u03bd y`. Use `Set.subset_union_right` in `existsUnique_sub_neighborCosetRep_mem`, and correct the docstring to say the support is `conj P`.",
+   "issue": "`indicatorOne_smul_neighborTranslation` is stated only for the set `P \u222a conj P`, but the translation is supported on `conj P` alone. The public lemma is therefore weaker than what its proof shows, and it cannot be used for `conj P` or for any other set containing it.",
+   "line": 185
+  }
+ ],
+ "head_sha": "ec2375795433f33c9705cd72a3520d55817cffe2",
+ "merge_base_sha": "16d634309de641b138e0d1edf56c20e1435d608a",
+ "mode": "commit",
+ "model": "claude-opus-5-6",
+ "pr": 77065,
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "d19ee3ccba6ef20a8e6eb63a60781e649658c32550ee241a9639d2692b3940fe",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "requested_effort": "high",
+ "round": 1,
+ "rubric": "generality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "41d154bc9b5fcb98bbb642ef997143563b92b8ef",
+ "rubrics_version": "ac4e934b5e7547bd",
+ "run_id": "r-20270102T091952Z-77065-generality-82e40c",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2027-01-02T09:19:52Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "Three new public lemmas are stated only for a special case, or more weakly than their own proofs show. The general forms are short and the special cases follow from them.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/ShortGRH/ThetaLiftChainsAndTheSeesawIdentity/README.md",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/NumberTheory/NumberField/CMField/AdeleStar/SplitSquarefree.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/DedekindDomain/FiniteAdeleRing",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/NumberTheory/ThetaLift/Seesaw/Neighbor",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/ShortGRH/ThetaLiftChainsAndTheSeesawIdentity/README.md",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/NumberTheory/NumberField/CMField/AdeleStar/Residue/OverN.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/NumberTheory/ThetaLift/Seesaw/Neighbor/Translation.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/DedekindDomain/FiniteAdeleRing/MulIndicator.lean",
+   "tool": "Read"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 12,
+  "successful_calls": 12,
+  "total_calls": 12,
+  "trace_truncated": false
+ },
+ "transcript_blob": "2e0add3221567cf85b18c5cb401412f6c81c180b1699098d32a95d49970b74fb",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 44888
+  },
+  "cache_creation_input_tokens": 44888,
+  "cache_read_input_tokens": 252788,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 12,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 31216
+    },
+    "cache_creation_input_tokens": 31216,
+    "cache_read_input_tokens": 73332,
+    "input_tokens": 4,
+    "output_tokens": 2338,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 7214,
+  "output_tokens_details": {
+   "thinking_tokens": 3361
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
