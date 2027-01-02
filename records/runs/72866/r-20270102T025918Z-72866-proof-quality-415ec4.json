@@ -1,0 +1,207 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.4753172,
+   "model": "claude-opus-5-6",
+   "returncode": 0,
+   "secs": 61.0,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 47787
+    },
+    "cache_creation_input_tokens": 47787,
+    "cache_read_input_tokens": 459031,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 14,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 6921
+      },
+      "cache_creation_input_tokens": 6921,
+      "cache_read_input_tokens": 121811,
+      "input_tokens": 2,
+      "output_tokens": 1777,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 7226,
+    "output_tokens_details": {
+     "thinking_tokens": 3480
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "api",
+ "base_ref_oid": "390dc8c59edece4d42cf9ae8e2f84dad640013c3",
+ "cli_dirty": false,
+ "cli_sha": "41d154bc9b5fcb98bbb642ef997143563b92b8ef",
+ "cost_usd": 0.475317,
+ "dedupe_key": "TauCetiProject/TauCeti|72866|e174c106680037d28d2a6ed8da5b121412517700|proof-quality|claude-opus-5-6|ac4e934b5e7547bd|production|2",
+ "diff_blob": "4669a4eed7468a2deeb491a5113f5826eb7fd7b742dde527ece18808b925b760",
+ "diff_prompt_sha256": "253a0a6775e6e1ade2e3ffdbfe00ad281f64e7f467c28328e9d14f6fb2b0cd12",
+ "diff_prompt_truncated": true,
+ "diff_sha256": "4669a4eed7468a2deeb491a5113f5826eb7fd7b742dde527ece18808b925b760",
+ "duration_s": 61.0,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "Grep for `toTwistedDual` in Twisted.lean finds only the def (line 84) and the uses at lines 105, 106, 153 and 169, with no apply lemma. Mathlib already has `IntertwiningMap.coe_mk`, `toLinearMap_mk` and `coe_ofBijective` in RepresentationTheory/Intertwining.lean, so the lemma is immediate.",
+   "file": "TauCeti/RepresentationTheory/InvariantForm/Twisted.lean",
+   "fix": "Add a private lemma `toTwistedDual_apply : toTwistedDual h\u03b2 w = \u03b2 w` (and/or `\u21d1(toTwistedDual h\u03b2) = \u21d1\u03b2`, `(toTwistedDual h\u03b2).toLinearMap = \u03b2`). Use it with `IntertwiningMap.comp_apply`, `coe_ofBijective` and `LinearMap.flip_apply` in a `rw`/`simp` proof of the factorization, and to transfer injectivity, bijectivity and vanishing in the other two lemmas.",
+   "issue": "`toTwistedDual` is a private def with no evaluation lemma, so every use of it relies on silent unfolding. In `exists_intertwiningMap_of_bijective_flip`, the term `(LinearMap.congr_fun (e.apply_symm_apply (\u03b3.flip w'')) w).symm` typechecks only by unfolding `let e`, `IntertwiningMap.ofBijective`, `toTwistedDual`, `IntertwiningMap.comp` and two `flip`s. `hb` (line 105) is also accepted as bijectivity of `toTwistedDual _` only by defeq. The same pattern occurs in `IsIrreducible.separatingLeft_of_ne_zero` (lines 153-154: injectivity of `toTwistedDual h\u03b2` used as injectivity of `\u03b2`, and `congrArg toLinearMap h` used as `\u03b2 = 0`) and in `IsIrreducible.of_nondegenerate` (line 169: `bijective_left \u03b2` used for `toTwistedDual h\u03b2`). No comment says so.",
+   "line": 107
+  },
+  {
+   "evidence": "`MulEquiv.piUnits` is tagged `@[simps]` (Mathlib/Algebra/Group/Pi/Units.lean:22), `Units.coe_mapEquiv` is at Mathlib/Algebra/Group/Units/Equiv.lean:52, and `toLinearMapl` is `@[simps]` (Mathlib/RepresentationTheory/Intertwining.lean:671), so rewriting lemmas are available. The PR documents the same kind of step elsewhere (\"This unfolds the definition\", IsometryCentralizer.lean:204 and 213) but not here.",
+   "file": "TauCeti/RepresentationTheory/Isotypic/Commutant.lean",
+   "fix": "In Commutant.lean, rewrite with `centralizerEquiv`, `MulEquiv.trans_apply`, the `piUnits` simps lemma and `Units.coe_mapEquiv` before applying `commutantEquiv_apply_apply`. In MultiplicityPairing.lean, replace the final `rfl` by `simp`/`rw` with `LinearMap.compl\u2081\u2082_apply`, `LinearMap.flip_apply` and `IntertwiningMap.toLinearMapl_apply`. In AsGroupHom.lean, prove `h` by `ext` with `Subalgebra.mem_centralizer_iff` and `Submonoid.mem_centralizer_iff`, or add a comment explaining the defeq.",
+   "issue": "`centralizerEquiv_apply_apply` is proved by giving a term of a different statement, `commutantEquiv_apply_apply ...`. It is accepted only because `centralizerEquiv`, two `MulEquiv.trans`, `Units.mapEquiv`, `AlgEquiv.toMulEquiv` and `MulEquiv.piUnits` all unfold definitionally, and nothing documents this. Other undocumented defeq steps: `exists_forall_multiplicityPairing_apply` (Isotypic/MultiplicityPairing.lean:126) ends in a bare `rfl` through `compl\u2081\u2082`, `flip` and `toLinearMapl`; `centralizer_range_asGroupHom` (AsGroupHom.lean:51) uses `have h : (Subalgebra.centralizer ..).toSubmonoid = Submonoid.centralizer .. := rfl` across the subalgebra/submonoid wrappers.",
+   "line": 152
+  }
+ ],
+ "head_sha": "e174c106680037d28d2a6ed8da5b121412517700",
+ "merge_base_sha": "13666476219fa64669236471f7eee9801bf018c9",
+ "mode": "commit",
+ "model": "claude-opus-5-6",
+ "pr": 72866,
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "reactivation",
+ "prompt_sha256": "5fb71e07c05161c127e9476c2a06ea20af4803b9a0472f6e1ad3f9610d96f0d9",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "requested_effort": "high",
+ "round": 2,
+ "rubric": "proof-quality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "41d154bc9b5fcb98bbb642ef997143563b92b8ef",
+ "rubrics_version": "ac4e934b5e7547bd",
+ "run_id": "r-20270102T025918Z-72866-proof-quality-415ec4",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2027-01-02T02:59:18Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "Proofs are generally short and well factored. However, the Schur lemmas and several evaluation lemmas close by undocumented definitional unfolding through private definitions and wrapper equivalences, where explicit lemmas exist or are easy to state.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "diff.txt",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RepresentationTheory/Isotypic/PairedFamily.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "diff.txt",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "diff.txt",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "diff.txt",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Algebra/Subalgebra",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RepresentationTheory/InvariantForm/Twisted.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RepresentationTheory",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra/Group/Pi/Units.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RepresentationTheory/Intertwining.lean",
+   "tool": "Grep"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 13,
+  "successful_calls": 13,
+  "total_calls": 13,
+  "trace_truncated": false
+ },
+ "transcript_blob": "be7f18d2017b314b101d53450848d33f82e78de87b7f0ed045fe7bc59365874d",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 47787
+  },
+  "cache_creation_input_tokens": 47787,
+  "cache_read_input_tokens": 459031,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 14,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 6921
+    },
+    "cache_creation_input_tokens": 6921,
+    "cache_read_input_tokens": 121811,
+    "input_tokens": 2,
+    "output_tokens": 1777,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 7226,
+  "output_tokens_details": {
+   "thinking_tokens": 3480
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
