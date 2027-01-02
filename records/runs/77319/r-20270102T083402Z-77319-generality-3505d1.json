@@ -1,0 +1,209 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.4185002,
+   "model": "claude-opus-5-6",
+   "returncode": 0,
+   "secs": 59.4,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 49789
+    },
+    "cache_creation_input_tokens": 49789,
+    "cache_read_input_tokens": 197896,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 14,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 9378
+      },
+      "cache_creation_input_tokens": 9378,
+      "cache_read_input_tokens": 66279,
+      "input_tokens": 2,
+      "output_tokens": 3901,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 6496,
+    "output_tokens_details": {
+     "thinking_tokens": 2237
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "api",
+ "base_ref_oid": "16d634309de641b138e0d1edf56c20e1435d608a",
+ "cli_dirty": false,
+ "cli_sha": "41d154bc9b5fcb98bbb642ef997143563b92b8ef",
+ "cost_usd": 0.4185,
+ "dedupe_key": "TauCetiProject/TauCeti|77319|6699f3f5cebf0bd0b21bfad5ca7cb705a6068a38|generality|claude-opus-5-6|ac4e934b5e7547bd|production|1",
+ "diff_blob": "4bb8b912cc2052c2d23958c1fe99df10eab9f06938018e7a87e4a58192900f0a",
+ "diff_sha256": "4bb8b912cc2052c2d23958c1fe99df10eab9f06938018e7a87e4a58192900f0a",
+ "duration_s": 59.4,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`InnerProductSpace/SqrtRange.lean:158-180` and the new lines 78-107 both prove `hcoord` (`\u27eab i, C^{1/2} x\u27eb = \u221a(a i) * \u27eab i, x\u27eb`), then a `Mem\u2113p` coordinate family, then `b.repr.symm \u27e8_, hmem\u27e9`. The new proof only adds a case split on `a i \u2264 0`.",
+   "file": "TauCeti/Analysis/InnerProductSpace/HilbertBasis/SqrtRange.lean",
+   "fix": "Put the general criterion in the `HilbertBasis` section of `InnerProductSpace/SqrtRange.lean`. Derive the positive-entry lemma from it in a line or two (the clause for `a i \u2264 0` is vacuous), or delete that lemma and use the general one in `FeldmanHajek/Diagonal.lean:63`.",
+   "issue": "`HilbertBasis.mem_sqrtRange_iff` strictly generalizes the existing `ContinuousLinearMap.mem_sqrtRange_iff_summable_of_apply_self_eq_smul` (the case `0 < a i`). That special case keeps its own full proof with the same argument, so the library has two independent proofs of Picard's criterion, and the special case is not derived from the general one.",
+   "line": 78
+  },
+  {
+   "evidence": "`InnerProductSpace/SqrtRange.lean:185-188` proves `C\u2081.sqrtRange \u2264 C\u2082.sqrtRange \u2194 \u2203 K, \u2200 i, a\u2081 i \u2264 K * a\u2082 i` for positive diagonal operators. Grep finds `.sqrtRange_le_sqrtRange` from this file used only at `FeldmanHajek/Diagonal.lean:88-89`, and no remaining use of the iff. The docstring of `sqrtRange` says it \"is meant for positive `C`\".",
+   "file": "TauCeti/Analysis/InnerProductSpace/HilbertBasis/SqrtRange.lean",
+   "fix": "Delete this theorem. In `FeldmanHajek/Diagonal.lean:88-89` use the existing iff with `isPositive_centeredCovariance \u03bc id` and `isPositive_centeredCovariance \u03bd id`, as the replaced proof did: `(hC\u2081.sqrtRange_le_sqrtRange_iff_of_apply_self_eq_smul b hC\u2082 h\u2081 h\u2082).2 \u27e8K\u2082, hle\u2081\u27e9`, and symmetrically.",
+   "issue": "`HilbertBasis.sqrtRange_le_sqrtRange` is a one-directional parallel to the existing iff `ContinuousLinearMap.IsPositive.sqrtRange_le_sqrtRange_iff_of_apply_self_eq_smul`. Its only extra generality is negative entries of `C`, which no use or roadmap target needs: both uses are for covariance operators, which are positive. The PR also leaves the stronger iff with no callers.",
+   "line": 111
+  },
+  {
+   "evidence": "After `rw [centeredCovariance_def] at h` and `set \u03ba := \u03bc.map ...`, every step (lines 105-123) uses only `\u03ba`, through `covarianceOperator_of_not_memLp` and `covarianceOperator_inner`. Mathlib states both for an arbitrary measure, so no measurability of `X` is needed.",
+   "file": "TauCeti/Probability/Moments/CenteredCovariance.lean",
+   "fix": "State it for `{\u03bc : Measure \u03a9} {X : \u03a9 \u2192 H}` with `(h : \u2200 i, centeredCovariance \u03bc X (b i) = a i \u2022 b i) : Countable \u03b9`. Alternatively, prove it for `covarianceOperator \u03bd` with `\u03bd : Measure H` and deduce the centered version through `centeredCovariance_def`. Update the module docstring entry at lines 41-43.",
+   "issue": "`HilbertBasis.countable_of_centeredCovariance_apply_eq_smul` is restricted to `\u03bc : Measure H` and `X = id`. The general results in this file are stated for a random element `X : \u03a9 \u2192 H`, and this proof never uses `X = id`. As stated, it does not apply directly to the covariance of a random element.",
+   "line": 99
+  },
+  {
+   "evidence": "The ingredients are already available over `\ud835\udd5c`: `cfc_sqrt_apply` and `ker_cfc_sqrt_eq_bot_iff` in this file, and `isSelfAdjoint_of_apply_self_eq_smul` with real entries (used over `\ud835\udd5c` at `InnerProductSpace/SqrtRange.lean:161`). The related `re_inner_comp_adjoint_sub_starProjection_add_sq_norm_pos` (`DouglasFactorization.lean:205`) is also stated over `\ud835\udd5c`.",
+   "file": "TauCeti/Analysis/InnerProductSpace/HilbertBasis/SqrtRange.lean",
+   "fix": "Use the section variables: `{C\u2081 C\u2082 S : E \u2192L[\ud835\udd5c] E}`, `h\u2081 : \u2200 i, C\u2081 (b i) = (a\u2081 i : \ud835\udd5c) \u2022 b i`, `h\u2082` likewise, and conclusion `... (b i) = ((a\u2082 i / a\u2081 i - 1 : \u211d) : \ud835\udd5c) \u2022 b i`. Then specialize to `\u211d` in `FeldmanHajek/Diagonal.lean`.",
+   "issue": "`HilbertBasis.comp_adjoint_sub_starProjection_apply` is stated only over `\u211d`. It redeclares `H`, `\u03b9` and `b` to do so, although the file's variables are over `RCLike \ud835\udd5c` and every other theorem in the file is stated over `\ud835\udd5c`. Nothing in the statement or the argument is specific to `\u211d`.",
+   "line": 133
+  }
+ ],
+ "head_sha": "6699f3f5cebf0bd0b21bfad5ca7cb705a6068a38",
+ "merge_base_sha": "16d634309de641b138e0d1edf56c20e1435d608a",
+ "mode": "commit",
+ "model": "claude-opus-5-6",
+ "pr": 77319,
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "reactivation",
+ "prompt_sha256": "e4cae69661a3137bc290ff82f4d50f3bce4a6bd71ff5b70b49d7137e23e2a2fc",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "requested_effort": "high",
+ "round": 1,
+ "rubric": "generality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "41d154bc9b5fcb98bbb642ef997143563b92b8ef",
+ "rubrics_version": "ac4e934b5e7547bd",
+ "run_id": "r-20270102T083402Z-77319-generality-3505d1",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2027-01-02T08:34:02Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "The main criterion is at the right level, but the PR re-proves existing square-root range results in parallel with their special cases. Two supporting lemmas are also stated more narrowly than their proofs and neighbours allow.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/Moments/CenteredCovariance.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/InnerProductSpace/HilbertBasis/SqrtRange.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": ".",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/InnerProductSpace",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/Moments/Covariance",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Probability/Moments",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/InnerProductSpace/SqrtRange.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Probability/Moments/CovarianceBilin.lean",
+   "tool": "Grep"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 11,
+  "successful_calls": 11,
+  "total_calls": 11,
+  "trace_truncated": false
+ },
+ "transcript_blob": "8d5f98d9457ee1e3560180c1f35299d693e020d4b75877106993334352aba67e",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 49789
+  },
+  "cache_creation_input_tokens": 49789,
+  "cache_read_input_tokens": 197896,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 14,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 9378
+    },
+    "cache_creation_input_tokens": 9378,
+    "cache_read_input_tokens": 66279,
+    "input_tokens": 2,
+    "output_tokens": 3901,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 6496,
+  "output_tokens_details": {
+   "thinking_tokens": 2237
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
