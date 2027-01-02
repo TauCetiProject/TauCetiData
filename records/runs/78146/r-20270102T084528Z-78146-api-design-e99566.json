@@ -1,0 +1,224 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.456313,
+   "model": "claude-opus-5-6",
+   "returncode": 0,
+   "secs": 61.5,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 48522
+    },
+    "cache_creation_input_tokens": 48522,
+    "cache_read_input_tokens": 303195,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 16,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 7588
+      },
+      "cache_creation_input_tokens": 7588,
+      "cache_read_input_tokens": 89224,
+      "input_tokens": 4,
+      "output_tokens": 2555,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 7650,
+    "output_tokens_details": {
+     "thinking_tokens": 3487
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "api",
+ "base_ref_oid": "5434c912132b5018c8595730abaa13164a69a990",
+ "cli_dirty": false,
+ "cli_sha": "41d154bc9b5fcb98bbb642ef997143563b92b8ef",
+ "cost_usd": 0.456313,
+ "dedupe_key": "TauCetiProject/TauCeti|78146|9b1ccdd9d88f6c353776a03b9ba153a41a009ed1|api-design|claude-opus-5-6|ac4e934b5e7547bd|production|1",
+ "diff_blob": "048e283098f432554334c6a81dfcfcf96cff71740e3ada5a60bcb02e1a3af7bb",
+ "diff_sha256": "048e283098f432554334c6a81dfcfcf96cff71740e3ada5a60bcb02e1a3af7bb",
+ "duration_s": 61.5,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`GL2/Borel/Cohomology/Vanishing.lean:211-217` proves `hv : symToPoly k v = P` by hand with `congrArg Subtype.val (LinearEquiv.apply_symm_apply ...)`. Grep for `symPolyEquiv` finds no lemma about `.symm`, and `range_symToPoly` has no hits.",
+   "file": "TauCeti/LinearAlgebra/SymmetricPower/FinTwo.lean",
+   "fix": "Add `@[simp] theorem symToPoly_symPolyEquiv_symm (k) (P : Polynomial.degreeLE E k) : symToPoly k ((symPolyEquiv k).symm P) = P` and `range_symToPoly : LinearMap.range (symToPoly k) = Polynomial.degreeLE E k`. Use the first in `exists_unipotent_coboundary`.",
+   "issue": "`symPolyEquiv` is public but has no lemma for its inverse. Nothing states that `symToPoly k ((symPolyEquiv k).symm P) = P`, or that the range of `symToPoly` is `degreeLE E k`. A consumer building a symmetric tensor from a polynomial must re-derive this from `symToPoly_apply`.",
+   "line": 248
+  },
+  {
+   "evidence": "`injective_map_unipotent_range` in `Vanishing.lean` proves `hinjU` inline from `coe_unipotentToBorel` and `injective_upperRightHom`. `GL2Borel.unipotentHom_injective` exists at Borel.lean:359. Grep for `unipotentToBorel_injective|torusToBorel_injective` has no hits.",
+   "file": "TauCeti/LinearAlgebra/Matrix/GeneralLinearGroup/Borel.lean",
+   "fix": "Add public `unipotentToBorel_injective` and `torusToBorel_injective` next to the coercion lemmas, and replace the inline `hinjU` argument with the former.",
+   "issue": "`unipotentToBorel` and `torusToBorel` (line 628) are described as the unipotent and diagonal inclusions, but neither has an injectivity lemma. The downstream proof has to re-derive injectivity of `unipotentToBorel` through matrix coercions. The ambient `GL2Borel.unipotentHom` already has this lemma.",
+   "line": 646
+  },
+  {
+   "evidence": "Grep for `borelSubgroup_mono|borelSubgroup_le` in the GeneralLinearGroup and GL2 directories has no hits. The only containment lemma is the special case `borelSubgroup_diagTorusSL2_le_range_toGL`, and `borelSubgroup_top` has no attribute.",
+   "file": "TauCeti/LinearAlgebra/Matrix/GeneralLinearGroup/Borel.lean",
+   "fix": "Add `borelSubgroup_le_GL2Borel` and `borelSubgroup_mono : T \u2264 T' \u2192 borelSubgroup T \u2264 borelSubgroup T'`, and tag `borelSubgroup_top` with `@[simp]`.",
+   "issue": "`borelSubgroup T` lacks its basic order API. There is no `borelSubgroup T \u2264 GL2Borel F` and no monotonicity in `T`, although the main theorem `subsingleton_H1_of_borel_le` takes a containment `borelSubgroup T \u2264 G`. Also, `borelSubgroup_top` (line 747) is the normal-form evaluation at `\u22a4` but is not `@[simp]`.",
+   "line": 606
+  },
+  {
+   "evidence": "Grep for `binaryFormToPoly` shows only `binaryFormToPoly_apply` and `binaryFormToPoly_polynomialMonomial`. The parallel `symToPoly` has `symToPoly_coeff`, `natDegree_symToPoly_le` and `symToPoly_injective`, and `binaryFormCoeffEquiv_apply` (line 189) already gives the coordinates needed.",
+   "file": "TauCeti/RingTheory/MvPolynomial/BinaryMonomial.lean",
+   "fix": "Add `binaryFormToPoly_coeff` (for `i \u2264 k`, the coefficient of `P` at `single 0 (k - i) + single 1 i`; otherwise `0`), `natDegree_binaryFormToPoly_le` and `binaryFormToPoly_injective`. Tag the monomial evaluation lemma `@[simp]`.",
+   "issue": "`binaryFormToPoly` has only its defining equation and its value on monomials. The docstring says the result has degree at most `k`, but no lemma states this. There is also no coefficient formula and no injectivity lemma, so consumers must unfold to `aeval`. The evaluation lemma `binaryFormToPoly_polynomialMonomial` (line 240) is not `@[simp]`, unlike its counterpart `symToPoly_symFinTwoMonomial`.",
+   "line": 223
+  }
+ ],
+ "head_sha": "9b1ccdd9d88f6c353776a03b9ba153a41a009ed1",
+ "merge_base_sha": "5434c912132b5018c8595730abaa13164a69a990",
+ "mode": "commit",
+ "model": "claude-opus-5-6",
+ "pr": 78146,
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "68d0527203c4f1900c18d77aac235815388b7c575c6c9da3c93b4fddd861f03d",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "requested_effort": "high",
+ "round": 1,
+ "rubric": "api-design",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "41d154bc9b5fcb98bbb642ef997143563b92b8ef",
+ "rubrics_version": "ac4e934b5e7547bd",
+ "run_id": "r-20270102T084528Z-78146-api-design-e99566",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2027-01-02T08:45:28Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "Bodies are hidden and no compatibility layer remains. However, `symPolyEquiv`, `unipotentToBorel`/`torusToBorel`, `binaryFormToPoly` and `borelSubgroup` lack characteristic lemmas, and `Vanishing.lean` already re-proves two of them inline.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/Matrix/GeneralLinearGroup/Borel.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "roadmap",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RepresentationTheory/GL2/Borel/Resonance.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/Polynomial/DegreeLT.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/MvPolynomial/BinaryMonomial.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "roadmap",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/SymmetricPower/FinTwo.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/ArithmeticGaloisRepresentations/README.md",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RepresentationTheory/GL2/Borel/Resonance.lean",
+   "tool": "Read"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 14,
+  "successful_calls": 14,
+  "total_calls": 14,
+  "trace_truncated": false
+ },
+ "transcript_blob": "79aa54f35fab561f74eed10c612780a91f4af8a70d578aad28a862d2afddbaa4",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 48522
+  },
+  "cache_creation_input_tokens": 48522,
+  "cache_read_input_tokens": 303195,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 16,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 7588
+    },
+    "cache_creation_input_tokens": 7588,
+    "cache_read_input_tokens": 89224,
+    "input_tokens": 4,
+    "output_tokens": 2555,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 7650,
+  "output_tokens_details": {
+   "thinking_tokens": 3487
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}

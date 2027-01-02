@@ -1,0 +1,346 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 1.5993036,
+   "model": "claude-opus-5-6",
+   "returncode": 0,
+   "secs": 100.5,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 227868
+    },
+    "cache_creation_input_tokens": 227868,
+    "cache_read_input_tokens": 990918,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 20,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 5199
+      },
+      "cache_creation_input_tokens": 5199,
+      "cache_read_input_tokens": 225978,
+      "input_tokens": 2,
+      "output_tokens": 2110,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 13085,
+    "output_tokens_details": {
+     "thinking_tokens": 4107
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "api",
+ "base_ref_oid": "5434c912132b5018c8595730abaa13164a69a990",
+ "cli_dirty": false,
+ "cli_sha": "41d154bc9b5fcb98bbb642ef997143563b92b8ef",
+ "cost_usd": 1.599304,
+ "dedupe_key": "TauCetiProject/TauCeti|78146|9b1ccdd9d88f6c353776a03b9ba153a41a009ed1|reuse|claude-opus-5-6|ac4e934b5e7547bd|production|1",
+ "diff_blob": "048e283098f432554334c6a81dfcfcf96cff71740e3ada5a60bcb02e1a3af7bb",
+ "diff_sha256": "048e283098f432554334c6a81dfcfcf96cff71740e3ada5a60bcb02e1a3af7bb",
+ "duration_s": 100.5,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "TauCeti/GroupTheory/Index/Basic.lean:703: `theorem isUnit_natCard_subgroup {k G} [Semiring k] [Group G] (S : Subgroup G) (hG : IsUnit (Nat.card G : k)) : IsUnit (Nat.card S : k)`. Card.lean does not import that file, and the PR's Q2 list does not mention the lemma.",
+   "file": "TauCeti/FieldTheory/Finite/Card.lean",
+   "fix": "Import `TauCeti.GroupTheory.Index.Basic` and replace the proof body with `isUnit_natCard_subgroup T (by have h := (natCast_natCard_units_ne_zero F).isUnit.map \u03c6; rw [map_natCast] at h; rw [Nat.card_prod, Nat.cast_mul]; exact h.mul h)`. Alternatively, drop the lemma and use this at its two call sites in `Vanishing.lean`.",
+   "issue": "`isUnit_natCard_subgroup_units` re-proves the general `TauCeti.isUnit_natCard_subgroup` (if `Nat.card G` is a unit in `k`, so is the order of any subgroup) for the special case `G = F\u02e3 \u00d7 F\u02e3`. It redoes the divisibility and `isUnit_of_dvd_unit` argument by hand, and transports nonvanishing along `\u03c6` manually.",
+   "line": 275
+  },
+  {
+   "evidence": "Mathlib/LinearAlgebra/Basis/Defs.lean:573 defines `Basis.equiv` as `b.repr.trans (b'.reindex e.symm).repr.symm`, and line 200 is `reindex_refl`. Mathlib/RingTheory/Polynomial/Basic.lean:112 is `degreeLTEquiv (n) : degreeLT R n \u2243\u2097[R] Fin n \u2192 R`. The proof of `natDegree_symToPoly_le` uses only `symToPoly_apply` and `mem_degreeLE`, so it can come first.",
+   "file": "TauCeti/LinearAlgebra/SymmetricPower/FinTwo.lean",
+   "fix": "Define `symPolyEquiv` as `(symFinTwoBasis E k).equivFun \u226a\u226b\u2097 (Polynomial.degreeLTEquiv E (k + 1)).symm \u226a\u226b\u2097 LinearEquiv.ofEq _ _ degreeLT_succ_eq_degreeLE`, so the in-range case is `LinearEquiv.apply_symm_apply`. Or keep `Basis.equiv` and get `hrepr` by unfolding it with `Basis.reindex_refl`. Move `natDegree_symToPoly_le` above `symToPoly_coeff` and close the other branch with `Polynomial.coeff_eq_zero_of_natDegree_lt`. In Vanishing.lean, prove `hzero` by `simp [symToPoly_coeff, hm]`.",
+   "issue": "`symToPoly_coeff` re-derives existing facts. Its `hrepr` step expands `v` in the basis to show that `Basis.equiv` preserves coordinates, which holds by construction. Its `m > k` branch re-proves the degree bound that `natDegree_symToPoly_le` states just below. The same vanishing above degree `k` is proved again as `hzero` in `exists_unipotent_coboundary` (Cohomology/Vanishing.lean), although `symToPoly_coeff` already gives it.",
+   "line": 272
+  },
+  {
+   "evidence": "Mathlib/Algebra/Module/Submodule/LinearMap.lean:140 `LinearMap.domRestrict`; Mathlib/Algebra/Group/Submonoid/Operations.lean:791 `MonoidHom.codRestrict`. The `aeval ![1, X]` form appears at TauCeti/Algebra/Polynomial/Cubic/BinaryForm.lean:150, TauCeti/InformationTheory/Coding/Weight/Enumerator.lean:213 and TauCeti/RingTheory/Subring/FactoriallyClosed.lean:308.",
+   "file": "TauCeti/RingTheory/MvPolynomial/BinaryMonomial.lean",
+   "fix": "Define `binaryFormToPoly k := (MvPolynomial.aeval ![1, Polynomial.X]).toLinearMap.domRestrict (homogeneousSubmodule (Fin 2) E k)` and state `binaryFormToPoly_apply` with `![1, Polynomial.X]`. Define `torusToBorel T := ((GL2Borel F).subtype.comp (GL2Borel.torusHom.comp T.subtype)).codRestrict (borelSubgroup T) h`, where `h` is the existing membership proof.",
+   "issue": "`binaryFormToPoly` hand-builds a `LinearMap` (`toFun`/`map_add'`/`map_smul'`) that is just the restriction of the algebra map `MvPolynomial.aeval ![1, X]`, and writes the substitution as an `if i = 0` function instead of the `![1, X]` form used elsewhere in the library. Same pattern: `GL2.torusToBorel` (LinearAlgebra/Matrix/GeneralLinearGroup/Borel.lean:628) hand-builds a `MonoidHom` that is a codomain restriction of `GL2Borel.torusHom`.",
+   "line": 223
+  }
+ ],
+ "head_sha": "9b1ccdd9d88f6c353776a03b9ba153a41a009ed1",
+ "merge_base_sha": "5434c912132b5018c8595730abaa13164a69a990",
+ "mode": "commit",
+ "model": "claude-opus-5-6",
+ "pr": 78146,
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "229be2fe4ac02bd425d3177aaa08b0627cde2fcf03152d6767e86b428aabcedf",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "requested_effort": "high",
+ "round": 1,
+ "rubric": "reuse",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "41d154bc9b5fcb98bbb642ef997143563b92b8ef",
+ "rubrics_version": "ac4e934b5e7547bd",
+ "run_id": "r-20270102T084347Z-78146-reuse-560906",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2027-01-02T08:43:47Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "The Borel, resonance and vanishing material is new and mostly reuses existing API. Three places re-derive located results: the torus-order unit lemma, the coefficient formula for `symToPoly`, and the hand-built bundled maps.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RepresentationTheory/Homological",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/Matrix/GeneralLinearGroup/Borel.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RepresentationTheory/Homological/GroupCohomology/Functoriality.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RepresentationTheory",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RepresentationTheory/Homological/GroupCohomology",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "tool": "Glob"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RingTheory/MvPolynomial/BinaryMonomial.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/LinearAlgebra/SymmetricPower/FinTwo.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/Basis",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/Polynomial/DegreeLT.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RepresentationTheory/GL2/Borel/Resonance.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RepresentationTheory/Homological/GroupCohomology/Corestriction.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RepresentationTheory/Homological",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RepresentationTheory",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/Basis",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RepresentationTheory/Homological/GroupCohomology/Cocycle",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RepresentationTheory/Homological/GroupCohomology/Cocycle",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/GroupTheory/Index/Basic.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/FieldTheory/Finite/Card.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 43,
+  "successful_calls": 43,
+  "total_calls": 43,
+  "trace_truncated": true
+ },
+ "transcript_blob": "8545362594e5a75f59cac59a43722fcae86ba34c067e28877d338b40d392eb40",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 227868
+  },
+  "cache_creation_input_tokens": 227868,
+  "cache_read_input_tokens": 990918,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 20,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 5199
+    },
+    "cache_creation_input_tokens": 5199,
+    "cache_read_input_tokens": 225978,
+    "input_tokens": 2,
+    "output_tokens": 2110,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 13085,
+  "output_tokens_details": {
+   "thinking_tokens": 4107
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
