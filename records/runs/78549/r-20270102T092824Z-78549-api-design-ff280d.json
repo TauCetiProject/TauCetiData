@@ -1,0 +1,272 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.664423,
+   "model": "claude-opus-5-6",
+   "returncode": 0,
+   "secs": 96.9,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 78806
+    },
+    "cache_creation_input_tokens": 78806,
+    "cache_read_input_tokens": 421665,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 20,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 8617
+      },
+      "cache_creation_input_tokens": 8617,
+      "cache_read_input_tokens": 104006,
+      "input_tokens": 2,
+      "output_tokens": 2671,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 9299,
+    "output_tokens_details": {
+     "thinking_tokens": 3528
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "api",
+ "base_ref_oid": "390dc8c59edece4d42cf9ae8e2f84dad640013c3",
+ "cli_dirty": false,
+ "cli_sha": "41d154bc9b5fcb98bbb642ef997143563b92b8ef",
+ "cost_usd": 0.664423,
+ "dedupe_key": "TauCetiProject/TauCeti|78549|43885a95af2e6081bd0483b5dc20f80200dbb871|api-design|claude-opus-5-6|ac4e934b5e7547bd|production|1",
+ "diff_blob": "81a8b1b3805ec0482905a3ad90fcd4fc2cc1b6f236d84183ace5a81fbbf72b66",
+ "diff_sha256": "81a8b1b3805ec0482905a3ad90fcd4fc2cc1b6f236d84183ace5a81fbbf72b66",
+ "duration_s": 96.9,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "The file opens with plain `public section` (line 44), so def bodies are hidden. `CodedRat.field` and `CodedRat.linearOrder` (Rat/Field.lean:463, 530) both use `@[expose, instance_reducible]`. The roadmap's Suggested.lean says the `Preorder` must reuse these instances to avoid diamonds.",
+   "file": "TauCeti/SecondOrderArithmetic/Numbers/Real.lean",
+   "fix": "Mark it `@[expose, instance_reducible]`, as the sibling structures are.",
+   "issue": "`CodedReal.preorder` is `@[instance_reducible]` but not exposed, and no lemma identifies its `\u2264`/`<` with `instLE`/`instLT`. In another module, after `let := preorder hB hI hpow`, Mathlib order lemmas produce `\u2264`/`<` from an opaque `Preorder` that cannot be unified with the global instances used by every `CodedReal` lemma.",
+   "line": 587
+  },
+  {
+   "evidence": "`le_total` (line 526) already derives this form inline with `rw [le_iff_approx ..] at h; push Not at h`. Roadmap \u00a74.2 lists `x <_\u211d y` as `\u03a3\u2070\u2081`, which is this existential form.",
+   "file": "TauCeti/SecondOrderArithmetic/Numbers/Real.lean",
+   "fix": "Add `lt_iff_approx : x < y \u2194 \u2203 k pk, L2.IsPowTwo k pk \u2227 2 / ofNat pk < y.approx k - x.approx k`, and use it in `le_total`.",
+   "issue": "Strict order has no `approx` characterization. `\u2264`, `Eq` and `DistLeInv` have `le_iff_approx`, `eq_iff_approx` and `distLeInv_iff_approx`, but `<` has only the negation `lt_def`, so every consumer must redo the negation push to get a separation witness.",
+   "line": 321
+  },
+  {
+   "evidence": "The only `DistLeInv` results are `distLeInv_def`, `_symm`, `_iff_approx`, `_of_eq` and `eq_iff_forall_distLeInv`. Roadmap \u00a74.3 defines `ConvergesTo` through `DistLeInv`, so invariance of limits under `=_\u211d` needs the congruence.",
+   "file": "TauCeti/SecondOrderArithmetic/Numbers/Real.lean",
+   "fix": "Add `distLeInv_congr` (from `x.Eq x'` and `y.Eq y'`, under `hpow`) and, for `0 < p`, `ofRat_distLeInv_iff : (ofRat q\u2081).DistLeInv (ofRat q\u2082) p \u2194 |q\u2081 - q\u2082| \u2264 (ofNat p)\u207b\u00b9`.",
+   "issue": "`DistLeInv` lacks its interaction with the other notions in this file. There is no congruence under `CodedReal.Eq`, although `le_congr` and `lt_congr` exist, and no `ofRat` characterization, although `\u2264`, `<` and `Eq` each have one.",
+   "line": 328
+  },
+  {
+   "evidence": "`ofRat` (lines 639-657) proves all the fields inline from `hconst.graph`. Roadmap \u00a74.2 packages a coded real as a function `x : N \u2192 \u211a` and next defines `+`, `-`, `\u00b7` and `\u207b\u00b9` termwise on approximants.",
+   "file": "TauCeti/SecondOrderArithmetic/Numbers/Real.lean",
+   "fix": "Add `isCodedFun_approx : M.IsCodedFun (codedUniv hCA) fun k => (x.approx k).val`. Add a constructor from `f : N \u2192 CodedRat N` with `IsCodedFun` and `|f k - f (k+i)| \u2264 (ofNat pk)\u207b\u00b9`, with a `@[simp]` `approx` lemma, and define `ofRat` through it.",
+   "issue": "`CodedReal` has no introduction or elimination API linking it to coded functions. Nothing states that `k \u21a6 (x.approx k).val` is an `IsCodedFun`, and nothing builds a real from a coded `CodedRat`-valued function with the fast-Cauchy bound. Each later operation must re-prove `mem_pair`, `unique_approx` and the raw `cauchy` field by hand, as `ofRat` does.",
+   "line": 260
+  },
+  {
+   "evidence": "PowTwo.lean has `IsPowTwo.lt` (line 218) but only the `RCA0`-level `powTwo_pos` (line 282), which repeats the same `lt_of_le_of_lt \u2026 zero_le` proof. None of the three statements mentions reals.",
+   "file": "TauCeti/SecondOrderArithmetic/Numbers/Real.lean",
+   "fix": "Make them public in their home files: `IsPowTwo.pos` beside `IsPowTwo.lt` in PowTwo.lean (and use it in `powTwo_pos`), and `CodedRat.exists_ratRep` and `CodedRat.ofNat_two` in Rat/Field.lean.",
+   "issue": "General facts about earlier files' objects are hidden as `private` here. `isPowTwo_pos` is a basic `IsPowTwo` lemma, and callers need it to supply `0 < p` to the public `ratDiffLeTwoInv_iff_codedRat` and `ratDistLeInv_iff_codedRat`. Also affected: `exists_ratRep_codedRat` (line 91), the basic `RatRep` eliminator for `CodedRat`, and `ofNat_two_eq` (line 96), a `CodedRat.ofNat` numeral lemma.",
+   "line": 157
+  },
+  {
+   "evidence": "The neighbouring `ofRat_toCodedSet` and `ofRat_approx` are `@[simp]`, as is the new `CodedRat.ofNat_pos`. Each of the three strictly removes `ofRat` from the goal, so none can loop.",
+   "file": "TauCeti/SecondOrderArithmetic/Numbers/Real.lean",
+   "fix": "Tag all three `@[simp]`. The `hpow` side condition can be discharged from context or a supplied hypothesis.",
+   "issue": "The embedding's normal-form lemmas `ofRat_le_iff`, `ofRat_eq_iff` (line 692) and `ofRat_lt_iff` (line 700) are not `@[simp]`, so `simp` does not reduce comparisons of embedded rationals to comparisons in `CodedRat N`.",
+   "line": 672
+  }
+ ],
+ "head_sha": "43885a95af2e6081bd0483b5dc20f80200dbb871",
+ "merge_base_sha": "390dc8c59edece4d42cf9ae8e2f84dad640013c3",
+ "mode": "commit",
+ "model": "claude-opus-5-6",
+ "pr": 78549,
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "2b9e4aec32dc2b8968a9593b363f078872b74c8341f05db34aa0365075bfbea9",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "requested_effort": "high",
+ "round": 1,
+ "rubric": "api-design",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "41d154bc9b5fcb98bbb642ef997143563b92b8ef",
+ "rubrics_version": "ac4e934b5e7547bd",
+ "run_id": "r-20270102T092824Z-78549-api-design-ff280d",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2027-01-02T09:28:24Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "The `preorder` structure cannot be connected to `instLE`/`instLT` downstream, and strict order, `DistLeInv` and the coded-function view of `CodedReal` lack characteristic lemmas. Some general lemmas are also hidden as `private`, and the `ofRat` order lemmas lack `@[simp]`.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti/SecondOrderArithmetic/Numbers/PowTwo.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/SecondOrderArithmetic/Numbers/Rat",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": false,
+   "target": "<not-found>",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "tool": "Glob"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/SecondOrderArithmetic/README.md",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/SecondOrderArithmetic/Suggested.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/SecondOrderArithmetic/Numbers/PowTwo.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/SecondOrderArithmetic",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/SecondOrderArithmetic/Numbers/Rat/Field.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/SecondOrderArithmetic/README.md",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/SecondOrderArithmetic/Suggested.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/SecondOrderArithmetic",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/SecondOrderArithmetic/Numbers",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib",
+   "tool": "Grep"
+  },
+  {
+   "ok": false,
+   "target": "<outside-workspace>",
+   "tool": "Glob"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/SecondOrderArithmetic/Numbers/Real.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/SecondOrderArithmetic/Numbers",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/SecondOrderArithmetic",
+   "tool": "Grep"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 21,
+  "successful_calls": 19,
+  "total_calls": 21,
+  "trace_truncated": false
+ },
+ "transcript_blob": "d239df126a079716d6c16ee77eeca6c61b9f50953802b8b5104c7739f1c435e5",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 78806
+  },
+  "cache_creation_input_tokens": 78806,
+  "cache_read_input_tokens": 421665,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 20,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 8617
+    },
+    "cache_creation_input_tokens": 8617,
+    "cache_read_input_tokens": 104006,
+    "input_tokens": 2,
+    "output_tokens": 2671,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 9299,
+  "output_tokens_details": {
+   "thinking_tokens": 3528
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
