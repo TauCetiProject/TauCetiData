@@ -1,0 +1,190 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.389092,
+   "model": "claude-opus-5-6",
+   "returncode": 0,
+   "secs": 60.5,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 39285
+    },
+    "cache_creation_input_tokens": 39285,
+    "cache_read_input_tokens": 246695,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 12,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 6066
+      },
+      "cache_creation_input_tokens": 6066,
+      "cache_read_input_tokens": 86351,
+      "input_tokens": 2,
+      "output_tokens": 2256,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 7164,
+    "output_tokens_details": {
+     "thinking_tokens": 3403
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "api",
+ "base_ref_oid": "390dc8c59edece4d42cf9ae8e2f84dad640013c3",
+ "cli_dirty": false,
+ "cli_sha": "41d154bc9b5fcb98bbb642ef997143563b92b8ef",
+ "cost_usd": 0.389092,
+ "dedupe_key": "TauCetiProject/TauCeti|72921|eeeb9bcca52c280824b40d81fb87f0502722c2d0|proof-quality|claude-opus-5-6|ac4e934b5e7547bd|production|1",
+ "diff_blob": "2a33599cbb84e2d5fca16ac96fffe92f9651a8529b9fac91709cadc92e0632d0",
+ "diff_sha256": "2a33599cbb84e2d5fca16ac96fffe92f9651a8529b9fac91709cadc92e0632d0",
+ "duration_s": 60.5,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "The sibling proofs already use the explicit form: PureInnerTwist/Automorphism.lean:118-123 closes the same two goals with `simp only [Groupoid.isoEquivHom_symm_apply_hom, homOfPoint_point, ...]`, and RigidInnerTwist/Basic.lean:297-307 proves `Hom.map_id`/`Hom.map_comp` with `apply hom_ext; simp only [Hom.map_point, id_point]` and `[Hom.map_point, comp_point]`. In this PR `ofPureFunctor_map_point` is stated only after the functor, so its laws cannot use it.",
+   "file": "TauCeti/Algebra/AlgebraicGroup/AlgebraicInnerTwist/Cohomology.lean",
+   "fix": "Rewrite with the existing lemmas. (1) Define the map on morphisms first (as `RigidInnerTwist.Hom.map` does), prove its `point` lemma, then use `apply hom_ext; simp only [<point lemma>, id_point, RigidInnerTwist.id_point]`, and likewise with the two `comp_point` lemmas. (2) Use `simp only [Groupoid.isoEquivHom_symm_apply_hom, homOfPoint_point]` after the `ext1` steps. (3) Normalize the composite with `simpa only` using `LinearMap.comp_apply`, `LinearMap.restrictScalars_apply`, `Module.Basis.coord_apply`, `AlgHom.toLinearMap_apply` and `TensorProduct.mk_apply`. If a step cannot avoid the unfolding, add a comment saying why.",
+   "issue": "Undocumented definitional equality across wrappers. (1) `ofPureFunctor`: `map_id P := hom_ext (RigidInnerTwist.id_point P)` and `map_comp a b := hom_ext (RigidInnerTwist.comp_point a b)` supply equations about `RigidInnerTwist.Hom.point` where the goals concern `AlgebraicInnerTwist.Hom.point`. They typecheck only by unfolding the new `Hom` structure literal and the identity/composition of the `CategoryStruct (AlgebraicInnerTwist S H)` instance. (2) `autStabilizerEquiv` in AlgebraicInnerTwist/Automorphism.lean: `left_inv` (`exact hom_ext (homOfPoint_point ..)`) and `right_inv` (`exact homOfPoint_point ..`) unfold `Aut.of`, `(Groupoid.isoEquivHom P P).symm` and the surrounding `toFun`/`invFun` silently. (3) `eq_of_forall_rTensor_laurentEval_apply_eq` in Polynomial/Laurent/Detection.lean: the final `exact map_laurentTensorCoeff_eq_of_forall_rTensor_laurentEval_apply_eq ..` identifies `(g.toLinearMap \u2218\u2097 (b.coord j).restrictScalars R \u2218\u2097 TensorProduct.mk R K M 1) _` with `g (b.repr (1 \u2297\u209c _) j)` by unfolding `LinearMap.comp`, `restrictScalars` and `Basis.coord`.",
+   "line": 268
+  },
+  {
+   "evidence": "Both proofs run `FixedPoints.mem_subgroup`, `forall_congr'`, the twisted-action formula for `\u03c8`, injectivity of `\u03c8` on points, then `mul_inv` cancellation. The PR already routes `pointsEquiv_smul` and `smul_mapOver_iso_hom` through the shared `smul_mapOver_hom`, but stops short of this step. A grep of TauCeti/Algebra/AlgebraicGroup for `mapOver` with `FixedPoints` on the same line finds only these two statements.",
+   "file": "TauCeti/Algebra/AlgebraicGroup/AlgebraicInnerTwist/Automorphism.lean",
+   "fix": "Add one lemma next to `smul_mapOver_hom` in GaloisPoints/Conjugation.lean: under the same hypothesis `h`, `\u03c3 \u2022 mapOver e.hom x = mapOver e.hom x \u2194 x * g * (\u03c3 \u2022 x)\u207b\u00b9 = g`. Prove it from `smul_mapOver_hom h` and injectivity of `mapOverEquiv e`. Then derive both `mapOver_iso_hom_mem_fixedPoints_iff` and `PureInnerTwist.cocycle_eq_iff` by `forall_congr'` and this lemma.",
+   "issue": "`mapOver_iso_hom_mem_fixedPoints_iff` re-proves the pointwise core of the private `PureInnerTwist.cocycle_eq_iff` (PureInnerTwist/Automorphism.lean:94-102): if `\u03c3(\u03c8) = \u03c8 \u2218 Ad(z)`, then `\u03c3 \u2022 \u03c8(g) = \u03c8(g)` iff `g z \u03c3(g)\u207b\u00b9 = z`. The new copy does it inside an order-sensitive `rw` chain that uses `\u2190 mapOverEquiv_apply` twice, `mul_inv_eq_iff_eq_mul` twice and a bare `eq_comm`, then a closing `simp`. This hides the one fact the proof needs and breaks if any intermediate form changes.",
+   "line": 76
+  }
+ ],
+ "head_sha": "eeeb9bcca52c280824b40d81fb87f0502722c2d0",
+ "merge_base_sha": "390dc8c59edece4d42cf9ae8e2f84dad640013c3",
+ "mode": "commit",
+ "model": "claude-opus-5-6",
+ "pr": 72921,
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "b74541bececb6c2c5c706ddc4b6476735804d4e474bc92a4f3b482fcb239a7c4",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "requested_effort": "high",
+ "round": 1,
+ "rubric": "proof-quality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "41d154bc9b5fcb98bbb642ef997143563b92b8ef",
+ "rubrics_version": "ac4e934b5e7547bd",
+ "run_id": "r-20270102T021447Z-72921-proof-quality-48f7cb",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2027-01-02T02:14:47Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "Several `exact`/term proofs close goals by undocumented unfolding across structure and equivalence wrappers although rewrite lemmas exist. The pointwise argument that `\u03c8(g)` is Galois-fixed iff `g` fixes the cocycle value is also proved twice, the new copy by a long order-sensitive `rw` chain.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/AlgebraicGroup/RigidInnerTwist/Basic.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/AlgebraicGroup",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/Polynomial/Laurent/Detection.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/AlgebraicGroup/PureInnerTwist/Automorphism.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Algebra/AlgebraicGroup",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory/Groupoid.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/LinearAlgebra/Basis",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/CategoryTheory/Endomorphism.lean",
+   "tool": "Grep"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 10,
+  "successful_calls": 10,
+  "total_calls": 10,
+  "trace_truncated": false
+ },
+ "transcript_blob": "aca01916d7a4672aef8937ca70059eb10b4cba0e5a6e5a8c98cd44135a46904d",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 39285
+  },
+  "cache_creation_input_tokens": 39285,
+  "cache_read_input_tokens": 246695,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 12,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 6066
+    },
+    "cache_creation_input_tokens": 6066,
+    "cache_read_input_tokens": 86351,
+    "input_tokens": 2,
+    "output_tokens": 2256,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 7164,
+  "output_tokens_details": {
+   "thinking_tokens": 3403
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
