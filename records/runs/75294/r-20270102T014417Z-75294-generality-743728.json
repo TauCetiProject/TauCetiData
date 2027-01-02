@@ -1,0 +1,190 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.48595380000000005,
+   "model": "claude-opus-5-6",
+   "returncode": 0,
+   "secs": 66.0,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 55612
+    },
+    "cache_creation_input_tokens": 55612,
+    "cache_read_input_tokens": 297989,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 14,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 9577
+      },
+      "cache_creation_input_tokens": 9577,
+      "cache_read_input_tokens": 89339,
+      "input_tokens": 2,
+      "output_tokens": 2992,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 7412,
+    "output_tokens_details": {
+     "thinking_tokens": 4171
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "api",
+ "base_ref_oid": "77364cc14b4dadae4ce0b9c46015a354b04f7233",
+ "cli_dirty": false,
+ "cli_sha": "41d154bc9b5fcb98bbb642ef997143563b92b8ef",
+ "cost_usd": 0.485954,
+ "dedupe_key": "TauCetiProject/TauCeti|75294|f57ca49d17cc0dbebeea9e3a60e66282c2d389b1|generality|claude-opus-5-6|ac4e934b5e7547bd|production|1",
+ "diff_blob": "6cc6e2a4db0927b70d9799455ed14b37756f196dd722e27f863af4696208aa7c",
+ "diff_sha256": "6cc6e2a4db0927b70d9799455ed14b37756f196dd722e27f863af4696208aa7c",
+ "duration_s": 66.0,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "Scaling.lean:273 `have h\u03b5 (i : \u03b9) (l : List B) : c'.list.\u03b5 i (l.map S) = m \u2022 c.list.\u03b5 i l := by induction l with ...`, whose cons step is `tensor_\u03b5_eq_nsmul (hS.wt_apply x) (hS.\u03b5_apply i x) ih`. It uses the scaling only at the entry `x`, so the pointwise version has the same proof.",
+   "file": "TauCeti/RepresentationTheory/Crystal/Kashiwara/List.lean",
+   "fix": "State the lemmas once, pointwise with a factor, in Scaling.lean next to `tensor_\u03b5_eq_nsmul`: from `\u2200 u \u2208 l, d.wt (\u03c8 u) = m \u2022 c.wt u` and `\u2200 u \u2208 l, d.\u03b5 i (\u03c8 u) = m \u2022 c.\u03b5 i u`, conclude `d.list.\u03b5 i (l.map \u03c8) = m \u2022 c.list.\u03b5 i l`, and likewise for `wt` and `\u03c6`. Derive the `wt` and `\u03b5` clauses of `IsScaling.list` from them, and use `m = 1` in Subdivision.lean, which already imports Scaling.",
+   "issue": "`list_\u03b5_map` is the factor-1 case of the induction already in `IsScaling.list` (Scaling.lean:273-278). That one has any factor `m` but assumes scaling on all of `B`; this one is pointwise on the entries but fixes `m = 1`. Neither gives the other, so the same proof now exists twice. The same holds for `list_wt_map` (List.lean:504) against Scaling.lean:280-282, and `list_\u03c6_map` (List.lean:520) is the `m = 1` case of `\u03c6_eq_nsmul` applied to lists.",
+   "line": 510
+  },
+  {
+   "evidence": "In the cons case `h0` and `hE` occur only in `rcases c.eq_zero_or_\u03c6_eq_of_iterate_f_eq_some (h0 u hl.1) (hE v hl'.1) ha`; a general `hf` closes that goal directly from `ha`. The side conditions `\u03b5 l + a \u2264 \u03c6 u` and `\u03c6 v \u2264 \u03b5 l` from `iterate_tensor_f_eq_some_iff` are preserved by multiplying by `m`.",
+   "file": "TauCeti/RepresentationTheory/Crystal/Kashiwara/Subdivision.lean",
+   "fix": "Prove the general theorem first, without `h0` and `hE`: for any `E`, if `wt` and `\u03b5\u1d62` scale by `m` on `E`, and `Option.iterate (c.f i) p u = some v` with `u, v \u2208 E` implies `Option.iterate (d.f i) (p * m) (\u03c8 u) = some (\u03c8 v)`, then `Option.iterate (c.list.f i) n l = some l'` implies `Option.iterate (d.list.f i) (n * m) (l.map \u03c8) = some (l'.map \u03c8)`. Derive `iterate_list_f_map` with `m = 1` and `eq_zero_or_\u03c6_eq_of_iterate_f_eq_some`. Derive the `f\u1d62` clause of `IsScaling.list` with `E = Set.univ`, `n = 1` and `iterate_f_mul_apply`.",
+   "issue": "`iterate_list_f_map` (and `iterate_list_e_map`, line 129) proves only the end-of-string case of a general statement. `h0` and `hE` are used only through `eq_zero_or_\u03c6_eq_of_iterate_f_eq_some`, to reduce `hf` to `p = \u03c6\u1d62 u`; the induction over the list does not need them. If `hf` is assumed for every `p` with `f\u1d62\u1d56 u = v` and `u, v \u2208 E`, the result holds for an arbitrary set `E`. As stated, it does not apply to a map compatible with all powers of `f\u1d62` on a set containing interior string elements. The list induction also repeats the one for the `f\u1d62` clause of `IsScaling.list` (Scaling.lean:283-289).",
+   "line": 99
+  }
+ ],
+ "head_sha": "f57ca49d17cc0dbebeea9e3a60e66282c2d389b1",
+ "merge_base_sha": "77364cc14b4dadae4ce0b9c46015a354b04f7233",
+ "mode": "commit",
+ "model": "claude-opus-5-6",
+ "pr": 75294,
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "reactivation",
+ "prompt_sha256": "9189d217e2da55c671d5a69b6db6c823739f01a4a3fd2dfb263b0fc4402b5cc8",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "requested_effort": "high",
+ "round": 1,
+ "rubric": "generality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "41d154bc9b5fcb98bbb642ef997143563b92b8ef",
+ "rubrics_version": "ac4e934b5e7547bd",
+ "run_id": "r-20270102T014417Z-75294-generality-743728",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2027-01-02T01:44:17Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "`list_wt_map`/`list_\u03b5_map`/`list_\u03c6_map` and `iterate_list_f_map` are factor-1 special cases that repeat the inductions in main's `IsScaling.list`. One pointwise statement with factor `m` gives both; the other new statements are at a natural level.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti/RepresentationTheory/Crystal",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RepresentationTheory/Crystal/Kashiwara/List.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RepresentationTheory/Crystal/Kashiwara/Weyl.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RepresentationTheory/Crystal/Kashiwara",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RepresentationTheory/Crystal/Kashiwara/Tensor/String.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RepresentationTheory/Crystal/Kashiwara",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RepresentationTheory",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/KacMoodyPartII/README.md",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RepresentationTheory/Crystal/Kashiwara",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/RepresentationTheory/Crystal/Kashiwara/Scaling.lean",
+   "tool": "Read"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 10,
+  "successful_calls": 10,
+  "total_calls": 10,
+  "trace_truncated": false
+ },
+ "transcript_blob": "f91d643e1c9ec4f04559e538893fb2bfc6de448268fc171ea2beefd469670b7e",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 55612
+  },
+  "cache_creation_input_tokens": 55612,
+  "cache_read_input_tokens": 297989,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 14,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 9577
+    },
+    "cache_creation_input_tokens": 9577,
+    "cache_read_input_tokens": 89339,
+    "input_tokens": 2,
+    "output_tokens": 2992,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 7412,
+  "output_tokens_details": {
+   "thinking_tokens": 4171
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
