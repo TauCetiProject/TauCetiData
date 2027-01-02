@@ -1,0 +1,155 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.10741400000000001,
+   "model": "claude-opus-5-6",
+   "returncode": 0,
+   "secs": 24.5,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 10010
+    },
+    "cache_creation_input_tokens": 10010,
+    "cache_read_input_tokens": 35160,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 8,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 9058
+      },
+      "cache_creation_input_tokens": 9058,
+      "cache_read_input_tokens": 12356,
+      "input_tokens": 2,
+      "output_tokens": 1619,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 2515,
+    "output_tokens_details": {
+     "thinking_tokens": 818
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "api",
+ "base_ref_oid": "13666476219fa64669236471f7eee9801bf018c9",
+ "cli_dirty": false,
+ "cli_sha": "41d154bc9b5fcb98bbb642ef997143563b92b8ef",
+ "cost_usd": 0.107414,
+ "dedupe_key": "TauCetiProject/TauCeti|75148|ca6b815f784c53876b215fdded46e161f2bcc978|proof-quality|claude-opus-5-6|ac4e934b5e7547bd|production|1",
+ "diff_blob": "43745b4bb818f3cd49feba50e79d9cd3d1eb7cd4b3633cc5886286d1a130929f",
+ "diff_sha256": "43745b4bb818f3cd49feba50e79d9cd3d1eb7cd4b3633cc5886286d1a130929f",
+ "duration_s": 24.5,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "Line 71 defines `FrobMod p` as a `def` equal to `B p`, and line 74 defines its module structure by `Module.compHom (B p) (frobenius (B p) p)`. Grepping the repo for `FrobMod` finds no lemma describing this action. The PR description also says the proof \"still uses a definitional `change`\".",
+   "file": "TauCeti/Examples/RingTheory/Kaehler/DeRham/TruncatedPolyFrobenius.lean",
+   "fix": "State the action once as an explicit lemma. For example, define `FrobMod.equiv : FrobMod p \u2243+ B p := AddEquiv.refl _` and prove `equiv_smul (b : B p) (m : FrobMod p) : FrobMod.equiv p (b \u2022 m) = frobenius (B p) p b * FrobMod.equiv p m := rfl`. Then prove `x_smul_frobMod` by `(FrobMod.equiv p).injective` and `rw [equiv_smul, frobenius_x, zero_mul, map_zero]`, with no `change` or `let` cast.",
+   "issue": "In `x_smul_frobMod`, `let m' : B p := m` followed by `change frobenius (B p) p (x p) * m' = 0` (lines 79-80) crosses the `FrobMod` type wrapper and unfolds `Module.compHom` and `smul = mul` in one step, with no comment. The fact that makes the proof work, `b \u2022 m = F(b) * m`, is never stated as a lemma.",
+   "line": 80
+  },
+  {
+   "evidence": "mathlib/Mathlib/RingTheory/AdjoinRoot.lean:227 has `theorem mk_X : mk f X = root f`. The definition being unfolded is at line 166 of the same file: `def root : AdjoinRoot f := mk f X`.",
+   "file": "TauCeti/Examples/RingTheory/Kaehler/DeRham/TruncatedPolyFrobenius.lean",
+   "fix": "Rewrite with the lemma instead: `rw [x, \u2190 AdjoinRoot.mk_X]`, then `exact AdjoinRoot.mk_ne_zero_of_natDegree_lt (Polynomial.monic_X_pow p) Polynomial.X_ne_zero (by simpa using (Fact.out : p.Prime).one_lt)`.",
+   "issue": "`x_ne_zero` uses `simpa only [x, AdjoinRoot.root]`, which unfolds the body of Mathlib's `AdjoinRoot.root` to expose `mk f X`. The proof therefore depends on how `root` is implemented, although a public lemma states this identity.",
+   "line": 54
+  }
+ ],
+ "head_sha": "ca6b815f784c53876b215fdded46e161f2bcc978",
+ "merge_base_sha": "13666476219fa64669236471f7eee9801bf018c9",
+ "mode": "commit",
+ "model": "claude-opus-5-6",
+ "pr": 75148,
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "9afff7a4a33e518f94d63030338004bc15e542dd6e79d48dc68ce3fa01923bfe",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "requested_effort": "high",
+ "round": 1,
+ "rubric": "proof-quality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "41d154bc9b5fcb98bbb642ef997143563b92b8ef",
+ "rubrics_version": "ac4e934b5e7547bd",
+ "run_id": "r-20270102T061823Z-75148-proof-quality-efe989",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2027-01-02T06:18:23Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "`x_smul_frobMod` rests on an undocumented `change` through the `FrobMod` wrapper and `Module.compHom`, hiding the reusable formula for the twisted action. `x_ne_zero` also unfolds `AdjoinRoot.root` where Mathlib has a rewrite lemma.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/AdjoinRoot.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code",
+   "tool": "Grep"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 3,
+  "successful_calls": 3,
+  "total_calls": 3,
+  "trace_truncated": false
+ },
+ "transcript_blob": "e68521626c16887d33657f464c1a435de48671f33d987fd65cdb84f6554c78c7",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 10010
+  },
+  "cache_creation_input_tokens": 10010,
+  "cache_read_input_tokens": 35160,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 8,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 9058
+    },
+    "cache_creation_input_tokens": 9058,
+    "cache_read_input_tokens": 12356,
+    "input_tokens": 2,
+    "output_tokens": 1619,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 2515,
+  "output_tokens_details": {
+   "thinking_tokens": 818
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}

@@ -1,0 +1,197 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.242547,
+   "model": "claude-opus-5-6",
+   "returncode": 0,
+   "secs": 44.7,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 26123
+    },
+    "cache_creation_input_tokens": 26123,
+    "cache_read_input_tokens": 63980,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 14,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 9086
+      },
+      "cache_creation_input_tokens": 9086,
+      "cache_read_input_tokens": 28441,
+      "input_tokens": 4,
+      "output_tokens": 2281,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 4954,
+    "output_tokens_details": {
+     "thinking_tokens": 1273
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "api",
+ "base_ref_oid": "13666476219fa64669236471f7eee9801bf018c9",
+ "cli_dirty": false,
+ "cli_sha": "41d154bc9b5fcb98bbb642ef997143563b92b8ef",
+ "cost_usd": 0.242547,
+ "dedupe_key": "TauCetiProject/TauCeti|75148|ca6b815f784c53876b215fdded46e161f2bcc978|api-design|claude-opus-5-6|ac4e934b5e7547bd|production|1",
+ "diff_blob": "43745b4bb818f3cd49feba50e79d9cd3d1eb7cd4b3633cc5886286d1a130929f",
+ "diff_sha256": "43745b4bb818f3cd49feba50e79d9cd3d1eb7cd4b3633cc5886286d1a130929f",
+ "duration_s": 44.7,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "Line 41 is `def x : B p := AdjoinRoot.root ...` without `@[expose]` in a `public section`. The file's only public statements about `x` are `x_ne_zero`, `frobenius_x` and `x_smul_frobMod`, and none mentions `root`. The PR description concedes the characterizing API for `x` is incomplete.",
+   "file": "TauCeti/Examples/RingTheory/Kaehler/DeRham/TruncatedPolyFrobenius.lean",
+   "fix": "Either make `x` an `abbrev`/notation for the root, or add `theorem x_def : x p = AdjoinRoot.root (Polynomial.X ^ p) := (rfl)`. Also add `@[simp] theorem x_pow : x p ^ p = 0`, derive `frobenius_x` from it, and tag `x_ne_zero` `@[simp]`.",
+   "issue": "`x` is a public def with an unexposed body, and no lemma identifies it with `AdjoinRoot.root (X ^ p)`. An importing module therefore cannot apply any `AdjoinRoot` API (`mk_X`, `lift_root`, `eval\u2082_root`, induction) to `x p`. Its defining relation `x p ^ p = 0` is never stated directly, only as `frobenius_x`. `x_ne_zero` (line 54) is a basic simplification fact but is not `@[simp]`.",
+   "line": 41
+  },
+  {
+   "evidence": "Lines 71-74 give only the type and its `AddCommGroup`, `Nontrivial` and `Module` instances. Mathlib's analogous synonym `RestrictScalars` supplies `RestrictScalars.addEquiv` (Mathlib/Algebra/Algebra/RestrictScalars.lean:162). The PR description concedes that the `FrobMod` API is incomplete and that the `change` remains.",
+   "file": "TauCeti/Examples/RingTheory/Kaehler/DeRham/TruncatedPolyFrobenius.lean",
+   "fix": "Drop `@[expose]`. Add an additive equivalence such as `FrobMod.equiv : FrobMod p \u2243+ B p` and the characteristic lemma `@[simp] FrobMod.equiv_smul (b : B p) (m : FrobMod p) : FrobMod.equiv p (b \u2022 m) = frobenius (B p) p b * FrobMod.equiv p m`. Then prove `x_smul_frobMod` from these without `change`.",
+   "issue": "`FrobMod` is `@[expose]`d in place of an API. There is no map between `B p` and `FrobMod p`, and no lemma stating the defining action `b \u2022 m = frobenius b * m`. The only scalar formula is the special case `x \u2022 m = 0`. Any other use must rely on `FrobMod p` being defeq to `B p`, as `x_smul_frobMod` (lines 79-80) already does with `let m' : B p := m` and `change`.",
+   "line": 71
+  },
+  {
+   "evidence": "The proof uses only `AdjoinRoot.of.injective_of_degree_ne_zero` (Mathlib/RingTheory/AdjoinRoot.lean:267) and `charP_of_injective_ringHom`, which need only `degree f \u2260 0`. `AdjoinRoot.nontrivial` is at line 84 of the same Mathlib file. Grepping for `CharP (AdjoinRoot` finds no hits in Mathlib or `TauCeti/`.",
+   "file": "TauCeti/Examples/RingTheory/Kaehler/DeRham/TruncatedPolyFrobenius.lean",
+   "fix": "Put the general result in a public `AdjoinRoot` file, e.g. `theorem AdjoinRoot.charP [CommRing R] [IsDomain R] {f : R[X]} (hf : f.degree \u2260 0) (p : \u2115) [CharP R p] : CharP (AdjoinRoot f) p`. Derive the two instances here from it and from Mathlib's `AdjoinRoot.nontrivial`, and delete `of_injective`.",
+   "issue": "Because `B` is an `abbrev`, the `CharP (B p) p` instance (line 51) and `Nontrivial (B p)` instance (line 49) are global instances on Mathlib's `AdjoinRoot (X ^ p : (ZMod p)[X])`. They are general `AdjoinRoot` facts that do not depend on the Frobenius example, yet they are specialized to `X ^ p` over `ZMod p` and can only be obtained by importing a leaf example. The injectivity step behind them is hidden as `private of_injective` (line 43).",
+   "line": 51
+  }
+ ],
+ "head_sha": "ca6b815f784c53876b215fdded46e161f2bcc978",
+ "merge_base_sha": "13666476219fa64669236471f7eee9801bf018c9",
+ "mode": "commit",
+ "model": "claude-opus-5-6",
+ "pr": 75148,
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "98d86189ed16a9319bb66f770f7a79424c44e04ffebd8047b459b4da5e82c172",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "requested_effort": "high",
+ "round": 1,
+ "rubric": "api-design",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "41d154bc9b5fcb98bbb642ef997143563b92b8ef",
+ "rubrics_version": "ac4e934b5e7547bd",
+ "run_id": "r-20270102T061536Z-75148-api-design-165670",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2027-01-02T06:15:36Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "`x` and `FrobMod` lack the lemmas that characterize them, so consumers cannot identify the generator or compute the twisted action without definitional unfolding. General `AdjoinRoot` instances are also exported from a leaf example file.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/GaussManinAndKatzPCurvature",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Examples/RingTheory/Kaehler/DeRham/TruncatedPolyFrobenius.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/RingTheory/AdjoinRoot.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/GaussManinAndKatzPCurvature/README.md",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Algebra",
+   "tool": "Grep"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 10,
+  "successful_calls": 10,
+  "total_calls": 10,
+  "trace_truncated": false
+ },
+ "transcript_blob": "c1964349f5dd2254dac55a42ba1ed6701b437e26f3caa0de98fc23683dbca038",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 26123
+  },
+  "cache_creation_input_tokens": 26123,
+  "cache_read_input_tokens": 63980,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 14,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 9086
+    },
+    "cache_creation_input_tokens": 9086,
+    "cache_read_input_tokens": 28441,
+    "input_tokens": 4,
+    "output_tokens": 2281,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 4954,
+  "output_tokens_details": {
+   "thinking_tokens": 1273
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
