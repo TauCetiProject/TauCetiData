@@ -1,0 +1,179 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.32014719999999997,
+   "model": "claude-opus-5-6",
+   "returncode": 0,
+   "secs": 46.2,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 26177
+    },
+    "cache_creation_input_tokens": 26177,
+    "cache_read_input_tokens": 452431,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 14,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 2963
+      },
+      "cache_creation_input_tokens": 2963,
+      "cache_read_input_tokens": 105764,
+      "input_tokens": 2,
+      "output_tokens": 1970,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 4936,
+    "output_tokens_details": {
+     "thinking_tokens": 1957
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "api",
+ "base_ref_oid": "390dc8c59edece4d42cf9ae8e2f84dad640013c3",
+ "cli_dirty": false,
+ "cli_sha": "41d154bc9b5fcb98bbb642ef997143563b92b8ef",
+ "cost_usd": 0.320147,
+ "dedupe_key": "TauCetiProject/TauCeti|78501|f91f40f4bc36b86442f8decf608ddd809634f2a6|proof-quality|claude-opus-5-6|ac4e934b5e7547bd|production|1",
+ "diff_blob": "2822885dd22d883a96f1865e09b336884e04cb90cabfa4dd6aa76e4a63e24e4f",
+ "diff_prompt_sha256": "060f8bebaccb0febf1f20a569b5cbd03cd3a8d1a914256e7aa9b4d73890363cc",
+ "diff_prompt_truncated": true,
+ "diff_sha256": "2822885dd22d883a96f1865e09b336884e04cb90cabfa4dd6aa76e4a63e24e4f",
+ "duration_s": 46.2,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "`mulIdLp_sineKernelGram_sub` (line 135) is already stated for all `f`. Applying it to `F` and using `f = F - K_t F` gives the general identity. At `f = cosLp t` it reduces to `mulIdLp (cosRes t) - resU t \u2022 sinRes t`, and at `f = sinLp t` to `mulIdLp (sinRes t) + resV t \u2022 cosRes t`.",
+   "file": "TauCeti/Probability/Determinantal/SineKernel/PainleveV.lean",
+   "fix": "Prove one private lemma for arbitrary `f`, with `F = (1 - K_t)\u207b\u00b9\u02b3 f`: `(1 - K_t)\u207b\u00b9\u02b3 (mulIdLp f) = mulIdLp F - \u03c0\u207b\u00b9 \u2022 (\u27eacosLp t, F\u27eb \u2022 sinRes t - \u27easinLp t, F\u27eb \u2022 cosRes t)`. Derive the two cases by rewriting with `inner_sinLp_cosRes` and `inner_cosLp_sinRes`.",
+   "issue": "`resolvent_mulIdLp_cosLp` (line 164) and `resolvent_mulIdLp_sinLp` (line 175) repeat the same 8-line argument: apply `mulIdLp_sineKernelGram_sub`, push `mulIdLp` through the resolvent equation, cancel with `ringInverse_apply_apply`, close with `module`. Both are instances of one unstated fact, the commutator of the resolvent with multiplication by `x`.",
+   "line": 164
+  },
+  {
+   "evidence": "The two derivative proofs differ only in `.cos`/`.sin` and a sign. The two integral proofs differ only in cos/sin names and `add_zero`/`zero_add`. `integral_mul_add_integral` (line 309) is already generic in `F A e \u03b8`, so the same parametrization works here.",
+   "file": "TauCeti/Probability/Determinantal/SineKernel/PainleveV.lean",
+   "fix": "Prove one private derivative lemma for `x \u21a6 e (t * x) + \u03c0\u207b\u00b9 * \u222b \u03c4 in 0..t, e (\u03c4 * x) * \u03b8 \u03c4`, given `\u2200 x, HasDerivAt e (e' x) x` and continuity of `e'` and `\u03b8`. Its derivative is `t * e' (t * x) + \u03c0\u207b\u00b9 * \u222b \u03c4 in 0..t, e' (\u03c4 * x) * (\u03c4 * \u03b8 \u03c4)`. Instantiate it at cos and sin. Likewise, move the shared part of the two representation lemmas into one helper over a profile `e` and its `L\u00b2` curve, taking the expanded inner-product equation as a hypothesis.",
+   "issue": "The continuous representatives are developed twice by copy-paste. `hasDerivAt_cosRep` (line 276) and `hasDerivAt_sinRep` (line 289) are the same differentiation under the integral, each about 10 lines of tactic script. `integral_cosRep_mul_cos` (line 329) and `integral_sinRep_mul_sin` (line 344) are the same expansion of `C = c + K C` followed by `integral_mul_add_integral`, line for line with cos and sin swapped.",
+   "line": 276
+  },
+  {
+   "evidence": "The norm proofs differ only in `cosGram`/`sinGram` and `add_sub_cancel_left`/`add_sub_cancel_right`. The derivative proofs differ only in the trig function and a sign. The same file already factors the operator lemmas over a general curve `e` in `section Curve` (`inner_curveGram`, `hasDerivAt_curveGram`, `isPositive_curveGram`).",
+   "file": "TauCeti/Probability/Determinantal/SineKernel/Gram.lean",
+   "fix": "For the norms, add a private helper saying that for positive `A` and `B` on `L2I`, `\u2016A\u2016 \u2264 \u2016A + B\u2016`. Use it for both parts, with `add_comm` for the sine case. For the derivatives, add a private helper for the curve `t \u21a6 toLp (x \u21a6 e (t * x))` with `HasDerivAt e (e' x) x` and `e'` continuous, and instantiate it at cos and sin.",
+   "issue": "`norm_cosGram_lt_one` (line 464) and `norm_sinGram_lt_one` (line 474) are the same 8-line proof: `wlog` on the sign of `t`, `norm_le_norm_of_nonneg_of_le`, then unfolding to show the other summand is positive. `hasDerivAt_cosLp` (line 155) and `hasDerivAt_sinLp` (line 169) likewise repeat one argument of about 10 lines: `ContinuousMap.hasDerivAt_of_apply`, joint continuity by uncurrying, then composition with `toLp`.",
+   "line": 464
+  }
+ ],
+ "head_sha": "f91f40f4bc36b86442f8decf608ddd809634f2a6",
+ "merge_base_sha": "390dc8c59edece4d42cf9ae8e2f84dad640013c3",
+ "mode": "commit",
+ "model": "claude-opus-5-6",
+ "pr": 78501,
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "e0d63a0c1bf093b2a16e5695b7989d8b628e96d73854041031ed68be1360632e",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "requested_effort": "high",
+ "round": 1,
+ "rubric": "proof-quality",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "41d154bc9b5fcb98bbb642ef997143563b92b8ef",
+ "rubrics_version": "ac4e934b5e7547bd",
+ "run_id": "r-20270102T065534Z-78501-proof-quality-c15600",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2027-01-02T06:55:34Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "Proofs are short and free of undocumented `change`/`show`, but several multi-line arguments are duplicated verbatim for cosine and sine. In the commutator step this hides the single resolvent identity that explains both lemmas.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "diff.txt",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/Determinantal/SineKernel/PainleveV.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "diff.txt",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "diff.txt",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/Determinantal/SineKernel",
+   "tool": "Grep"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 6,
+  "successful_calls": 6,
+  "total_calls": 6,
+  "trace_truncated": false
+ },
+ "transcript_blob": "a54306a565eb84baac3d0e86a8da85d49d5081e8eaae1d3530c8a8c67585798a",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 26177
+  },
+  "cache_creation_input_tokens": 26177,
+  "cache_read_input_tokens": 452431,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 14,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 2963
+    },
+    "cache_creation_input_tokens": 2963,
+    "cache_read_input_tokens": 105764,
+    "input_tokens": 2,
+    "output_tokens": 1970,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 4936,
+  "output_tokens_details": {
+   "thinking_tokens": 1957
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}

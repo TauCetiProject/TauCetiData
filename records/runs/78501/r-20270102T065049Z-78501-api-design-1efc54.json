@@ -1,0 +1,268 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.6490826000000001,
+   "model": "claude-opus-5-6",
+   "returncode": 0,
+   "secs": 81.4,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 65294
+    },
+    "cache_creation_input_tokens": 65294,
+    "cache_read_input_tokens": 618703,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 18,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 5730
+      },
+      "cache_creation_input_tokens": 5730,
+      "cache_read_input_tokens": 142114,
+      "input_tokens": 2,
+      "output_tokens": 2595,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 9940,
+    "output_tokens_details": {
+     "thinking_tokens": 3777
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "api",
+ "base_ref_oid": "390dc8c59edece4d42cf9ae8e2f84dad640013c3",
+ "cli_dirty": false,
+ "cli_sha": "41d154bc9b5fcb98bbb642ef997143563b92b8ef",
+ "cost_usd": 0.649083,
+ "dedupe_key": "TauCetiProject/TauCeti|78501|f91f40f4bc36b86442f8decf608ddd809634f2a6|api-design|claude-opus-5-6|ac4e934b5e7547bd|production|1",
+ "diff_blob": "2822885dd22d883a96f1865e09b336884e04cb90cabfa4dd6aa76e4a63e24e4f",
+ "diff_prompt_sha256": "060f8bebaccb0febf1f20a569b5cbd03cd3a8d1a914256e7aa9b4d73890363cc",
+ "diff_prompt_truncated": true,
+ "diff_sha256": "2822885dd22d883a96f1865e09b336884e04cb90cabfa4dd6aa76e4a63e24e4f",
+ "duration_s": 81.4,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "A grep for `coeFn_sineKernelGram|inner_sineKernelGram` in `SineKernel/` has no hits, and \"integral operator\" occurs there only in prose (Gram.lean:41, 246). `integralOperatorL2` and `coeFn_integralOperatorL2` already exist in `MeasureTheory/Function/Lp/Operator/Integral/L2.lean`.",
+   "file": "TauCeti/Probability/Determinantal/SineKernel/Gram.lean",
+   "fix": "Add the characteristic lemma, e.g. `coeFn_sineKernelGram : sineKernelGram t f =\u1d50 fun x \u21a6 \u222b y, (t / \u03c0) * Real.sinc (t * (x - y)) * f y` over the same measure on `[-1, 1]`. An equality with `integralOperatorL2` of that kernel would also do. Add the combined `inner_sineKernelGram` as well.",
+   "issue": "`sineKernelGram` is documented as \"the integral operator with the sine kernel `sin (t (x - y)) / (\u03c0 (x - y))`\", but no lemma says so. The public API gives only the sum definition and the bilinear forms of `cosGram` and `sinGram` as integrals over the frequency `\u03c4`. A consumer cannot pass from `sineKernelGram t` to a kernel, or to `TauCeti.sineKernel`, without redoing the Fubini argument.",
+   "line": 248
+  },
+  {
+   "evidence": "In `SineKernel/`, \"resolvent kernel\" occurs only in docstrings and section headings (e.g. PainleveV.lean:25, 43, 63, 404, 412). The public lemmas on the two functions are `_def`, `_zero`, smoothness, differential equations, monotonicity and asymptotics.",
+   "file": "TauCeti/Probability/Determinantal/SineKernel/PainleveV.lean",
+   "fix": "Add a characterization for `0 < x`. For example, if a continuous `\u03c1` on the window satisfies `\u03c1 \u03be \u03b7 - \u222b \u03b6 in -x/2..x/2, k \u03be \u03b6 * \u03c1 \u03b6 \u03b7 = k \u03be \u03b7` with `k \u03be \u03b7 = \u03c0\u207b\u00b9 * Real.sinc (\u03be - \u03b7)`, then `\u03c1 (x/2) (x/2) = sineResolventDiag x` and `\u03c1 (-x/2) (x/2) = sineResolventAntidiag x`.",
+   "issue": "`sineResolventDiag` and `sineResolventAntidiag` (line 416) are documented as the values `R_x(x/2, x/2)` and `R_x(-x/2, x/2)` of the resolvent kernel of the sine kernel on `L\u00b2(-x/2, x/2)`. The only defining API is the `_def` closed form in `L\u00b2(-1, 1)` inner products, and no statement connects either function to a resolvent kernel. The claimed meaning is therefore unusable, and a user with the resolvent kernel in AGZ's sense cannot apply the theorems about `R`, `r` and `\u03c3`.",
+   "line": 408
+  },
+  {
+   "evidence": "The workaround `(contDiff_sineResolvent\u2026 (n := 0)).continuous` appears at PainleveV.lean:630 and GapProbability.lean:240, 330, 331, 348, 349.",
+   "file": "TauCeti/Probability/Determinantal/SineKernel/PainleveV.lean",
+   "fix": "Add `@[fun_prop]` lemmas `continuous_sineResolventDiag`, `continuous_sineResolventAntidiag` and `continuous_sineKernelSigma`. Tag the six `contDiff_*` lemmas `@[fun_prop]`, and use the new lemmas at the existing call sites.",
+   "issue": "There are no continuity lemmas for `sineResolventDiag`, `sineResolventAntidiag` or `sineKernelSigma`, and their `contDiff_*` lemmas (lines 444, 449, 454) lack `@[fun_prop]`. These functions are integrated in every main formula, so each use has to rebuild continuity as `(contDiff_\u2026 (n := 0)).continuous`. `contDiff_cosGram`, `contDiff_sinGram` and `contDiff_sineKernelGram` (Gram.lean:334, 338, 342) have the same gap, whereas `cosLp` and `sinLp` have both the tag and `continuous_*` lemmas.",
+   "line": 444
+  },
+  {
+   "evidence": "They are passed to simp by hand at Gram.lean:451 (`simpa [sineKernelGram_neg]`), 466 (`simpa [cosGram_neg]`) and 476 (`simpa [sinGram_neg]`). The rewrite terminates, since the right-hand side has no negated argument.",
+   "file": "TauCeti/Probability/Determinantal/SineKernel/Gram.lean",
+   "fix": "Mark the three lemmas `@[simp]`, and drop them from the explicit `simpa [...]` lists.",
+   "issue": "`cosGram_neg`, `sinGram_neg` (line 360) and `sineKernelGram_neg` (line 365) are normal-form lemmas that move a negation out of the argument, but they are not `@[simp]`. The parallel `cosLp_neg`, `sinLp_neg`, `cosGram_zero`, `sinGram_zero` and `sineKernelGram_zero` are.",
+   "line": 355
+  },
+  {
+   "evidence": "`HilbertBasis/Projection.lean:259` has only the operator-norm bound `norm_projection_le`. `Compression.lean:72` has `HasDerivAt.compression`, but its declaration list has no continuity lemma. The old `HalfLine.lean` proved the same pointwise bound twice (`hPle` and `hP`), as the deleted lines of the diff show.",
+   "file": "TauCeti/Probability/Determinantal/Kernel/Gram.lean",
+   "fix": "Make them public in their canonical homes. Put the pointwise bound and the compression norm bound with the `HilbertBasis.projection` API. Put `ContinuousOn.compression` (and `Continuous.compression`), for an arbitrary `X`, in `Analysis/InnerProductSpace/Compression.lean` next to `HasDerivAt.compression`.",
+   "issue": "General facts about `HilbertBasis.projection` and `ContinuousLinearMap.compression` are hidden as `private` in a file on Fredholm determinants. They are `norm_projection_apply_le` (`\u2016b.projection S x\u2016 \u2264 \u2016x\u2016`), `norm_compression_projection_le` (`\u2016G.compression (b.projection S)\u2016 \u2264 \u2016G\u2016`) and `continuousOn_compression` (continuity of `t \u21a6 (G t).compression X`, stated only for a projection). None of them involves kernels or determinants, so the next user of compressions must reprove them.",
+   "line": 102
+  }
+ ],
+ "head_sha": "f91f40f4bc36b86442f8decf608ddd809634f2a6",
+ "merge_base_sha": "390dc8c59edece4d42cf9ae8e2f84dad640013c3",
+ "mode": "commit",
+ "model": "claude-opus-5-6",
+ "pr": 78501,
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "6c00e5f5f3a1b753f0c3ccb7fe67a8e65f2e2e3509becdb6ba32e286b079f492",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "requested_effort": "high",
+ "round": 1,
+ "rubric": "api-design",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "41d154bc9b5fcb98bbb642ef997143563b92b8ef",
+ "rubrics_version": "ac4e934b5e7547bd",
+ "run_id": "r-20270102T065049Z-78501-api-design-1efc54",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2027-01-02T06:50:49Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "The differential equations and determinant formulas are exposed with hidden bodies, and there is no compatibility layer. However, the new operator and resolvent definitions lack the lemmas that tie them to the objects their docstrings name, and some simp, continuity and general compression API is missing or private.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "diff.txt",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/Determinantal/SineKernel/PainleveV.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/InnerProductSpace/HilbertBasis/Projection.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/InnerProductSpace/Compression.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "diff.txt",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": ".",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/MeasureTheory/Integral/RankOne.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Analysis/Calculus/Deriv",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/RandomMatrices/README.md",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Analysis/InnerProductSpace/RankOne.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/Determinantal/SineKernel",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/MeasureTheory/Function/Lp/Operator/Integral/L2.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/RandomMatrices/README.md",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/Determinantal/SineKernel.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Probability/Determinantal/SineKernel",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 21,
+  "successful_calls": 21,
+  "total_calls": 21,
+  "trace_truncated": false
+ },
+ "transcript_blob": "77f1d14bb7586216cf2586eab9251ae71e4ecb3cc737f14e396fc03f7291a6f8",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 65294
+  },
+  "cache_creation_input_tokens": 65294,
+  "cache_read_input_tokens": 618703,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 18,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 5730
+    },
+    "cache_creation_input_tokens": 5730,
+    "cache_read_input_tokens": 142114,
+    "input_tokens": 2,
+    "output_tokens": 2595,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 9940,
+  "output_tokens_details": {
+   "thinking_tokens": 3777
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
