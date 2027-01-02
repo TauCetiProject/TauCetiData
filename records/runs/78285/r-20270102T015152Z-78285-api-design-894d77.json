@@ -1,0 +1,209 @@
+{
+ "arm": "production",
+ "attempts": [
+  {
+   "cost_usd": 0.5742654,
+   "model": "claude-opus-5-6",
+   "returncode": 0,
+   "secs": 74.3,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 71151
+    },
+    "cache_creation_input_tokens": 71151,
+    "cache_read_input_tokens": 212612,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 12,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 0,
+       "ephemeral_5m_input_tokens": 3289
+      },
+      "cache_creation_input_tokens": 3289,
+      "cache_read_input_tokens": 71171,
+      "input_tokens": 2,
+      "output_tokens": 2043,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 8797,
+    "output_tokens_details": {
+     "thinking_tokens": 4994
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  }
+ ],
+ "auth": "api",
+ "base_ref_oid": "13666476219fa64669236471f7eee9801bf018c9",
+ "cli_dirty": false,
+ "cli_sha": "41d154bc9b5fcb98bbb642ef997143563b92b8ef",
+ "cost_usd": 0.574265,
+ "dedupe_key": "TauCetiProject/TauCeti|78285|23c138e0f89407b5e1304d52ba3df72151106fa7|api-design|claude-opus-5-6|ac4e934b5e7547bd|production|1",
+ "diff_blob": "36a4cf8aada036481d42cf998c67632b40dbe08b48c57e08b04a7ca7f431028c",
+ "diff_sha256": "36a4cf8aada036481d42cf998c67632b40dbe08b48c57e08b04a7ca7f431028c",
+ "duration_s": 74.3,
+ "fidelity": "exact",
+ "findings": [
+  {
+   "evidence": "The laws in the file are `refl_symm`, `symm_symm`, `refl_trans`, `trans_refl`, `trans_assoc` and `symm_trans`; none is an inverse law. Mathlib gives the analogue only up to `\u2248`: `OpenPartialHomeomorph.self_trans_symm : e.trans e.symm \u2248 ofSet e.source _` (Composition.lean:148). SurgeryTheory \u00a72.1 says 'Morphisms are germs of maps near the zero section'.",
+   "file": "TauCeti/Topology/Microbundle/Basic.lean",
+   "fix": "Add the inverse laws in the form that holds: `(h.trans h.symm)` has source `h.toOpenPartialHomeomorph.source` and is the identity there, and dually for `h.symm.trans h`. Alternatively, define agreement near the zero section as a relation on `Equivalence`, and prove the inverse laws and compatibility with `symm`, `trans` and `pullback` for it. Correct the claim in the description.",
+   "issue": "`Equivalence` has `refl`, `symm`, `trans`, unit laws and associativity, but nothing characterizes `h.trans h.symm` or `h.symm.trans h`. These are not equal to `refl` unless the source (resp. target) is `univ`, because the source of the composite is `h.toOpenPartialHomeomorph.source`. So the PR description's claim that 'the groupoid laws hold as equalities' fails for the inverse laws, and consumers get no cancellation statement.",
+   "line": 335
+  },
+  {
+   "evidence": "`Function.Pullback.fst` and `.snd` are plain `def`s in Mathlib (Data/Set/Prod.lean:479, 482), not simp-unfolded, so a `.val` lemma does not fire on them. The PR itself adds separate `_fst`/`_snd` simp lemmas for `pullback_zeroSection_apply`, `Equivalence.pullback_apply` and `tangentEquivPullback_apply`.",
+   "file": "TauCeti/Topology/Microbundle/Basic.lean",
+   "fix": "Tag `pullback_symm_apply_val` `@[simp]`. Add `@[simp]` `pullback_symm_apply_fst` (unconditional) and `pullback_symm_apply_snd` (for `w.snd` in the target). Add `_symm_apply_fst` and `_symm_apply_snd` simp lemmas for the other listed maps.",
+   "issue": "`Equivalence.pullback_symm_apply_val` is not `@[simp]`, although its forward counterpart `pullback_apply_val` is, and it has no `_fst`/`_snd` companions. As a result `(h.pullback f).toOpenPartialHomeomorph.symm w` has no simp evaluation, while the same map written `(h.pullback f).symm.toOpenPartialHomeomorph w` is rewritten by the simp lemma `pullback_symm` and then evaluates. The other inverse maps into a fibre product also have only a `.val` lemma, so `.fst`/`.snd` of their values do not simplify: `pullbackId_symm_apply_val` (line 642), `pullbackComp_symm_apply_val` (line 716), `pullbackTrivial_symm_apply_val` (line 770), and `Homeomorph.pullbackProdFst_symm_apply_val` (TauCeti/Topology/Constructions/Basic.lean:319).",
+   "line": 539
+  },
+  {
+   "evidence": "The underlying homeomorphism is already stated this way: `Homeomorph.pullbackComp_apply_fst` and `Homeomorph.pullbackComp_apply_snd_val` (TauCeti/Topology/Constructions/Basic.lean:349, 354).",
+   "file": "TauCeti/Topology/Microbundle/Basic.lean",
+   "fix": "Split it into `@[simp] pullbackComp_apply_fst` and `@[simp] pullbackComp_apply_snd_val`.",
+   "issue": "`pullbackComp_apply_val` does not state what its name says. Every other `_apply_val` lemma in the PR is an equation for `.val`, but this one is a conjunction of a `.fst` equation and a `.snd.val` equation. It cannot be used directly with `rw`.",
+   "line": 709
+  },
+  {
+   "evidence": "The PR already tags evaluation lemmas with the same kind of side condition as simp, e.g. `Equivalence.pullback_apply_val` and `Equivalence.proj_symm_map`. The right-hand sides do not contain `diagonalCoordinates`, so the lemmas cannot loop.",
+   "file": "TauCeti/Topology/OpenPartialHomeomorph/Diagonal.lean",
+   "fix": "Tag both lemmas `@[simp]`; the side conditions `z.1 \u2208 \u03c6.source` and `w.1 \u2208 \u03c6.source` can be discharged from hypotheses.",
+   "issue": "The evaluation lemmas `diagonalCoordinates_apply` and `diagonalCoordinates_symm_apply` (line 59) are not `@[simp]`, although `diagonalCoordinates_source` and `mem_diagonalCoordinates_target` are. The definition's body is hidden, so `simp` can compute the domain of these coordinates but not their values.",
+   "line": 55
+  }
+ ],
+ "head_sha": "23c138e0f89407b5e1304d52ba3df72151106fa7",
+ "merge_base_sha": "13666476219fa64669236471f7eee9801bf018c9",
+ "mode": "commit",
+ "model": "claude-opus-5-6",
+ "pr": 78285,
+ "prices_sha": "3eb397ab02ff",
+ "prompt_policy": "fresh",
+ "prompt_sha256": "6293101e1616dc9c810a92801fed8948700a4faa3c16adbc1bd7145b09b05b64",
+ "provider": "claude",
+ "repo": "TauCetiProject/TauCeti",
+ "requested_effort": "high",
+ "round": 1,
+ "rubric": "api-design",
+ "rubrics_drift": false,
+ "rubrics_published": true,
+ "rubrics_repo": "TauCetiProject/TauCetiReview",
+ "rubrics_sha": "41d154bc9b5fcb98bbb642ef997143563b92b8ef",
+ "rubrics_version": "ac4e934b5e7547bd",
+ "run_id": "r-20270102T015152Z-78285-api-design-894d77",
+ "schema": "tauceti.run/v1",
+ "source": "live",
+ "started_at": "2027-01-02T01:51:52Z",
+ "submitted_by": "CBirkbeck",
+ "summary": "Bodies are hidden, there is no compatibility layer, and `Equivalence.ext` is sound. However, `Equivalence` has no inverse laws, and the simp API for inverse maps into pullbacks is incomplete and inconsistently annotated.",
+ "tool_trace": [
+  {
+   "ok": true,
+   "target": "roadmap",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Data",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Topology/Constructions/Basic.lean",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Topology",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Data/Set/Prod.lean",
+   "tool": "Read"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/SurgeryTheory/README.md",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "roadmap/TauCetiRoadmap/GeometricTopology/README.md",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "code/TauCeti/Topology",
+   "tool": "Grep"
+  },
+  {
+   "ok": true,
+   "target": "mathlib/Mathlib/Topology/OpenPartialHomeomorph",
+   "tool": "Grep"
+  }
+ ],
+ "tool_trace_meta": {
+  "acknowledgement": "ready",
+  "calls_in_final_turn": 11,
+  "successful_calls": 11,
+  "total_calls": 11,
+  "trace_truncated": false
+ },
+ "transcript_blob": "ac8b6054e7da89a985407664cb2ceef5ad2c898fdf6d7d624b8ca3525c0a88c0",
+ "usage": {
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 0,
+   "ephemeral_5m_input_tokens": 71151
+  },
+  "cache_creation_input_tokens": 71151,
+  "cache_read_input_tokens": 212612,
+  "fallback_credit": null,
+  "inference_geo": "global",
+  "input_tokens": 12,
+  "iterations": [
+   {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 3289
+    },
+    "cache_creation_input_tokens": 3289,
+    "cache_read_input_tokens": 71171,
+    "input_tokens": 2,
+    "output_tokens": 2043,
+    "type": "message"
+   }
+  ],
+  "output_tokens": 8797,
+  "output_tokens_details": {
+   "thinking_tokens": 4994
+  },
+  "server_tool_use": {
+   "web_fetch_requests": 0,
+   "web_search_requests": 0
+  },
+  "service_tier": "standard",
+  "speed": "standard"
+ },
+ "verdict": "request_changes"
+}
